@@ -1,0 +1,300 @@
+<title>Cinematy Idea Room</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a writers' room pinboard. A slate-style composer up top, the board of anonymous cards below, newest first. */
+:root{
+  --bg:#ffffff; --fg:#0b0b0b; --muted:#5f5f5f; --line:#e4e4e2; --card:#ffffff; --panel:#f5f5f3;
+  --accent:#d92d20; --accent-soft:#fde8e6; --ok:#1f8a5b; --ok-soft:#e3f4eb; --warn:#a8620d; --warn-soft:#fbf0de;
+  --f-display:"Instrument Serif",Georgia,"Times New Roman",serif;
+  --f-body:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b0b0b;--fg:#f2f2f2;--muted:#a3a3a3;--line:#262626;--card:#141414;--panel:#111;--accent:#ff5a4d;--accent-soft:#3a1714;--ok:#4cc28e;--ok-soft:#11281d;--warn:#e9a04a;--warn-soft:#2e2210;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b0b0b;--fg:#f2f2f2;--muted:#a3a3a3;--line:#262626;--card:#141414;--panel:#111;--accent:#ff5a4d;--accent-soft:#3a1714;--ok:#4cc28e;--ok-soft:#11281d;--warn:#e9a04a;--warn-soft:#2e2210;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1100px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}
+.mono{font-family:var(--f-mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase}
+.muted{color:var(--muted)}
+h1{font-family:var(--f-display);font-weight:400;font-size:clamp(40px,7vw,64px);line-height:.95;margin:6px 0 0;letter-spacing:-.01em;text-wrap:balance}
+h1 i{font-style:italic}
+h2{font-family:var(--f-display);font-weight:400;font-size:26px;margin:0;line-height:1.05}
+header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 24px;align-items:end;border-bottom:1.5px solid var(--fg);padding-bottom:18px}
+.promise{max-width:440px;font-size:14px;color:var(--muted)}
+.promise b{color:var(--fg)}
+@media (max-width:720px){header{grid-template-columns:minmax(0,1fr)}}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{appearance:none;border:1.5px solid var(--fg);background:var(--bg);color:var(--fg);font-weight:500;font-size:14px;padding:8px 14px;border-radius:999px;display:inline-flex;align-items:center;gap:6px}
+.btn.primary{background:var(--fg);color:var(--bg)}
+.btn.ghost{border-color:var(--line)}
+.btn.sm{padding:5px 11px;font-size:13px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.in{width:100%;background:var(--bg);color:var(--fg);border:1.5px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit}
+.in:focus{border-color:var(--fg);outline:none}
+textarea.in{min-height:96px;resize:vertical}
+/* composer: a clapper slate */
+.slate{margin-top:22px;border:1.5px solid var(--fg);border-radius:14px;overflow:hidden;background:var(--card)}
+.slate .stripe{height:14px;background:repeating-linear-gradient(135deg,var(--fg) 0 16px,var(--bg) 16px 32px)}
+.slate form{padding:16px;display:grid;gap:12px}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;padding:3px;gap:2px}
+.seg button{border:0;background:none;padding:6px 14px;border-radius:999px;font-weight:500;font-size:14px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:4px 11px;font-size:13px;color:var(--fg)}
+.chip[aria-pressed="true"]{border-color:var(--fg);background:var(--fg);color:var(--bg)}
+.hint{font-size:13px;color:var(--muted)}
+.err{color:var(--accent);font-size:13.5px}
+/* board */
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:28px 0 14px}
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px;align-items:start}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:9px;min-width:0}
+.card.mine{border-color:var(--fg)}
+.card.selected{border-color:var(--ok);box-shadow:0 0 0 3px var(--ok-soft)}
+.card h3{margin:0;font-size:17px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.card .body{font-size:14.5px;color:var(--fg);white-space:pre-wrap;overflow-wrap:anywhere}
+.card .body.clip{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.card.script .body{font-family:var(--f-mono);font-size:13px;line-height:1.6;background:var(--panel);border-radius:8px;padding:10px 12px}
+.meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;border-radius:999px;padding:2px 9px;border:1.5px solid currentColor;white-space:nowrap}
+.pill.type{color:var(--fg)}
+.pill.short{color:var(--warn);background:var(--warn-soft);border-color:transparent}
+.pill.sel{color:var(--ok);background:var(--ok-soft);border-color:transparent}
+.pill.not{color:var(--muted);border-color:var(--line)}
+.pill.you{color:var(--accent);background:var(--accent-soft);border-color:transparent}
+.tag{font-size:12px;color:var(--muted)}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:9px}
+.like{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:4px 11px;font-size:13px;display:inline-flex;gap:6px;align-items:center;font-variant-numeric:tabular-nums}
+.like[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.by{font-size:13px;display:flex;align-items:center;gap:7px}
+.by .av{width:22px;height:22px;border-radius:50%;background:var(--fg);color:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:600}
+.anon{font-family:var(--f-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.reveal{background:var(--ok-soft);border-radius:10px;padding:10px 12px;font-size:13.5px;display:grid;gap:8px}
+.admin{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--muted)}
+.admin select{font:inherit;font-size:12.5px;padding:3px 6px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--fg)}
+.empty{grid-column:1/-1;border:1.5px dashed var(--line);border-radius:14px;padding:36px 20px;text-align:center;color:var(--muted)}
+.empty h2{color:var(--fg);margin-bottom:6px}
+.note{margin-top:14px;font-size:13px;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;z-index:20}
+@media (prefers-reduced-motion:no-preference){.card{animation:in .25s ease-out}@keyframes in{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}}
+</style>
+
+<div class="wrap">
+ <header>
+  <div>
+   <div class="mono muted">Cinematy · Team only</div>
+   <h1>The Idea <i>Room</i></h1>
+  </div>
+  <p class="promise"><b>Post anonymously.</b> Nobody can see who posted an idea or script, not even the founders. If your idea gets <b>selected</b>, only you get the option to reveal it’s yours.</p>
+ </header>
+
+ <section class="slate" aria-label="Post an idea or script">
+  <div class="stripe" aria-hidden="true"></div>
+  <form id="composer" autocomplete="off">
+   <div class="row" style="justify-content:space-between">
+    <div class="seg" role="group" aria-label="Type">
+     <button type="button" id="t-idea" aria-pressed="true">Idea</button>
+     <button type="button" id="t-script" aria-pressed="false">Script</button>
+    </div>
+    <span class="anon">Posting as · Anonymous</span>
+   </div>
+   <input class="in" id="c-title" maxlength="120" placeholder="Give it a title: “POV: your DOP is your roommate”" aria-label="Title">
+   <textarea class="in" id="c-body" maxlength="8000" placeholder="Pitch the idea in a few lines: the hook, the format, why it works." aria-label="Details"></textarea>
+   <div class="row" id="c-tags" role="group" aria-label="Tags"></div>
+   <div class="row" style="justify-content:space-between">
+    <span class="hint" id="c-hint">Your name isn’t attached. Only this browser keeps a private key that proves it’s yours.</span>
+    <button class="btn primary" id="c-post" type="submit">Post anonymously</button>
+   </div>
+   <div class="err" id="c-err" role="alert"></div>
+  </form>
+ </section>
+
+ <div class="bar">
+  <div class="row" role="group" aria-label="Filter" id="filters"></div>
+  <div class="row">
+   <label class="hint" for="sort">Sort</label>
+   <select id="sort" class="in" style="width:auto;padding:6px 10px">
+    <option value="new">Newest</option>
+    <option value="liked">Most liked</option>
+   </select>
+  </div>
+ </div>
+ <div class="board" id="board" aria-live="polite">
+  <div class="empty"><h2>Loading the room…</h2><p>Fetching ideas and scripts.</p></div>
+ </div>
+ <p class="note" id="note"></p>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(() => {
+"use strict";
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const TAGS = ['Reel', 'Short film', 'Podcast', 'Event', 'Campaign', 'Other'];
+const STATUS = { new: 'New', shortlisted: 'Shortlisted', selected: 'Selected', notnow: 'Not now' };
+let db = null, user = null, uid = null, isAdmin = false;
+let ideas = [], statuses = {}, votes = {}, reveals = {}, mine = {}, names = {};
+let type = 'idea', picked = new Set(), filter = 'all', ready = false;
+
+const toast = (t) => { const x = $('toast'); x.textContent = t; x.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => x.hidden = true, 2600); };
+async function sha(s) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+const today = () => new Date().toISOString().slice(0, 10);
+function ago(day) { const d = Math.round((new Date(today()) - new Date(day)) / 864e5); return d <= 0 ? 'Today' : d === 1 ? 'Yesterday' : d < 7 ? d + ' days ago' : new Date(day).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }); }
+
+// ---------- composer ----------
+function setType(t) { type = t; $('t-idea').setAttribute('aria-pressed', t === 'idea'); $('t-script').setAttribute('aria-pressed', t === 'script');
+  $('c-body').placeholder = t === 'idea' ? 'Pitch the idea in a few lines: the hook, the format, why it works.' : 'Paste or write the script. Scene headings, dialogue, VO, anything.';
+  $('c-body').style.minHeight = t === 'script' ? '200px' : '96px'; }
+$('t-idea').onclick = () => setType('idea'); $('t-script').onclick = () => setType('script');
+for (const t of TAGS) { const b = el('button', 'chip', t); b.type = 'button'; b.setAttribute('aria-pressed', 'false'); b.onclick = () => { picked.has(t) ? picked.delete(t) : picked.add(t); b.setAttribute('aria-pressed', picked.has(t)); }; $('c-tags').append(b); }
+
+$('composer').onsubmit = async (e) => {
+  e.preventDefault(); $('c-err').textContent = '';
+  const title = $('c-title').value.trim(), body = $('c-body').value.trim();
+  if (!title) { $('c-err').textContent = 'Add a title so people can find it.'; $('c-title').focus(); return; }
+  if (!db || !uid) { $('c-err').textContent = 'Open this page in Claude while signed in to post.'; return; }
+  const btn = $('c-post'); btn.disabled = true; btn.textContent = 'Posting…';
+  try {
+    const token = crypto.randomUUID() + crypto.randomUUID();
+    const ref = await db.collection('ideas').add({ type, title, body, tags: [...picked], day: today(), n: Math.random(), claim: await sha(token) });
+    mine = { ...mine, [ref.id]: token };
+    await db.collection('data/users/' + uid).doc('mine').set({ ideas: mine });
+    $('c-title').value = ''; $('c-body').value = ''; picked.clear(); $('c-tags').querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', 'false'));
+    toast('Posted anonymously'); render();
+  } catch (err) { $('c-err').textContent = err && err.code === 'permission_denied' ? 'You can view this room but not post. Ask a founder for access.' : 'Couldn’t post. Check your connection and try again.'; }
+  btn.disabled = false; btn.textContent = 'Post anonymously';
+};
+
+// ---------- filters ----------
+const FILTERS = [['all', 'All'], ['idea', 'Ideas'], ['script', 'Scripts'], ['shortlisted', 'Shortlisted'], ['selected', 'Selected'], ['mine', 'Mine']];
+for (const [k, l] of FILTERS) { const b = el('button', 'chip', l); b.type = 'button'; b.dataset.k = k; b.setAttribute('aria-pressed', k === filter); b.onclick = () => { filter = k; $('filters').querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.k === k)); render(); }; $('filters').append(b); }
+$('sort').onchange = render;
+
+// ---------- actions ----------
+const likeCount = (id) => Object.values(votes).filter(v => v && v[id]).length;
+async function toggleLike(id) {
+  if (!db || !uid) return;
+  const cur = { ...(votes[uid] || {}) }; cur[id] ? delete cur[id] : (cur[id] = true);
+  try { await db.collection('votes').doc(uid).set({ ideas: cur }); } catch { toast('Couldn’t save your like.'); }
+}
+async function setStatus(id, s) { try { await db.collection('status').doc(id).set({ s }); toast('Marked ' + STATUS[s].toLowerCase()); } catch { toast('Only editors can change status.'); } }
+async function reveal(id) {
+  const cur = { ...(reveals[uid] || {}) }; cur[id] = mine[id];
+  try { await db.collection('reveals').doc(uid).set({ ideas: cur }); toast('Revealed: everyone can now see it’s yours'); } catch { toast('Couldn’t reveal. Try again.'); }
+}
+async function unreveal(id) {
+  const cur = { ...(reveals[uid] || {}) }; delete cur[id];
+  try { await db.collection('reveals').doc(uid).set({ ideas: cur }); toast('Back to anonymous'); } catch { toast('Couldn’t update. Try again.'); }
+}
+async function removeIdea(id) {
+  try { await db.collection('ideas').doc(id).delete(); const m = { ...mine }; delete m[id]; mine = m; await db.collection('data/users/' + uid).doc('mine').set({ ideas: mine }); toast('Deleted'); } catch { toast('Couldn’t delete. Try again.'); }
+}
+
+// verified reveals: author id per idea, only if the revealed key matches the idea's stored hash
+let verified = {};
+async function verify() {
+  const out = {};
+  for (const [who, map] of Object.entries(reveals)) for (const [iid, tok] of Object.entries(map || {})) {
+    const idea = ideas.find(x => x.id === iid);
+    if (idea && typeof tok === 'string' && (await sha(tok)) === idea.claim) out[iid] = who;
+  }
+  verified = out;
+  const need = [...new Set(Object.values(out))].filter(x => !(x in names));
+  if (need.length && user) { try { const ps = await user.profiles(need); for (const id of need) names[id] = (ps[id] && ps[id].name) || 'A teammate'; } catch { for (const id of need) names[id] = 'A teammate'; } }
+  render();
+}
+
+// ---------- render ----------
+function render() {
+  const b = $('board'); b.textContent = '';
+  if (!ready) { const e = el('div', 'empty'); e.append(el('h2', '', 'Loading the room…'), el('p', '', 'Fetching ideas and scripts.')); b.append(e); return; }
+  let list = ideas.filter(i => {
+    const s = (statuses[i.id] || 'new');
+    if (filter === 'idea' || filter === 'script') return i.type === filter;
+    if (filter === 'shortlisted' || filter === 'selected') return s === filter;
+    if (filter === 'mine') return !!mine[i.id];
+    return true;
+  });
+  list.sort($('sort').value === 'liked' ? (a, c) => likeCount(c.id) - likeCount(a.id) || (c.day > a.day ? 1 : -1) : (a, c) => (c.day > a.day ? 1 : c.day < a.day ? -1 : c.n - a.n));
+  if (!list.length) {
+    const e = el('div', 'empty');
+    e.append(el('h2', '', ideas.length ? 'Nothing here yet' : 'The room is empty'), el('p', '', ideas.length ? 'Try another filter.' : 'Be the first. Post a reel idea, a short film concept or a script above. Nobody will know it was you.'));
+    b.append(e); return;
+  }
+  for (const i of list) b.append(card(i));
+}
+function card(i) {
+  const s = statuses[i.id] || 'new', own = !!mine[i.id], author = verified[i.id];
+  const c = el('article', 'card' + (i.type === 'script' ? ' script' : '') + (own ? ' mine' : '') + (s === 'selected' ? ' selected' : ''));
+  const meta = el('div', 'meta');
+  meta.append(el('span', 'pill type', i.type === 'script' ? 'Script' : 'Idea'));
+  if (s === 'shortlisted') meta.append(el('span', 'pill short', 'Shortlisted'));
+  if (s === 'selected') meta.append(el('span', 'pill sel', '✓ Selected'));
+  if (s === 'notnow') meta.append(el('span', 'pill not', 'Not now'));
+  if (own) meta.append(el('span', 'pill you', 'Yours · only you see this'));
+  c.append(meta, el('h3', '', i.title || 'Untitled'));
+  if (i.body) {
+    const body = el('div', 'body clip', i.body); c.append(body);
+    if (i.body.split('\n').length > 6 || i.body.length > 360) { const more = el('button', 'btn sm ghost', 'Read more'); more.type = 'button'; more.style.alignSelf = 'flex-start'; more.onclick = () => { const cl = body.classList.toggle('clip'); more.textContent = cl ? 'Read more' : 'Show less'; }; c.append(more); }
+  }
+  if (Array.isArray(i.tags) && i.tags.length) c.append(el('div', 'tag', i.tags.join(' · ')));
+
+  if (own && s === 'selected') {
+    const r = el('div', 'reveal');
+    if (author === uid) { r.append(el('span', '', 'You’ve revealed this one. Everyone can see it’s yours.')); const u = el('button', 'btn sm ghost', 'Go back to anonymous'); u.type = 'button'; u.onclick = () => unreveal(i.id); r.append(u); }
+    else { r.append(el('span', '', 'Your idea was selected! Want credit for it? Only you can see this button.')); const v = el('button', 'btn sm primary', 'Reveal it’s mine'); v.type = 'button'; v.onclick = () => reveal(i.id); r.append(v); }
+    c.append(r);
+  }
+
+  const f = el('div', 'foot');
+  const left = el('div', 'by');
+  if (author) { const av = el('span', 'av', (names[author] || 'T').split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase()); left.append(av, el('span', '', 'By ' + (names[author] || 'a teammate'))); }
+  else left.append(el('span', 'anon', 'Anonymous · ' + ago(i.day)));
+  const right = el('div', 'row');
+  const liked = !!(votes[uid] && votes[uid][i.id]);
+  const lk = el('button', 'like'); lk.type = 'button'; lk.setAttribute('aria-pressed', liked); lk.setAttribute('aria-label', (liked ? 'Unlike' : 'Like') + ' ' + (i.title || 'idea'));
+  lk.textContent = (liked ? '♥ ' : '♡ ') + likeCount(i.id); lk.onclick = () => toggleLike(i.id); right.append(lk);
+  f.append(left, right); c.append(f);
+
+  if (isAdmin || own) {
+    const a = el('div', 'admin');
+    if (isAdmin) {
+      a.append(el('span', '', 'Status'));
+      const sel = el('select'); sel.id = 'st-' + i.id; sel.setAttribute('aria-label', 'Status for ' + (i.title || 'idea'));
+      for (const [k, l] of Object.entries(STATUS)) { const o = el('option', '', l); o.value = k; if (k === s) o.selected = true; sel.append(o); }
+      sel.onchange = () => setStatus(i.id, sel.value); a.append(sel);
+    }
+    if (own) {
+      const d = el('button', 'btn sm ghost', 'Delete'); d.type = 'button'; let armed = false;
+      d.onclick = () => { if (!armed) { armed = true; d.textContent = 'Tap again to delete'; setTimeout(() => { armed = false; d.textContent = 'Delete'; }, 4000); return; } removeIdea(i.id); };
+      a.append(d);
+    }
+    c.append(a);
+  }
+  return c;
+}
+
+// ---------- boot ----------
+const timer = setTimeout(() => { if (!ready) { ready = true; render(); $('note').textContent = 'Couldn’t reach the shared room. Refresh to try again.'; } }, 10000);
+(async () => {
+  const api = window.claude && typeof window.claude.use === 'function' ? window.claude : null;
+  if (!api) { clearTimeout(timer); ready = true; render(); $('note').textContent = 'Open this page in Claude while signed in to post and see the team’s ideas.'; return; }
+  const [d, u] = await Promise.all([api.use('db'), api.use('user')]);
+  user = u;
+  if (u) { try { uid = await u.id(); } catch {} try { isAdmin = !!(await u.canEdit()); } catch {} }
+  if (!d) { clearTimeout(timer); ready = true; render(); $('note').textContent = 'Sign in to Claude to post and see the team’s ideas.'; return; }
+  db = d;
+  $('note').textContent = isAdmin ? 'You can set the status of any card. You still can’t see who posted what.' : '';
+  if (uid) { try { const m = await db.collection('data/users/' + uid).doc('mine').get(); mine = (m.exists && m.data().ideas) || {}; } catch {} }
+  db.collection('ideas').onSnapshot((snap) => { clearTimeout(timer); ready = true; ideas = snap.docs.map(x => ({ id: x.id, ...x.data() })); verify(); }, () => { clearTimeout(timer); ready = true; render(); $('note').textContent = 'Couldn’t load ideas. Refresh to try again.'; });
+  db.collection('status').onSnapshot((snap) => { statuses = {}; snap.docs.forEach(x => statuses[x.id] = x.data().s); render(); }, () => {});
+  db.collection('votes').onSnapshot((snap) => { votes = {}; snap.docs.forEach(x => votes[x.id] = (x.data() || {}).ideas || {}); render(); }, () => {});
+  db.collection('reveals').onSnapshot((snap) => { reveals = {}; snap.docs.forEach(x => reveals[x.id] = (x.data() || {}).ideas || {}); verify(); }, () => {});
+})();
+render();
+})();
+</script>
