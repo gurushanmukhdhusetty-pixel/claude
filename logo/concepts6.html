@@ -1,0 +1,60 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Geist;font-weight:500;src:url(../launch-video/fonts/geist-sans-latin-500-normal.woff2)}
+@font-face{font-family:Geist;font-weight:600;src:url(../launch-video/fonts/geist-sans-latin-600-normal.woff2)}
+@font-face{font-family:GM;src:url(../launch-video/fonts/geist-mono-latin-400-normal.woff2)}
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--ink:#111;--red:#e2261b}
+body{width:2000px;background:#ecebe8;font-family:Geist;padding:56px;display:grid;grid-template-columns:1fr 1fr;gap:40px}
+.b{background:#fff;display:grid;grid-template-rows:520px 150px}
+.main{display:grid;place-items:center}
+.row{display:flex;align-items:center;gap:26px}
+.wm{font-family:Geist;font-weight:500;font-size:76px;letter-spacing:-.035em;color:var(--ink);line-height:1}
+.foot{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center;padding:0 40px;border-top:1px solid #eeede9}
+.icons{display:flex;gap:14px}
+.ic{width:84px;height:84px;border-radius:20px;display:grid;place-items:center}
+.k{background:var(--ink)}.r{background:var(--red)}.w{background:#fff;border:1px solid #e4e3df;border-radius:50%}
+.cap{font-family:GM;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#888;line-height:1.7}
+.cap b{display:block;font-family:Geist;font-weight:600;font-size:18px;letter-spacing:-.01em;text-transform:none;color:var(--ink);margin-bottom:2px}
+</style></head><body>
+
+<!-- 1 PLAYHEAD -->
+<div class="b"><div class="main"><div style="display:flex;flex-direction:column;align-items:flex-start;gap:22px">
+ <svg width="300" height="24" viewBox="0 0 300 24"><line x1="0" y1="12" x2="300" y2="12" stroke="#111" stroke-width="3"/><circle cx="196" cy="12" r="11" fill="#e2261b"/></svg>
+ <div class="wm" style="font-size:96px">cinematy</div></div></div>
+ <div class="foot"><div class="icons">
+  <div class="ic k"><svg width="56" height="16" viewBox="0 0 56 16"><line x1="0" y1="8" x2="56" y2="8" stroke="#fff" stroke-width="3"/><circle cx="36" cy="8" r="7" fill="#e2261b"/></svg></div>
+  <div class="ic r"><svg width="56" height="16" viewBox="0 0 56 16"><line x1="0" y1="8" x2="56" y2="8" stroke="#fff" stroke-width="3"/><circle cx="36" cy="8" r="7" fill="#fff"/></svg></div>
+  <div class="ic w"><svg width="52" height="16" viewBox="0 0 56 16"><line x1="0" y1="8" x2="56" y2="8" stroke="#111" stroke-width="3"/><circle cx="36" cy="8" r="7" fill="#e2261b"/></svg></div>
+ </div><div class="cap"><b>Playhead</b>One line, one red dot. The timeline, mid-story.</div></div></div>
+
+<!-- 2 FRAME -->
+<div class="b"><div class="main"><div class="row">
+ <svg width="108" height="62" viewBox="0 0 108 62"><rect x="3" y="3" width="102" height="56" rx="6" fill="none" stroke="#111" stroke-width="5"/><circle cx="90" cy="17" r="6" fill="#e2261b"/></svg>
+ <div class="wm">cinematy</div></div></div>
+ <div class="foot"><div class="icons">
+  <div class="ic k"><svg width="54" height="32" viewBox="0 0 108 62"><rect x="4" y="4" width="100" height="54" rx="7" fill="none" stroke="#fff" stroke-width="8"/><circle cx="88" cy="19" r="8" fill="#e2261b"/></svg></div>
+  <div class="ic r"><svg width="54" height="32" viewBox="0 0 108 62"><rect x="4" y="4" width="100" height="54" rx="7" fill="none" stroke="#fff" stroke-width="8"/><circle cx="88" cy="19" r="8" fill="#fff"/></svg></div>
+  <div class="ic w"><svg width="50" height="30" viewBox="0 0 108 62"><rect x="4" y="4" width="100" height="54" rx="7" fill="none" stroke="#111" stroke-width="8"/><circle cx="88" cy="19" r="8" fill="#e2261b"/></svg></div>
+ </div><div class="cap"><b>Frame</b>A 16:9 frame with the record light on.</div></div></div>
+
+<!-- 3 LETTERBOX -->
+<div class="b"><div class="main"><div class="row">
+ <svg width="96" height="60" viewBox="0 0 96 60"><rect x="0" y="6" width="96" height="11" rx="2" fill="#111"/><rect x="0" y="43" width="96" height="11" rx="2" fill="#111"/><circle cx="78" cy="30" r="6" fill="#e2261b"/></svg>
+ <div class="wm">cinematy</div></div></div>
+ <div class="foot"><div class="icons">
+  <div class="ic k"><svg width="50" height="32" viewBox="0 0 96 60"><rect x="0" y="6" width="96" height="11" rx="2" fill="#fff"/><rect x="0" y="43" width="96" height="11" rx="2" fill="#fff"/><circle cx="78" cy="30" r="7" fill="#e2261b"/></svg></div>
+  <div class="ic r"><svg width="50" height="32" viewBox="0 0 96 60"><rect x="0" y="6" width="96" height="11" rx="2" fill="#fff"/><rect x="0" y="43" width="96" height="11" rx="2" fill="#fff"/><circle cx="78" cy="30" r="7" fill="#fff"/></svg></div>
+  <div class="ic w"><svg width="46" height="30" viewBox="0 0 96 60"><rect x="0" y="6" width="96" height="11" rx="2" fill="#111"/><rect x="0" y="43" width="96" height="11" rx="2" fill="#111"/><circle cx="78" cy="30" r="7" fill="#e2261b"/></svg></div>
+ </div><div class="cap"><b>Letterbox</b>Cinema bars. Whatever sits between them is the film.</div></div></div>
+
+<!-- 4 WORDMARK -->
+<div class="b"><div class="main">
+ <div class="wm" style="font-size:118px;display:flex;align-items:baseline">c<span id="ii" style="position:relative;display:inline-block">ı<span id="sq" style="position:absolute;width:17px;height:17px;border-radius:50%;background:#e2261b"></span></span>nematy</div></div>
+ <div class="foot"><div class="icons">
+  <div class="ic k"><span class="wm" style="color:#fff;font-size:56px;display:flex;align-items:baseline;margin-top:-6px">c<span style="position:relative;display:inline-block">ı<span style="position:absolute;left:1px;top:4px;width:9px;height:9px;border-radius:50%;background:#e2261b"></span></span></span></div>
+  <div class="ic r"><span class="wm" style="color:#fff;font-size:56px;display:flex;align-items:baseline;margin-top:-6px">c<span style="position:relative;display:inline-block">ı<span style="position:absolute;left:1px;top:4px;width:9px;height:9px;border-radius:50%;background:#fff"></span></span></span></div>
+  <div class="ic w"><span class="wm" style="font-size:52px;display:flex;align-items:baseline;margin-top:-6px">c<span style="position:relative;display:inline-block">ı<span style="position:absolute;left:1px;top:4px;width:9px;height:9px;border-radius:50%;background:#e2261b"></span></span></span></div>
+ </div><div class="cap"><b>Wordmark</b>Just the name. The dot on the i is the record light.</div></div></div>
+
+<script>const i=document.getElementById('ii'),q=document.getElementById('sq');q.style.left=(i.offsetWidth/2-8.5)+'px';q.style.top='8px';</script>
+</body></html>
