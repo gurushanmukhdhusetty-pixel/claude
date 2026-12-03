@@ -1,0 +1,91 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:IS;src:url(../launch-video/fonts/instrument-serif-latin-400-normal.woff2)}
+@font-face{font-family:IS;font-style:italic;src:url(../launch-video/fonts/instrument-serif-latin-400-italic.woff2)}
+@font-face{font-family:Geist;font-weight:500;src:url(../launch-video/fonts/geist-sans-latin-500-normal.woff2)}
+@font-face{font-family:Geist;font-weight:600;src:url(../launch-video/fonts/geist-sans-latin-600-normal.woff2)}
+@font-face{font-family:GM;src:url(../launch-video/fonts/geist-mono-latin-400-normal.woff2)}
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--ink:#0b0b0b;--red:#e0301e}
+body{width:1800px;background:#efefed;font-family:Geist;padding:40px;display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.t{background:#fff;border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.stage{height:330px;display:flex;align-items:center;justify-content:center;gap:26px}
+.word{font-size:62px;line-height:1;color:var(--ink)}
+.serif{font-family:IS;font-size:72px;letter-spacing:-.01em}
+.sans{font-family:Geist;font-weight:600;letter-spacing:-.045em}
+.icons{display:flex;gap:14px;justify-content:center;padding:0 0 26px}
+.ic{width:64px;height:64px;border-radius:16px;display:grid;place-items:center}
+.ic.k{background:var(--ink)}.ic.w{background:#fff;border:1px solid #e3e3e1}.ic.r{background:var(--red)}
+.cap{padding:13px 20px;border-top:1px solid #eee;display:flex;justify-content:space-between;align-items:baseline}
+.cap b{font-family:IS;font-weight:400;font-size:21px}
+.cap span{font-family:GM;font-size:10.5px;letter-spacing:.14em;color:#8a8a8a;text-transform:uppercase}
+</style></head><body>
+
+<!-- A: Aperture ring C -->
+<div class="t"><div class="stage">
+ <svg width="88" height="88" viewBox="0 0 100 100"><path d="M78 26 A35 35 0 1 0 78 74" fill="none" stroke="#0b0b0b" stroke-width="16" stroke-linecap="round"/><circle cx="86" cy="50" r="7" fill="#e0301e"/></svg>
+ <div class="word sans">cinematy</div>
+</div>
+<div class="icons">
+ <div class="ic k"><svg width="38" height="38" viewBox="0 0 100 100"><path d="M78 26 A35 35 0 1 0 78 74" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round"/><circle cx="86" cy="50" r="7" fill="#e0301e"/></svg></div>
+ <div class="ic w"><svg width="38" height="38" viewBox="0 0 100 100"><path d="M78 26 A35 35 0 1 0 78 74" fill="none" stroke="#0b0b0b" stroke-width="16" stroke-linecap="round"/><circle cx="86" cy="50" r="7" fill="#e0301e"/></svg></div>
+</div>
+<div class="cap"><b>A · Rec C</b><span>A clean C with a red record light at its opening</span></div></div>
+
+<!-- B: Play-in-C -->
+<div class="t"><div class="stage">
+ <svg width="88" height="88" viewBox="0 0 100 100"><path d="M80 28 A36 36 0 1 0 80 72" fill="none" stroke="#0b0b0b" stroke-width="12"/><path d="M42 36 L64 50 L42 64 Z" fill="#e0301e"/></svg>
+ <div class="word sans">cinematy</div>
+</div>
+<div class="icons">
+ <div class="ic k"><svg width="38" height="38" viewBox="0 0 100 100"><path d="M80 28 A36 36 0 1 0 80 72" fill="none" stroke="#fff" stroke-width="12"/><path d="M42 36 L64 50 L42 64 Z" fill="#e0301e"/></svg></div>
+ <div class="ic r"><svg width="38" height="38" viewBox="0 0 100 100"><path d="M80 28 A36 36 0 1 0 80 72" fill="none" stroke="#fff" stroke-width="12"/><path d="M42 36 L64 50 L42 64 Z" fill="#fff"/></svg></div>
+</div>
+<div class="cap"><b>B · Play C</b><span>A play button held inside the C</span></div></div>
+
+<!-- C: Frame corners -->
+<div class="t"><div class="stage">
+ <svg width="96" height="72" viewBox="0 0 120 90"><g fill="none" stroke="#0b0b0b" stroke-width="10" stroke-linecap="square"><path d="M42 8 H8 V82 H42"/></g><path d="M78 8 H112 V30" fill="none" stroke="#0b0b0b" stroke-width="10" stroke-linecap="square"/><circle cx="104" cy="72" r="8" fill="#e0301e"/></svg>
+ <div class="word sans">cinematy</div>
+</div>
+<div class="icons">
+ <div class="ic k"><svg width="40" height="30" viewBox="0 0 120 90"><path d="M42 8 H8 V82 H42" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="square"/><path d="M78 8 H112 V30" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="square"/><circle cx="104" cy="72" r="10" fill="#e0301e"/></svg></div>
+ <div class="ic w"><svg width="40" height="30" viewBox="0 0 120 90"><path d="M42 8 H8 V82 H42" fill="none" stroke="#0b0b0b" stroke-width="12" stroke-linecap="square"/><path d="M78 8 H112 V30" fill="none" stroke="#0b0b0b" stroke-width="12" stroke-linecap="square"/><circle cx="104" cy="72" r="10" fill="#e0301e"/></svg></div>
+</div>
+<div class="cap"><b>C · Frame</b><span>Viewfinder corners that read as a C</span></div></div>
+
+<!-- D: Serif wordmark + red tittle -->
+<div class="t"><div class="stage">
+ <div class="word serif" style="font-size:96px;display:flex;align-items:baseline">c<span id="ii" style="position:relative;display:inline-block">ı<span id="dt" style="position:absolute;width:15px;height:15px;border-radius:50%;background:#e0301e"></span></span>nematy</div>
+</div>
+<div class="icons">
+ <div class="ic k"><span style="font-family:IS;font-size:46px;color:#fff;line-height:1;position:relative;top:-3px">c<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#e0301e;margin-left:2px"></span></span></div>
+ <div class="ic w"><span style="font-family:IS;font-size:46px;color:#0b0b0b;line-height:1;position:relative;top:-3px">c<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#e0301e;margin-left:2px"></span></span></div>
+</div>
+<div class="cap"><b>D · Rec serif</b><span>Editorial wordmark, red recording light as the i-dot</span></div></div>
+
+<!-- E: Film frame with C cut -->
+<div class="t"><div class="stage">
+ <svg width="104" height="68" viewBox="0 0 130 84"><rect x="0" y="0" width="130" height="84" rx="14" fill="#0b0b0b"/><path d="M84 26 A22 22 0 1 0 84 58" fill="none" stroke="#fff" stroke-width="11"/><circle cx="104" cy="42" r="6" fill="#e0301e"/></svg>
+ <div class="word sans">cinematy</div>
+</div>
+<div class="icons">
+ <div class="ic k"><svg width="38" height="38" viewBox="0 0 100 100"><path d="M68 32 A26 26 0 1 0 68 68" fill="none" stroke="#fff" stroke-width="13"/><circle cx="80" cy="50" r="7" fill="#e0301e"/></svg></div>
+ <div class="ic r"><svg width="38" height="38" viewBox="0 0 100 100"><path d="M68 32 A26 26 0 1 0 68 68" fill="none" stroke="#fff" stroke-width="13"/><circle cx="80" cy="50" r="7" fill="#fff"/></svg></div>
+</div>
+<div class="cap"><b>E · Screen</b><span>A C on a 16:9 screen, the red light on</span></div></div>
+
+<!-- F: Crew dots -->
+<div class="t"><div class="stage">
+ <svg width="88" height="88" viewBox="0 0 100 100"><g fill="#0b0b0b"><circle cx="50" cy="14" r="9"/><circle cx="22" cy="28" r="9"/><circle cx="14" cy="56" r="9"/><circle cx="28" cy="82" r="9"/><circle cx="56" cy="88" r="9"/></g><circle cx="80" cy="72" r="9" fill="#e0301e"/></svg>
+ <div class="word sans">cinematy</div>
+</div>
+<div class="icons">
+ <div class="ic k"><svg width="38" height="38" viewBox="0 0 100 100"><g fill="#fff"><circle cx="50" cy="14" r="10"/><circle cx="22" cy="28" r="10"/><circle cx="14" cy="56" r="10"/><circle cx="28" cy="82" r="10"/><circle cx="56" cy="88" r="10"/></g><circle cx="80" cy="72" r="10" fill="#e0301e"/></svg></div>
+ <div class="ic w"><svg width="38" height="38" viewBox="0 0 100 100"><g fill="#0b0b0b"><circle cx="50" cy="14" r="10"/><circle cx="22" cy="28" r="10"/><circle cx="14" cy="56" r="10"/><circle cx="28" cy="82" r="10"/><circle cx="56" cy="88" r="10"/></g><circle cx="80" cy="72" r="10" fill="#e0301e"/></svg></div>
+</div>
+<div class="cap"><b>F · Crew</b><span>People forming a C, you’re the red one joining</span></div></div>
+
+<script>
+const i=document.getElementById('ii'),d=document.getElementById('dt');d.style.left=(i.offsetWidth/2-7.5)+'px';d.style.top='14px';
+</script>
+</body></html>
