@@ -1,0 +1,113 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:IS;src:url(../launch-video/fonts/instrument-serif-latin-400-normal.woff2)}
+@font-face{font-family:IS;font-style:italic;src:url(../launch-video/fonts/instrument-serif-latin-400-italic.woff2)}
+@font-face{font-family:Geist;font-weight:400;src:url(../launch-video/fonts/geist-sans-latin-400-normal.woff2)}
+@font-face{font-family:Geist;font-weight:600;src:url(../launch-video/fonts/geist-sans-latin-600-normal.woff2)}
+@font-face{font-family:GM;src:url(../launch-video/fonts/geist-mono-latin-400-normal.woff2)}
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--ink:#0a0a0a;--red:#e1261c;--paper:#f6f5f2}
+body{width:2000px;background:#dcdad5;font-family:Geist;padding:48px;display:grid;grid-template-columns:1fr 1fr;gap:32px}
+.board{background:#fff;border-radius:6px;display:grid;grid-template-rows:440px auto;overflow:hidden}
+.hero{display:grid;grid-template-columns:1.6fr 1fr}
+.hero .l{display:grid;place-items:center;background:var(--paper)}
+.hero .r{display:grid;place-items:center;background:var(--ink)}
+.info{display:grid;grid-template-columns:1fr auto;gap:24px;padding:22px 26px;border-top:1px solid #e6e4df;align-items:center}
+.info h2{font-family:IS;font-weight:400;font-size:34px;line-height:1}
+.info h2 small{font-family:GM;font-size:11px;letter-spacing:.2em;color:#999;vertical-align:middle;margin-right:10px}
+.info p{font-size:14.5px;color:#555;margin-top:6px;max-width:560px;line-height:1.45}
+.apps{display:flex;gap:12px;align-items:center}
+.sq{width:72px;height:72px;border-radius:18px;display:grid;place-items:center;overflow:hidden}
+.ci{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;overflow:hidden}
+.k{background:var(--ink)}.w{background:#fff;border:1px solid #e3e1dc}.rd{background:var(--red)}
+.sans{font-family:Geist;font-weight:600;letter-spacing:-.05em;color:var(--ink)}
+</style></head><body>
+
+<!-- A LETTERBOX -->
+<div class="board">
+ <div class="hero">
+  <div class="l">
+   <div style="width:560px;height:210px;background:#fff;border-top:42px solid var(--ink);border-bottom:46px solid var(--ink);overflow:hidden;display:grid;place-items:center;position:relative">
+    <div class="sans" style="font-size:126px;line-height:1;margin-top:-10px">cinematy</div>
+    <span style="position:absolute;right:10px;top:8px;width:12px;height:12px;border-radius:50%;background:var(--red)"></span>
+   </div>
+  </div>
+  <div class="r">
+   <svg width="190" height="190" viewBox="0 0 100 100"><rect x="0" y="0" width="100" height="100" rx="22" fill="#0a0a0a"/><rect x="10" y="39" width="80" height="22" rx="2" fill="#fff"/><circle cx="83" cy="44" r="2.6" fill="#e1261c"/></svg>
+  </div>
+ </div>
+ <div class="info"><div><h2><small>A</small>Letterbox</h2><p>The name is the picture. Set inside a 2.39:1 cinemascope frame, the bars crop the letters the way a lens crops the world. The icon is just the slit of the frame with the record light on.</p></div>
+  <div class="apps"><div class="sq k"><svg width="72" height="72" viewBox="0 0 100 100"><rect x="12" y="40" width="76" height="20" rx="2" fill="#fff"/><circle cx="81" cy="45" r="3" fill="#e1261c"/></svg></div><div class="ci w"><svg width="72" height="72" viewBox="0 0 100 100"><rect x="14" y="40" width="72" height="20" rx="2" fill="#0a0a0a"/><circle cx="79" cy="45" r="3" fill="#e1261c"/></svg></div></div></div>
+</div>
+
+<!-- B LEADER -->
+<div class="board">
+ <div class="hero">
+  <div class="l"><div style="display:flex;align-items:center;gap:30px">
+   <svg width="120" height="120" viewBox="-50 -50 100 100"><circle r="46" fill="none" stroke="#0a0a0a" stroke-width="5"/><circle r="34" fill="none" stroke="#0a0a0a" stroke-width="2"/><path d="M0 0 L0 -34 A34 34 0 0 1 29.4 17 Z" fill="#e1261c"/><line x1="-50" y1="0" x2="50" y2="0" stroke="#0a0a0a" stroke-width="2"/><line x1="0" y1="-50" x2="0" y2="50" stroke="#0a0a0a" stroke-width="2"/></svg>
+   <div class="sans" style="font-size:84px;line-height:1">cinematy</div></div></div>
+  <div class="r"><svg width="200" height="200" viewBox="-50 -50 100 100"><circle r="46" fill="none" stroke="#fff" stroke-width="5"/><circle r="34" fill="none" stroke="#fff" stroke-width="2"/><path d="M0 0 L0 -34 A34 34 0 0 1 29.4 17 Z" fill="#e1261c"/><line x1="-50" y1="0" x2="50" y2="0" stroke="#fff" stroke-width="2"/><line x1="0" y1="-50" x2="0" y2="50" stroke="#fff" stroke-width="2"/></svg></div>
+ </div>
+ <div class="info"><div><h2><small>B</small>Leader</h2><p>The countdown that plays before every reel: 3, 2, 1, picture. The red sweep is the moment just before it starts. A promise that something is about to roll.</p></div>
+  <div class="apps"><div class="sq k"><svg width="54" height="54" viewBox="-50 -50 100 100"><circle r="44" fill="none" stroke="#fff" stroke-width="6"/><path d="M0 0 L0 -34 A34 34 0 0 1 29.4 17 Z" fill="#e1261c"/><line x1="-50" y1="0" x2="50" y2="0" stroke="#fff" stroke-width="3"/><line x1="0" y1="-50" x2="0" y2="50" stroke="#fff" stroke-width="3"/></svg></div><div class="ci rd"><svg width="54" height="54" viewBox="-50 -50 100 100"><circle r="44" fill="none" stroke="#fff" stroke-width="6"/><path d="M0 0 L0 -34 A34 34 0 0 1 29.4 17 Z" fill="#fff"/><line x1="-50" y1="0" x2="50" y2="0" stroke="#fff" stroke-width="3"/><line x1="0" y1="-50" x2="0" y2="50" stroke="#fff" stroke-width="3"/></svg></div></div></div>
+</div>
+
+<!-- C CONTACT SHEET -->
+<div class="board">
+ <div class="hero">
+  <div class="l"><div style="display:flex;align-items:center;gap:30px">
+   <svg width="112" height="112" viewBox="0 0 100 100"><g fill="#0a0a0a"><rect x="2" y="2" width="28" height="28" rx="3"/><rect x="36" y="2" width="28" height="28" rx="3"/><rect x="70" y="2" width="28" height="28" rx="3"/><rect x="2" y="36" width="28" height="28" rx="3"/><rect x="70" y="36" width="28" height="28" rx="3"/><rect x="2" y="70" width="28" height="28" rx="3"/><rect x="36" y="70" width="28" height="28" rx="3"/><rect x="70" y="70" width="28" height="28" rx="3"/></g><rect x="36" y="36" width="28" height="28" rx="3" fill="#e1261c"/></svg>
+   <div class="sans" style="font-size:84px;line-height:1">cinematy</div></div></div>
+  <div class="r"><svg width="170" height="170" viewBox="0 0 100 100"><g fill="#fff"><rect x="2" y="2" width="28" height="28" rx="3"/><rect x="36" y="2" width="28" height="28" rx="3"/><rect x="70" y="2" width="28" height="28" rx="3"/><rect x="2" y="36" width="28" height="28" rx="3"/><rect x="70" y="36" width="28" height="28" rx="3"/><rect x="2" y="70" width="28" height="28" rx="3"/><rect x="36" y="70" width="28" height="28" rx="3"/><rect x="70" y="70" width="28" height="28" rx="3"/></g><rect x="36" y="36" width="28" height="28" rx="3" fill="#e1261c"/></svg></div>
+ </div>
+ <div class="info"><div><h2><small>C</small>Contact sheet</h2><p>Nine frames, one circled in red: the take you pick. Also a crew. Eight people around one idea. Cinematy is where you find the frame that matters and the people to make it.</p></div>
+  <div class="apps"><div class="sq k"><svg width="42" height="42" viewBox="0 0 100 100"><g fill="#fff"><rect x="2" y="2" width="28" height="28" rx="4"/><rect x="36" y="2" width="28" height="28" rx="4"/><rect x="70" y="2" width="28" height="28" rx="4"/><rect x="2" y="36" width="28" height="28" rx="4"/><rect x="70" y="36" width="28" height="28" rx="4"/><rect x="2" y="70" width="28" height="28" rx="4"/><rect x="36" y="70" width="28" height="28" rx="4"/><rect x="70" y="70" width="28" height="28" rx="4"/></g><rect x="36" y="36" width="28" height="28" rx="4" fill="#e1261c"/></svg></div><div class="ci w"><svg width="40" height="40" viewBox="0 0 100 100"><g fill="#0a0a0a"><rect x="2" y="2" width="28" height="28" rx="4"/><rect x="36" y="2" width="28" height="28" rx="4"/><rect x="70" y="2" width="28" height="28" rx="4"/><rect x="2" y="36" width="28" height="28" rx="4"/><rect x="70" y="36" width="28" height="28" rx="4"/><rect x="2" y="70" width="28" height="28" rx="4"/><rect x="36" y="70" width="28" height="28" rx="4"/><rect x="70" y="70" width="28" height="28" rx="4"/></g><rect x="36" y="36" width="28" height="28" rx="4" fill="#e1261c"/></svg></div></div></div>
+</div>
+
+<!-- D WIDESCREEN TITTLE -->
+<div class="board">
+ <div class="hero">
+  <div class="l"><div style="font-family:IS;font-size:170px;line-height:1;color:#0a0a0a;display:flex;align-items:baseline;letter-spacing:-.02em">c<span id="i1" style="position:relative;display:inline-block">ı<span class="tit" style="position:absolute;width:38px;height:16px;background:#e1261c"></span></span>nematy</div></div>
+  <div class="r"><div style="font-family:IS;font-size:190px;line-height:1;color:#fff;display:flex;align-items:baseline">c<span id="i2" style="position:relative;display:inline-block">ı<span class="tit" style="position:absolute;width:42px;height:18px;background:#e1261c"></span></span></div></div>
+ </div>
+ <div class="info"><div><h2><small>D</small>Widescreen</h2><p>A quiet, literary wordmark with one cinematic decision: the dot on the i is a 2.39:1 red frame. Reads like a film title card, and the “ci” monogram makes a confident, simple icon.</p></div>
+  <div class="apps"><div class="sq k"><div style="font-family:IS;font-size:54px;color:#fff;line-height:1;display:flex;align-items:baseline;margin-top:-8px">c<span style="position:relative;display:inline-block">ı<span style="position:absolute;left:-1px;top:6px;width:14px;height:6px;background:#e1261c"></span></span></div></div><div class="ci w"><div style="font-family:IS;font-size:54px;color:#0a0a0a;line-height:1;display:flex;align-items:baseline;margin-top:-8px">c<span style="position:relative;display:inline-block">ı<span style="position:absolute;left:-1px;top:6px;width:14px;height:6px;background:#e1261c"></span></span></div></div></div></div>
+</div>
+
+<!-- E CHARMINAR -->
+<div class="board">
+ <div class="hero">
+  <div class="l"><div style="display:flex;align-items:center;gap:30px">
+   <svg id="cm" width="106" height="120" viewBox="0 0 88 100"><g fill="#0a0a0a"><rect x="0" y="0" width="16" height="100" rx="2"/><rect x="72" y="0" width="16" height="100" rx="2"/></g><g fill="#f6f5f2"><rect x="5" y="5" width="6" height="6" rx="1"/><rect x="77" y="5" width="6" height="6" rx="1"/><rect x="5" y="17" width="6" height="6" rx="1"/><rect x="77" y="17" width="6" height="6" rx="1"/><rect x="5" y="29" width="6" height="6" rx="1"/><rect x="77" y="29" width="6" height="6" rx="1"/><rect x="5" y="41" width="6" height="6" rx="1"/><rect x="77" y="41" width="6" height="6" rx="1"/><rect x="5" y="53" width="6" height="6" rx="1"/><rect x="77" y="53" width="6" height="6" rx="1"/><rect x="5" y="65" width="6" height="6" rx="1"/><rect x="77" y="65" width="6" height="6" rx="1"/><rect x="5" y="77" width="6" height="6" rx="1"/><rect x="77" y="77" width="6" height="6" rx="1"/><rect x="5" y="89" width="6" height="6" rx="1"/><rect x="77" y="89" width="6" height="6" rx="1"/></g><path d="M24 100 V58 Q24 34 44 22 Q64 34 64 58 V100" fill="none" stroke="#0a0a0a" stroke-width="8"/><circle cx="44" cy="70" r="7" fill="#e1261c"/></svg>
+   <div class="sans" style="font-size:84px;line-height:1">cinematy</div></div></div>
+  <div class="r"><svg width="150" height="170" viewBox="0 0 88 100"><g fill="#fff"><rect x="0" y="0" width="16" height="100" rx="2"/><rect x="72" y="0" width="16" height="100" rx="2"/></g><g fill="#0a0a0a"><rect x="5" y="5" width="6" height="6" rx="1"/><rect x="77" y="5" width="6" height="6" rx="1"/><rect x="5" y="17" width="6" height="6" rx="1"/><rect x="77" y="17" width="6" height="6" rx="1"/><rect x="5" y="29" width="6" height="6" rx="1"/><rect x="77" y="29" width="6" height="6" rx="1"/><rect x="5" y="41" width="6" height="6" rx="1"/><rect x="77" y="41" width="6" height="6" rx="1"/><rect x="5" y="53" width="6" height="6" rx="1"/><rect x="77" y="53" width="6" height="6" rx="1"/><rect x="5" y="65" width="6" height="6" rx="1"/><rect x="77" y="65" width="6" height="6" rx="1"/><rect x="5" y="77" width="6" height="6" rx="1"/><rect x="77" y="77" width="6" height="6" rx="1"/><rect x="5" y="89" width="6" height="6" rx="1"/><rect x="77" y="89" width="6" height="6" rx="1"/></g><path d="M24 100 V58 Q24 34 44 22 Q64 34 64 58 V100" fill="none" stroke="#fff" stroke-width="8"/><circle cx="44" cy="70" r="7" fill="#e1261c"/></svg></div>
+ </div>
+ <div class="info"><div><h2><small>E</small>Charminar reel</h2><p>Hyderabad’s Charminar, rebuilt from film. The two minarets are strips of 35mm, sprocket holes and all, framing the arch, with a red light under it. Ours, and nobody else’s.</p></div>
+  <div class="apps"><div class="sq k"><svg width="40" height="46" viewBox="0 0 88 100"><g fill="#fff"><rect x="0" y="0" width="16" height="100" rx="2"/><rect x="72" y="0" width="16" height="100" rx="2"/></g><g fill="#0a0a0a"><rect x="5" y="5" width="6" height="6" rx="1"/><rect x="77" y="5" width="6" height="6" rx="1"/><rect x="5" y="17" width="6" height="6" rx="1"/><rect x="77" y="17" width="6" height="6" rx="1"/><rect x="5" y="29" width="6" height="6" rx="1"/><rect x="77" y="29" width="6" height="6" rx="1"/><rect x="5" y="41" width="6" height="6" rx="1"/><rect x="77" y="41" width="6" height="6" rx="1"/><rect x="5" y="53" width="6" height="6" rx="1"/><rect x="77" y="53" width="6" height="6" rx="1"/><rect x="5" y="65" width="6" height="6" rx="1"/><rect x="77" y="65" width="6" height="6" rx="1"/><rect x="5" y="77" width="6" height="6" rx="1"/><rect x="77" y="77" width="6" height="6" rx="1"/><rect x="5" y="89" width="6" height="6" rx="1"/><rect x="77" y="89" width="6" height="6" rx="1"/></g><path d="M24 100 V58 Q24 34 44 22 Q64 34 64 58 V100" fill="none" stroke="#fff" stroke-width="9"/><circle cx="44" cy="70" r="8" fill="#e1261c"/></svg></div><div class="ci rd"><svg width="36" height="42" viewBox="0 0 88 100"><g fill="#fff"><rect x="0" y="0" width="16" height="100" rx="2"/><rect x="72" y="0" width="16" height="100" rx="2"/></g><g fill="#e1261c"><rect x="5" y="5" width="6" height="6" rx="1"/><rect x="77" y="5" width="6" height="6" rx="1"/><rect x="5" y="17" width="6" height="6" rx="1"/><rect x="77" y="17" width="6" height="6" rx="1"/><rect x="5" y="29" width="6" height="6" rx="1"/><rect x="77" y="29" width="6" height="6" rx="1"/><rect x="5" y="41" width="6" height="6" rx="1"/><rect x="77" y="41" width="6" height="6" rx="1"/><rect x="5" y="53" width="6" height="6" rx="1"/><rect x="77" y="53" width="6" height="6" rx="1"/><rect x="5" y="65" width="6" height="6" rx="1"/><rect x="77" y="65" width="6" height="6" rx="1"/><rect x="5" y="77" width="6" height="6" rx="1"/><rect x="77" y="77" width="6" height="6" rx="1"/><rect x="5" y="89" width="6" height="6" rx="1"/><rect x="77" y="89" width="6" height="6" rx="1"/></g><path d="M24 100 V58 Q24 34 44 22 Q64 34 64 58 V100" fill="none" stroke="#fff" stroke-width="9"/><circle cx="44" cy="70" r="8" fill="#fff"/></svg></div></div></div>
+</div>
+
+<!-- F THE CUT -->
+<div class="board">
+ <div class="hero">
+  <div class="l"><div style="position:relative;width:600px;height:170px">
+   <div class="sans cutA" style="position:absolute;inset:0;font-size:112px;line-height:170px;text-align:center">cinematy</div>
+   <div class="sans cutB" style="position:absolute;inset:0;font-size:112px;line-height:170px;text-align:center">cinematy</div>
+   <div style="position:absolute;left:-6px;top:50%;width:30px;height:4px;background:#e1261c;transform:translateY(-2px)"></div><div style="position:absolute;right:-6px;top:50%;width:30px;height:4px;background:#e1261c;transform:translateY(-2px)"></div>
+  </div></div>
+  <div class="r"><div style="position:relative;width:200px;height:200px">
+   <div class="cutA" style="position:absolute;inset:0;font-family:Geist;font-weight:600;font-size:190px;line-height:200px;text-align:center;color:#fff;letter-spacing:-.05em">c</div>
+   <div class="cutB" style="position:absolute;inset:0;font-family:Geist;font-weight:600;font-size:190px;line-height:200px;text-align:center;color:#fff;letter-spacing:-.05em">c</div>
+   <div style="position:absolute;left:0;top:50%;width:24px;height:5px;background:#e1261c;transform:translateY(-2px)"></div><div style="position:absolute;right:0;top:50%;width:24px;height:5px;background:#e1261c;transform:translateY(-2px)"></div>
+  </div></div>
+ </div>
+ <div class="info"><div><h2><small>F</small>The cut</h2><p>Every film is made in the edit. The wordmark is sliced in two and the halves slip out of sync, with red splice marks at each end, like a cut on the timeline. Bold, kinetic, and made to animate.</p></div>
+  <div class="apps"><div class="sq k" style="position:relative"><div class="cutA" style="position:absolute;inset:0;font-family:Geist;font-weight:600;font-size:70px;line-height:72px;text-align:center;color:#fff">c</div><div class="cutB" style="position:absolute;inset:0;font-family:Geist;font-weight:600;font-size:70px;line-height:72px;text-align:center;color:#fff">c</div><div style="position:absolute;left:6px;top:35px;width:10px;height:3px;background:#e1261c"></div><div style="position:absolute;right:6px;top:35px;width:10px;height:3px;background:#e1261c"></div></div><div class="ci w" style="position:relative"><div class="cutA" style="position:absolute;inset:0;font-family:Geist;font-weight:600;font-size:70px;line-height:72px;text-align:center;color:#0a0a0a">c</div><div class="cutB" style="position:absolute;inset:0;font-family:Geist;font-weight:600;font-size:70px;line-height:72px;text-align:center;color:#0a0a0a">c</div><div style="position:absolute;left:6px;top:35px;width:10px;height:3px;background:#e1261c"></div><div style="position:absolute;right:6px;top:35px;width:10px;height:3px;background:#e1261c"></div></div></div></div>
+</div>
+
+<style>
+.cutA{clip-path:inset(0 0 51% 0);transform:translateX(-10px)}
+.cutB{clip-path:inset(51% 0 0 0);transform:translateX(10px)}
+</style>
+<script>
+for (const [id,w,h,top] of [['i1',38,16,40],['i2',42,18,44]]){const i=document.getElementById(id);const t=i.querySelector('.tit');t.style.left=(i.offsetWidth/2-w/2)+'px';t.style.top=top+'px'}
+</script>
+</body></html>
