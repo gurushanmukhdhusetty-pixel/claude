@@ -1,0 +1,70 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:IS;src:url(../launch-video/fonts/instrument-serif-latin-400-normal.woff2)}
+@font-face{font-family:IS;font-style:italic;src:url(../launch-video/fonts/instrument-serif-latin-400-italic.woff2)}
+@font-face{font-family:Geist;font-weight:400;src:url(../launch-video/fonts/geist-sans-latin-400-normal.woff2)}
+@font-face{font-family:Geist;font-weight:600;src:url(../launch-video/fonts/geist-sans-latin-600-normal.woff2)}
+@font-face{font-family:GM;src:url(../launch-video/fonts/geist-mono-latin-400-normal.woff2)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1080px;background:#777}
+.s{width:1080px;height:1920px;position:relative;overflow:hidden;margin-bottom:20px}
+.dark{background:#000;color:#fff}.light{background:#fff;color:#000}
+.perf{position:absolute;left:0;right:0;height:16px;background:repeating-linear-gradient(90deg,currentColor 0 22px,transparent 22px 48px);opacity:.22}
+.mono{font-family:GM;letter-spacing:.2em;text-transform:uppercase}
+.serif{font-family:IS;font-weight:400;letter-spacing:-.01em;line-height:.95}
+i{font-style:italic}
+.logo{position:absolute;left:50%;top:290px;width:250px;transform:translateX(-50%)}
+.head{position:absolute;left:80px;right:80px;top:500px;text-align:center}
+.head h1{font-size:150px}
+.head p{font-family:Geist;font-size:36px;line-height:1.4;margin-top:34px;opacity:.75}
+.cards{position:absolute;left:70px;right:70px;top:1010px;display:grid;gap:26px}
+.card{border-radius:30px;padding:40px 44px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:24px}
+.dark .card.a{background:#fff;color:#000}.dark .card.b{border:2.5px solid #fff}
+.light .card.a{background:#000;color:#fff}.light .card.b{border:2.5px solid #000}
+.card .k{font-size:22px;opacity:.6}
+.card h2{font-family:IS;font-weight:400;font-size:78px;line-height:1;margin-top:10px}
+.card .u{font-family:GM;font-size:30px;letter-spacing:.04em;margin-top:14px;display:flex;align-items:center;gap:12px}
+.dot{width:16px;height:16px;border-radius:50%;background:#e2261b;display:inline-block}
+.qr{width:190px;height:190px;background:#fff;border-radius:18px;padding:14px}
+.arrow{font-size:80px;font-family:IS;line-height:1}
+.sticker{position:absolute;left:50%;top:1500px;transform:translateX(-50%);width:430px;height:110px;border:2.5px dashed currentColor;border-radius:60px;display:grid;place-items:center;opacity:.35;font-size:22px}
+.foot{position:absolute;left:0;right:0;top:1610px;text-align:center;font-size:24px;opacity:.6}
+</style></head><body>
+
+<section class="s dark" id="s1">
+ <div class="perf" style="top:0"></div><div class="perf" style="bottom:0"></div>
+ <div class="logo" id="l1"></div>
+ <div class="head">
+  <div class="mono" style="font-size:24px;color:#ff5a4d">● Coming soon · Hyderabad</div>
+  <h1 class="serif" style="margin-top:28px">Find your <i>crew.</i></h1>
+  <p>Hyderabad’s community for filmmakers and film lovers is almost here.</p>
+ </div>
+ <div class="cards">
+  <div class="card a"><div><div class="mono k">For everyone</div><h2>Join the <i>waitlist</i></h2><div class="u"><span class="dot"></span>cinematy.in</div></div><div class="qr" id="q1"></div></div>
+  <div class="card b"><div><div class="mono k">Want to build it with us?</div><h2>Join the <i>team</i></h2><div class="u" style="font-family:Geist;letter-spacing:0;font-size:28px;opacity:.75">Campus leads, core team &amp; more</div></div><div class="arrow">↗</div></div>
+ </div>
+ <div class="foot mono">Tap the link below to join ↓</div>
+</section>
+
+<section class="s light" id="s2">
+ <div class="perf" style="top:0"></div><div class="perf" style="bottom:0"></div>
+ <div class="logo" id="l2"></div>
+ <div class="head">
+  <div class="mono" style="font-size:24px;color:#e2261b">● Coming soon · Hyderabad</div>
+  <h1 class="serif" style="margin-top:28px">Find your <i>crew.</i></h1>
+  <p>Hyderabad’s community for filmmakers and film lovers is almost here.</p>
+ </div>
+ <div class="cards">
+  <div class="card a"><div><div class="mono k">For everyone</div><h2>Join the <i>waitlist</i></h2><div class="u"><span class="dot"></span>cinematy.in</div></div><div class="qr" id="q2"></div></div>
+  <div class="card b"><div><div class="mono k">Want to build it with us?</div><h2>Join the <i>team</i></h2><div class="u" style="font-family:Geist;letter-spacing:0;font-size:28px;opacity:.75">Campus leads, core team &amp; more</div></div><div class="arrow">↗</div></div>
+ </div>
+ <div class="foot mono">Tap the link below to join ↓</div>
+</section>
+
+<script>
+window.init=(logo,qr)=>{
+ const L=(c)=>logo.replace(/style="color:[^"]*"/,`style="color:${c}"`).replace(/width="[^"]*"/,'width="100%"').replace(/height="[^"]*"/,'height="auto"');
+ document.getElementById('l1').innerHTML=L('#fff');document.getElementById('l2').innerHTML=L('#000');
+ document.getElementById('q1').innerHTML=qr;document.getElementById('q2').innerHTML=qr;
+};
+</script>
+</body></html>
