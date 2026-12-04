@@ -12,11 +12,11 @@ body{width:1080px;background:#777}
 .mono{font-family:GM;letter-spacing:.2em;text-transform:uppercase}
 .serif{font-family:IS;font-weight:400;letter-spacing:-.01em;line-height:.95}
 i{font-style:italic}
-.logo{position:absolute;left:50%;top:290px;width:250px;transform:translateX(-50%)}
-.head{position:absolute;left:80px;right:80px;top:500px;text-align:center}
+.logo{position:absolute;left:50%;top:250px;width:400px;transform:translateX(-50%)}
+.head{position:absolute;left:80px;right:80px;top:560px;text-align:center}
 .head h1{font-size:150px}
 .head p{font-family:Geist;font-size:36px;line-height:1.4;margin-top:34px;opacity:.75}
-.cards{position:absolute;left:70px;right:70px;top:1010px;display:grid;gap:26px}
+.cards{position:absolute;left:70px;right:70px;top:1060px;display:grid;gap:26px}
 .card{border-radius:30px;padding:40px 44px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:24px}
 .dark .card.a{background:#fff;color:#000}.dark .card.b{border:2.5px solid #fff}
 .light .card.a{background:#000;color:#fff}.light .card.b{border:2.5px solid #000}
@@ -27,7 +27,7 @@ i{font-style:italic}
 .qr{width:190px;height:190px;background:#fff;border-radius:18px;padding:14px}
 .arrow{font-size:80px;font-family:IS;line-height:1}
 .sticker{position:absolute;left:50%;top:1500px;transform:translateX(-50%);width:430px;height:110px;border:2.5px dashed currentColor;border-radius:60px;display:grid;place-items:center;opacity:.35;font-size:22px}
-.foot{position:absolute;left:0;right:0;top:1610px;text-align:center;font-size:24px;opacity:.6}
+.foot{position:absolute;left:0;right:0;top:1600px;text-align:center;font-size:24px;opacity:.6}
 </style></head><body>
 
 <section class="s dark" id="s1">
@@ -39,7 +39,7 @@ i{font-style:italic}
   <p>Hyderabad’s community for filmmakers and film lovers is almost here.</p>
  </div>
  <div class="cards">
-  <div class="card a"><div><div class="mono k">For everyone</div><h2>Join the <i>waitlist</i></h2><div class="u"><span class="dot"></span>cinematy.in</div></div><div class="qr" id="q1"></div></div>
+  <div class="card a"><div><div class="mono k">For everyone</div><h2>Join the <i>waitlist</i></h2><div class="u"><span class="dot"></span>cinematy.in</div></div><div class="arrow">↗</div></div>
   <div class="card b"><div><div class="mono k">Want to build it with us?</div><h2>Join the <i>team</i></h2><div class="u" style="font-family:Geist;letter-spacing:0;font-size:28px;opacity:.75">Campus leads, core team &amp; more</div></div><div class="arrow">↗</div></div>
  </div>
  <div class="foot mono">Both links are in our bio</div>
@@ -54,7 +54,7 @@ i{font-style:italic}
   <p>Hyderabad’s community for filmmakers and film lovers is almost here.</p>
  </div>
  <div class="cards">
-  <div class="card a"><div><div class="mono k">For everyone</div><h2>Join the <i>waitlist</i></h2><div class="u"><span class="dot"></span>cinematy.in</div></div><div class="qr" id="q2"></div></div>
+  <div class="card a"><div><div class="mono k">For everyone</div><h2>Join the <i>waitlist</i></h2><div class="u"><span class="dot"></span>cinematy.in</div></div><div class="arrow">↗</div></div>
   <div class="card b"><div><div class="mono k">Want to build it with us?</div><h2>Join the <i>team</i></h2><div class="u" style="font-family:Geist;letter-spacing:0;font-size:28px;opacity:.75">Campus leads, core team &amp; more</div></div><div class="arrow">↗</div></div>
  </div>
  <div class="foot mono">Both links are in our bio</div>
@@ -64,7 +64,7 @@ i{font-style:italic}
 window.init=(logo,qr)=>{
  const L=(c)=>logo.replace(/style="color:[^"]*"/,`style="color:${c}"`).replace(/width="[^"]*"/,'width="100%"').replace(/height="[^"]*"/,'height="auto"');
  document.getElementById('l1').innerHTML=L('#fff');document.getElementById('l2').innerHTML=L('#000');
- document.getElementById('q1').innerHTML=qr;document.getElementById('q2').innerHTML=qr;
+ 
 };
 </script>
 </body></html>
