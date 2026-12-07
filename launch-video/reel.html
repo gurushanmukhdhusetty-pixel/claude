@@ -602,7 +602,7 @@ const intro={build(w,c){
 },update(t,c){
  const T=t;
  // viewfinder alive until the leader
- const vfOn=tw(T,0,.6,'expo')*(1-tw(T,9.3,.2,'lin'));op(c.vf,vfOn);
+ op(c.vf,0);
  c.cn.forEach((x,i)=>{const e=tw(T,i*.05,.6,'expo');tf(x,`scale(${lerp(1.6,1,e)})`)});
  op(c.recDot,Math.floor(T*2)%2?0.25:1);
  const f=Math.floor(T*24);c.tc.textContent=`00:00:${String(Math.floor(T)).padStart(2,'0')}:${String(f%24).padStart(2,'0')}`;
@@ -666,7 +666,7 @@ function render(rt){
  if(t<.35)fl=Math.max(fl,1-t/.35);
  flash.style.opacity=fl;
  const f=Math.floor(t*FPS);document.getElementById('hudBL').textContent=`TC ${String(Math.floor(t/60)).padStart(2,'0')}:${String(Math.floor(t%60)).padStart(2,'0')}:${String(f%FPS).padStart(2,'0')}`;document.getElementById('hudTR').textContent=(Math.floor(t/2)%2?'● ':'○ ')+'REC';
- document.getElementById('hud').style.opacity=(t<4)||(t>=104)?0:1;
+ document.getElementById('hud').style.opacity=0;
 }
 // report visible text/elements that spill outside the frame
 function clipCheck(){const out=[];const tw_=document.createTreeWalker(document.getElementById('cam'),NodeFilter.SHOW_TEXT);let n;
