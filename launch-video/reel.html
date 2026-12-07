@@ -145,7 +145,7 @@ S(16,20,'ink',(w,c)=>{
  c.perf=[220,1660].map(y=>E(w,'div','a',`left:-200px;top:${y}px;width:1500px;height:40px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.35) 0 26px,transparent 26px 60px);border-radius:4px`));
  c.lg=[0,1,2].map(i=>E(w,'div','a',`left:100px;top:520px;width:880px;color:#fff;opacity:${i?0.3:1}`,LOGO));
  c.words=[];[['Where','Hyderabad’s'],['films','<i>begin.</i>']].forEach((ln,j)=>{const tl=E(w,'div','a row',`left:0;right:0;top:${1080+j*120}px;justify-content:center;gap:.25em;font-size:112px`);ln.forEach(t=>{const o=E(tl,'div','rl');c.words.push(E(o,'div','serif','',t))})});
- c.m=E(w,'div','mono a','left:0;right:0;top:1380px;text-align:center;font-size:22px','Indie film commons');
+ c.m=E(w,'div','a','display:none');
 },(lt,c,t)=>{
  const e=tw(lt,0,.9,'expo');
  c.lg.forEach((l,i)=>{const off=(i===0?0:(i===1?1:-1))*(1-tw(lt,0,.6))*40;tf(l,`translateX(${off}px) scale(${lerp(1.4,1,e)})`);l.style.filter=e<1?`blur(${(1-e)*20}px)`:'none';if(i)op(l,.35*(1-tw(lt,0,.6,'lin')))});
@@ -288,12 +288,10 @@ S(44,48,'ink',(w,c)=>{
  c.p=F.map(([t,a,m,g],i)=>{const el=E(st,'div','a',`left:${390+(i-1)*320}px;top:640px;width:300px;height:500px;border-radius:16px;overflow:hidden;background:${g};border:1px solid #333;box-shadow:0 60px 120px rgba(0,0,0,.6)`);
   E(el,'div','mono a','left:24px;top:24px;right:24px;font-size:13px;color:#D1D1D1;line-height:1.6','✦ '+a);E(el,'div','serif a','left:24px;right:24px;bottom:96px;font-size:52px;line-height:.95',t);E(el,'div','mono a','left:24px;right:24px;bottom:56px;font-size:12px;color:#B3B3B3',m);
   const sheen=E(el,'div','a','top:0;bottom:0;width:200px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.18),transparent);left:-300px');return{el,sheen}});
- c.sub=E(w,'div','mono a','left:0;right:0;top:1270px;text-align:center;font-size:19px;color:#B3B3B3','Premieres · Festival runs · Watch parties');
 },(lt,c,t)=>{
  c.h.forEach((x,i)=>rv(x,lt,.05+i*.2,.8));op(c.beam,.8+Math.sin(lt*41)*.1+kick(t)*.3);
  c.p.forEach((p,i)=>{const e=tw(lt,.2+i*.5,.9,'expo');const ang=(i-1)*-16*e+(1-e)*(i-1)*-60;tf(p.el,`translateZ(${lerp(-1400,0,e)+(i===1?90:0)}px) rotateY(${ang}deg) translateY(${Math.sin(lt*1.5+i)*8}px)`);op(p.el,cl(e*2));p.el.style.zIndex=i===1?2:1;
   p.sheen.style.left=lerp(-300,500,cl((lt-1.5-i*.3)/1))+'px'});
- op(c.sub,tw(lt,1.8,.6));
 });
 
 // 10. Film page 48-56
@@ -308,14 +306,13 @@ S(48,56,'ink',(w,c)=>{
  c.aw=['Winner · Best Short · Deccan Lantern Shorts','Winner · Audience Choice · Hussain Sagar Film Week','Official Selection · Golden Minar Awards'].map((s,i)=>E(c.g,'div','mono a',`left:70px;top:${1320+i*44}px;font-size:18px`,'✦ '+s));
  c.big=E(w,'div','a','left:0;right:0;top:720px;text-align:center');
  E(c.big,'div','serif','font-size:156px;line-height:1.05','Every credit,<br><i>verified.</i>');
- c.big2=E(c.big,'div','mono','font-size:20px;margin-top:40px;color:#B3B3B3','7 of 7 member credits verified');
 },(lt,c)=>{
  const out=tw(lt,4.6,1.0,'inOut');tf(c.g,`scale(${lerp(1,1.04,lt/8)-out*.1})`);op(c.g,1-out*.9);c.g.style.filter=out>0?`blur(${out*12}px)`:'none';
  const pe=tw(lt,0,1.4,'expo');tf(c.pl,`translateY(${(1-pe)*60}px)`);op(c.pl,pe);
  const pr=cl(lt/8);c.pb.style.width=(860*(.13+pr*.3))+'px';const s=200+lt*30|0;c.tc.textContent=`${String(s/60|0).padStart(2,'0')}:${String(s%60).padStart(2,'0')} / 26:00`;
  c.ch.forEach((el,i)=>{const e=tw(lt,.4+i*.35,1.2,'quart');op(el,e*(i===1?1:.6));tf(el,`translateX(${(1-e)*40}px)`)});
  c.aw.forEach((el,i)=>op(el,tw(lt,2.2+i*.4,1.2,'quart')));
- const be=tw(lt,5,1.2,'expo');op(c.big,be);tf(c.big,`scale(${lerp(1.15,1,be)+(lt-5)*.01})`);c.big.style.filter=be<1?`blur(${(1-be)*14}px)`:'none';op(c.big2,tw(lt,6,.8));
+ const be=tw(lt,5,1.2,'expo');op(c.big,be);tf(c.big,`scale(${lerp(1.15,1,be)+(lt-5)*.01})`);c.big.style.filter=be<1?`blur(${(1-be)*14}px)`:'none';
 },{noOut:1});
 
 // 11. Events 56-62
