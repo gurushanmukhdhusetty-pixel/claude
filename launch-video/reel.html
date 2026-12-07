@@ -614,7 +614,7 @@ const intro={build(w,c){
  const out1=tw(T,3.3,.3,'inOut');c.lines[1].ln.style.opacity=c.lines[2].ln.style.opacity=1-out1;
  const out2=tw(T,7.9,.25,'inOut');c.lines[3].ln.style.opacity=c.lines[4].ln.style.opacity=1-out2;
  // lower third
- const le=tw(T,1.25,.6,'expo'),lo=tw(T,3.25,.35,'inOut');tf(c.ltBar,`scaleY(${le})`);op(c.lt,1-lo);
+ const le=tw(T,1.25,.6,'expo'),lo=tw(T,3.25,.35,'inOut');tf(c.ltBar,`scaleY(${le})`);op(c.lt,0);
  c.ltN.style.clipPath=`inset(0 ${100-tw(T,1.4,.6,'expo')*100}% 0 0)`;c.ltR.style.clipPath=`inset(0 ${100-tw(T,1.6,.6,'expo')*100}% 0 0)`;
  // teaser grid: appears with "following us", flips to ? on "who are we"
  const ge=tw(T,3.7,1.2,'quart'),go=tw(T,9.2,.3,'lin');op(c.grid,ge*.75*(1-go));tf(c.grid,`translateY(${(1-ge)*120-(T-3.7)*14}px) scale(${1+(T-3.7)*.006})`);
