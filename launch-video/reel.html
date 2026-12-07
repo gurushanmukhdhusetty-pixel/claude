@@ -188,8 +188,8 @@ S(20,26,'ink',(w,c)=>{
  c.polls.forEach((p,i)=>{p.f.style.width=p.v*tw(lt,.6+i*.15,1.2,'quart')*1.6+'%'});
  c.chips.forEach(ch=>{const d=lt-ch.s;const e=cl(d/1.4);op(ch.el,d<0?0:Math.sin(e*Math.PI));tf(ch.el,`translateY(${-e*160}px) scale(${lerp(.6,1,tw(d,0,.3,'back'))})`)});
  // click Collab on the announcement post once it has scrolled into view
- const p1=c.posts[1];const cy=720+60-(c.posts[0].h+36)+p1.y+(p1.h-40);
- moveCursor(c.cur,lt,[[3.0,900,1500],[3.6,300,cy],[4.4,290,cy-6]],[3.7]);
+ const cy=c.ck[1]+60-target;
+ moveCursor(c.cur,lt,[[3.0,900,1500],[3.6,c.ck[0]+45,cy-12],[3.95,c.ck[0]+41,cy-16]],[3.7]);
 });
 
 // 6. Discover 26-30
@@ -320,23 +320,23 @@ S(56,62,'paper',(w,c)=>{
  c.h=[RL(w,'Every screening,','left:80px;top:240px;font-size:96px'),RL(w,'meetup <i>and workshop.</i>','left:80px;top:336px;font-size:96px')];
  c.f=E(w,'div','row a','left:80px;top:480px;gap:12px;width:920px;flex-wrap:wrap');c.fc=['Screenings 2','Meetups 3','Workshops 3','Gear demos 2'].map(s=>E(c.f,'div','pill','font-size:16px',s));
  const cal=E(w,'div','a','left:80px;top:570px;width:920px');c.cal=cal;
- E(cal,'div','mono','font-size:19px;margin-bottom:18px','November 2026');
+ E(cal,'div','mono','font-size:19px;margin-bottom:18px','February 2027');
  const dn=E(cal,'div','row');['M','T','W','T','F','S','S'].forEach(d=>E(dn,'div','mono grey','width:131px;font-size:15px',d));
- c.days=[];for(let d=1;d<=30;d++){const i=d+5;const x=(i%7)*131,y=Math.floor(i/7)*100;const el=E(cal,'div','a sans',`left:${x}px;top:${y+80}px;width:122px;height:90px;border-radius:16px;padding:12px 14px;font-size:26px;border:1.5px solid #E8E8E8`,d);const dot=E(el,'div','a','right:12px;bottom:12px;width:15px;height:15px;border-radius:50%;background:#000;transform:scale(0)');c.days.push({el,dot,d})}
- c.ev=[13,15,17,20,22,26,28];
+ c.days=[];for(let d=1;d<=28;d++){const i=d-1;const x=(i%7)*131,y=Math.floor(i/7)*100;const el=E(cal,'div','a sans',`left:${x}px;top:${y+80}px;width:122px;height:90px;border-radius:16px;padding:12px 14px;font-size:26px;border:1.5px solid #E8E8E8`,d);const dot=E(el,'div','a','right:12px;bottom:12px;width:15px;height:15px;border-radius:50%;background:#000;transform:scale(0)');c.days.push({el,dot,d})}
+ c.ev=[5,9,12,16,19,23,26];
  c.mq=marquee(w,'Banjara Hills · Film Nagar · Gachibowli · Ramoji Film City · Jubilee Hills · Ameerpet · Charminar · Narayanguda · Kondapur · ','left:0;top:1300px;font-family:GM;font-size:28px;letter-spacing:.1em;text-transform:uppercase;color:#8A8A8A');
  const d=E(w,'div','card a','left:70px;top:560px;width:940px;height:800px;padding:46px 48px;transform-origin:0 0');c.d=d;
  const tp=E(d,'div','row','justify-content:space-between');E(tp,'div','mono','font-size:16px','Screening · Tomorrow · Free');c.live=E(tp,'div','pill red','font-size:15px','● Room live');
- E(d,'div','serif','font-size:84px;margin:24px 0 16px;line-height:.95','First Friday Shorts —<br>November');E(d,'div','sans grey','font-size:25px;line-height:1.4','Fri 13 Nov · 7 – 10 pm<br>The Courtyard, Banjara Hills');
+ E(d,'div','serif','font-size:84px;margin:24px 0 16px;line-height:.95','First Friday Shorts —<br>February');E(d,'div','sans grey','font-size:25px;line-height:1.4','Fri 12 Feb · 7 – 10 pm<br>The Courtyard, Banjara Hills');
  E(d,'div','mono','font-size:15px;margin-top:40px','Capacity');const bar=E(d,'div','','height:12px;background:#E8E8E8;border-radius:9px;margin:12px 0;overflow:hidden');c.cb=E(bar,'div','','height:100%;background:#000;width:0');c.gn=E(d,'div','sans','font-size:24px','22 of 120 going');
  const avs=E(d,'div','row','margin-top:24px');for(let i=0;i<8;i++)av(avs,['SR','AV','HV','NG','MZ','SK','AK','NS'][i],64,i,'margin-left:'+(i?-14:0)+'px');c.me=av(avs,'YOU',64,0,'margin-left:-14px;background:#000;transform:scale(0)');
  const br=E(d,'div','row a','left:48px;bottom:46px;gap:14px');c.rs=E(br,'div','btn','font-size:28px;padding:20px 46px','RSVP');c.ad=E(br,'div','btn','font-size:22px;padding:16px 26px;opacity:0','+ Add to calendar');
  c.cur=mkCursor(w);
 },(lt,c,t)=>{
- if(!c.ck){c.ck=at(c.rs);const t13=c.days[12].el;c.o13=[80+t13.offsetLeft-70,570+t13.offsetTop-560]}
+ if(!c.ck){c.ck=at(c.rs);const t13=c.days[11].el;c.o13=[80+t13.offsetLeft-70,570+t13.offsetTop-560]}
  c.h.forEach((x,i)=>rv(x,lt,.05+i*.25,.8));mq(c.mq,lt,260);
  c.days.forEach((x,i)=>{const e=tw(lt,.15+i*.025,.5,'expo');op(x.el,e);tf(x.el,`translateY(${(1-e)*30}px)`);const k=c.ev.indexOf(x.d);if(k>=0)tf(x.dot,`scale(${tw(lt,.9+k*.25,.4,'back')})`);
-  const sel=x.d===13&&lt>2.3;x.el.style.background=sel?'#000':'#fff';x.el.style.color=sel?'#fff':'#000';x.dot.style.background=sel?'#fff':'#000'});
+  const sel=x.d===12&&lt>2.3;x.el.style.background=sel?'#000':'#fff';x.el.style.color=sel?'#fff':'#000';x.dot.style.background=sel?'#fff':'#000'});
  c.fc.forEach((x,i)=>{const on=Math.floor(lt/.5)%4===i&&lt<2.4;x.className='pill'+(on?' solid':'');op(x,tw(lt,.3+i*.1,.4))});
  const de=tw(lt,2.4,.8,'expo');op(c.d,lt<2.4?0:1);tf(c.d,`translate(${(1-de)*c.o13[0]}px,${(1-de)*c.o13[1]}px) scale(${lerp(.13,1,de)})`);
  op(c.cal,1-tw(lt,2.6,.5)*.9);op(c.f,(1-tw(lt,2.6,.5)*.9)*1);
@@ -580,7 +580,7 @@ const intro={build(w,c){
  c.ltN=E(c.lt,'div','a sans','left:34px;top:4px;font-size:52px;font-weight:600;color:#fff;letter-spacing:-.01em;white-space:nowrap','Shanmukh');
  c.ltR=E(c.lt,'div','a mono','left:36px;top:84px;font-size:21px;color:#bbb;white-space:nowrap','Founder · Cinematy');
  // who are we?
- c.who=E(w,'div','a serif','left:0;right:0;top:700px;text-align:center;color:#fff;font-size:250px;line-height:.9');
+ c.who=E(w,'div','a serif','left:0;right:0;top:820px;text-align:center;color:#fff;font-size:196px;line-height:.9;white-space:nowrap');
  c.whoW=['who','are','<i>we</i>'].map(t=>E(c.who,'span','','display:inline-block;margin:0 .1em',t));
  c.qm=E(c.who,'span','','display:inline-block;color:#D92D20;font-style:italic','?');
  // film leader countdown
