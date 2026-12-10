@@ -166,11 +166,11 @@ S(g(7),g(9),{bg:'#000',vig:.28,wipe:{type:'left',d:.38,edge:RED}},(w,c)=>{
 
 // ───────────── E. Your top excuses  11.02 – 14.70 (stripped chops) ─────────────
 const EXC=[{t:'No crew',n:'112 plays',f:'Find your crew.',ic:'team'},{t:'No DOP',n:'96 plays',f:'Search by craft.',ic:'cine'},{t:'No camera',n:'71 plays',f:'Find kit nearby.',ic:'still'},
- {t:'No location',n:'64 plays',f:'Scout one on the map.',ic:'pin'},{t:'Next semester',n:'52 plays',f:'Now.',ic:'cal'}];
+ {t:'No location',n:'64 plays',f:'Scout one on the map.',ic:'pin'}];
 function listBuild(w,c,kick,head){
  c.k=E(w,'div','a mono',`left:84px;top:296px;font-size:28px;color:#7a7a7a`,kick);
  c.h=HL(w,head,338,124,'#000',{left:78,ic:RED});
- c.rows=EXC.map((x,i)=>{const r=E(w,'div','a',`left:0;top:${520+i*196}px;width:1080px;height:180px`);
+ c.rows=EXC.map((x,i)=>{const r=E(w,'div','a',`left:0;top:${540+i*214}px;width:1080px;height:180px`);
   const rk=E(r,'div','a serif',`left:50px;top:2px;width:104px;text-align:center;font-size:132px;line-height:1;color:${RED}`,String(i+1));
   const cv=E(r,'div','a',`left:166px;top:6px;width:152px;height:152px;border-radius:24px;background:#000;color:#fff;padding:33px`,ICON[x.ic]);
   const tx=E(r,'div','a geist',`left:350px;top:4px;font-size:74px;font-weight:500;line-height:1.1;color:#000;white-space:nowrap`,x.t);
@@ -181,7 +181,7 @@ function listBuild(w,c,kick,head){
 }
 S(g(9),g(12),{bg:'#fff',vig:.06,wipe:{type:'up',d:.38,edge:RED}},(w,c)=>listBuild(w,c,'Most played in 2026','Your top <i>excuses</i>'),(lt,c)=>{
  wordIn(c.k,lt,.03,.4);c.h.parts.forEach((p,i)=>wordIn(p,lt,.05+i*.08,.45));
- const RT=[T1,T2,HB,HB+T1,HB+T2];
+ const RT=[T1,T2,HB,HB+T1];
  c.rows.forEach((r,i)=>{const s=RT[i],e=tw(lt,s,.45);op(r.r,lt<s?0:cl(e*1.6));tf(r.r,`translateX(${(1-e)*-90}px)`);r.r.style.filter=e<1?`blur(${(1-e)*8}px)`:'none';
   const ce=tw(lt,s,.5,'back');tf(r.cv,`scale(${lerp(.5,1,ce)}) rotate(${(1-cl(ce))*-12}deg)`)});
 });
@@ -225,7 +225,7 @@ S(g(12),g(19),{bg:'#000',vig:.28,wipe:{type:'iris',x:540,y:960,r0:0,d:.5}},(w,c)
 // ───────────── H. Your excuses, sorted.  23.27 – 29.39 (one excuse struck per kick pair) ─────────────
 S(g(19),g(24),{bg:'#fff',vig:.06,wipe:{type:'left',d:.38,edge:'#000'}},(w,c)=>listBuild(w,c,'With Cinematy','Your excuses, <i>sorted.</i>'),(lt,c)=>{
  op(c.k,1);c.h.parts.forEach((p,i)=>wordIn(p,lt,.04+i*.08,.45));
- const SK=[T1,HB,HB+T2,2*HB+T1,3*HB],AN=[T2,HB+T1,2*HB,2*HB+T2,3*HB+T1];
+ const SK=[T1,HB+T1,2*HB+T1,3*HB+T1],AN=[T2,HB+T2,2*HB+T2,3*HB+T2];
  c.rows.forEach((r,i)=>{const se=tw(lt,SK[i],.24,'inOut');tf(r.st,`scaleX(${se})`);
   const g0=Math.round(lerp(0,170,se));r.tx.style.color=`rgb(${g0},${g0},${g0})`;
   r.cv.style.background=lt>=SK[i]?RED:'#000';const ce=lt>=SK[i]?1+.12*Math.exp(-(lt-SK[i])*9)*Math.sin((lt-SK[i])*22):1;tf(r.cv,`scale(${ce})`);
