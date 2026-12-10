@@ -178,29 +178,8 @@ S(26.796,34.992,'ink',(w,c)=>{c.bg=E(w,'div','a','inset:0');c.k=E(w,'div','mono 
  tf(c.w,`scale(${lerp(1.3,1,e)+f*.08})`);c.w.style.filter=e<1?`blur(${(1-e)*12}px)`:'none';
 });
 
-// 9b. Credits roll 34.992-39.079
-S(34.992,39.079,'ink',(w,c)=>{
- const box=E(w,'div','a','left:0;top:230px;width:1080px;height:860px;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,transparent,#000 18%,#000 82%,transparent)');
- c.col=E(box,'div','a','left:0;top:0;width:1080px');
- const roles=['Gaffer','Best Boy','Boom Operator','Focus Puller','Clapper Loader','Script Supervisor','Location Manager','Art Assistant','Wardrobe','Make-up','Grip','Colorist','Assistant Editor','Foley Artist','Driver','Catering','Runner','Spot Boy'];
- const first=['Raju','Sravya','Imran','Deepika','Vamsi','Harika','Salman','Tejaswi','Pranay','Lakshmi','Abhay','Nandini','Karthik','Rukhsar','Bhanu','Mounika','Sai','Ravi'];
- const last=['Kandula','Peddinti','Baig','Gorantla','Mudiraj','Sunkara','Qureshi','Vemula','Ponnam','Ambati','Thota','Jakka','Rachakonda','Fatima','Chilukuri','Nalla','Kolluri','Yerra'];
- c.rows=[];for(let k=0;k<54;k++){const j=k%18;const r=E(c.col,'div','',`display:flex;justify-content:center;gap:34px;height:64px;align-items:center`);
-  E(r,'div','mono',`width:380px;text-align:right;font-size:22px;color:#8A8A8A`,roles[(j*7)%18]);const n=E(r,'div','',`width:380px;font-family:Geist;font-size:30px;color:#fff`,first[j]+' '+last[(j*5)%18]);c.rows.push(n)}
- c.hi=c.rows[44];
- c.h=HL(w,'Their names roll by<br><i>in eight seconds.</i>',1180,96);
-},(lt,c)=>{
- const stop=2.044;const p=lt<stop?lt*900-0.5*(900/stop)*lt*lt*1:900*stop/2;tf(c.col,`translateY(${-p-1498}px)`);
- const h=tw(lt,stop,.3);c.hi.style.color=`rgb(${lerp(255,217,h)|0},${lerp(255,45,h)|0},${lerp(255,32,h)|0})`;
- hlIn(c.h,lt,.25,.09);
-});
-
-// 9c. Unpaid. Unslept. Unseen. 39.079-43.166 (slams on beats)
-S(39.079,43.166,'ink',(w,c)=>{c.ws=['Unpaid.','Unslept.','<i>Unseen.</i>'].map((t,i)=>E(w,'div','serif a',`left:0;right:0;top:${560+i*250}px;text-align:center;font-size:220px;${i===2?'color:#D92D20':''}`,t))},
-(lt,c)=>{c.ws.forEach((el,i)=>{const s0=i*2*BP,e=tw(lt,s0,.18);op(el,lt<s0?0:1);tf(el,`scale(${lerp(1.7,1,e)})`);el.style.filter=e<1?`blur(${(1-e)*14}px)`:'none'})});
-
 // 9d. Showed up — day counter on beats 43.166-47.253
-S(43.166,47.253,'paper',(w,c)=>{
+S(39.079,43.166,'paper',(w,c)=>{
  c.card=E(w,'div','a','left:190px;top:330px;width:700px;height:560px;border:3px solid #000;border-radius:14px');
  E(c.card,'div','mono a','left:40px;top:36px;font-size:22px','Call sheet');E(c.card,'div','mono a','right:40px;top:36px;font-size:22px;color:#D92D20','Call 05:30 AM');
  E(c.card,'div','a','left:40px;right:40px;top:90px;height:2px;background:#000');
@@ -212,13 +191,16 @@ S(43.166,47.253,'paper',(w,c)=>{
  hlIn(c.h,lt,2*BP,.1)});
 
 // 10. Lie 24-27
-S(47.253,51.339,'paper',(w,c)=>{c.h1=HL(w,'Cinema is a beautiful <i>lie.</i>',700,100);c.h2=HL(w,'It takes a hundred<br>honest people<br><i>to tell it.</i>',930,100,'#6B6B6B');},
-(lt,c)=>{hlIn(c.h1,lt,.05,.1);hlIn(c.h2,lt,1.0,.1);c.h2.style.color=lt>2.555?'#000':'#6B6B6B'});
+S(43.166,49.296,'paper',(w,c)=>{c.h1=HL(w,'Cinema is a beautiful <i>lie.</i>',700,100);c.h2=HL(w,'It takes a hundred<br>honest people<br><i>to tell it.</i>',930,100,'#6B6B6B');},
+(lt,c)=>{hlIn(c.h1,lt,.05,.1);hlIn(c.h2,lt,1.0,.1);c.h2.style.color=lt>3.066?'#000':'#6B6B6B'});
 
-// 10b. Callback 51.339-55.449
-S(51.339,55.449,'ink',(w,c)=>{c.clock=E(w,'div','mono a','left:0;right:0;top:520px;text-align:center;font-size:26px;color:#8A8A8A','03:00 AM');
- c.h=HL(w,'Tonight, somewhere<br>in Hyderabad,<br>someone is writing<br><i>at 3 a.m.</i>',640,104);c.car=E(w,'div','a','left:525px;top:1160px;width:30px;height:8px;background:#D92D20')},
-(lt,c)=>{op(c.clock,tw(lt,0,.4));hlIn(c.h,lt,.2,.12,.8);op(c.car,lt>2&&Math.floor(lt/BP)%2?1:0)});
+// 9e. Recap — earlier scenes, one per beat 34.992-39.079
+[[0,2.6],[3,2.2],[4,1.6],[1,2.4],[5,2.3],[6,1.9],[7,1.9],[8,2.9]].forEach(([k,x],n)=>{const o=scenes[k];S(34.992+n*BP,34.992+(n+1)*BP,o.bg,o.build,(lt,c)=>o.update(lt+x,c))});
+scenes.sort((p,q)=>p.a-q.a);
+
+// 10c. Red carpet 49.296-55.449
+S(49.296,55.449,'ink',(w,c)=>{c.h1=HL(w,'Most of them will never<br>walk a red carpet.',700,100);c.ln=E(w,'div','a','left:390px;top:960px;width:300px;height:4px;background:#D92D20;transform-origin:0 50%');c.h2=HL(w,'<i>They made it anyway.</i>',1040,100,'#D92D20')},
+(lt,c)=>{hlIn(c.h1,lt,.1,.1);const e=tw(lt,4*BP,.5,'inOut');tf(c.ln,`scaleX(${e})`);hlIn(c.h2,lt,6*BP,.14,.8)});
 
 // 11. Thank you 55.449-59.397
 S(55.449,59.397,'ink',(w,c)=>{c.h1=HL(w,'To everyone who makes films:',760,76,'#B3B3B3');c.h2=HL(w,'<i>thank you.</i>',860,190)},
@@ -248,7 +230,7 @@ function render(t){
  sc.root.style.opacity=1-out;
  const bf=beat(t)-Math.floor(beat(t)),loud=t>=26.796&&t<55.449;const z=1+.012*cl(lt/d)+(t>B0?(loud?.014:.006)*Math.exp(-bf*BP*9):0);tf(sc.root,`scale(${z})`);
  grain.style.backgroundImage=`url(${G[Math.floor(t*FPS)%6]})`;
- let f=0;for(const q of scenes){const x=t-q.a;if(q.a>0&&x>=0&&x<.25)f=Math.max(f,(q.a>=26.7&&q.a<56?.3:.14)*Math.exp(-x*14))}if(t>=26.796&&t<34.992){const x=(t-26.796)%BP;f=Math.max(f,.12*Math.exp(-x*20))}if(t>=39.079&&t<41.2){const x=(t-39.079)%(2*BP);f=Math.max(f,.22*Math.exp(-x*16))}op(flick,f);
+ let f=0;for(const q of scenes){const x=t-q.a;if(q.a>0&&x>=0&&x<.25)f=Math.max(f,(q.a>=26.7&&q.a<56?.3:.14)*Math.exp(-x*14))}if(t>=26.796&&t<34.992){const x=(t-26.796)%BP;f=Math.max(f,.12*Math.exp(-x*20))}op(flick,f);
 }
 window.render=render;window.init=init;
 </script></body></html>
