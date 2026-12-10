@@ -84,7 +84,13 @@ const GRIDS={
   ['proj',80,16],['brk',96,16],['map',112,8],['rooms',120,8],['ment',128,8],['feed',136,8],
   ['screen',144,8],['scr',152,8],['fest',160,8],['events',168,8],['notif',176,8],['create',184,8],
   ['promise',192,16],['outro',208,16],['end',224,16]],
-  PULSE:[[32,96],[144,224]]}
+  PULSE:[[32,96],[144,224]]},
+ // Gasolina (96 BPM). Audio: song bars 0-19, 44-62, 93-end; rooms, mentorship and feed are left out to land near 2:00
+ gas:{off:.925,P:.62503,END:116.5,EDL:[
+ ['you',0,16],['same',16,16],['logo',32,6],['disc',38,6],['cred',44,6],['crew',50,6],['terms',56,6],['inbox',62,6],
+ ['proj',68,12],['brk',80,16],['map',96,4],['screen',100,8],['scr',108,8],['fest',116,8],['events',124,6],['notif',130,6],
+ ['create',136,8],['promise',144,12],['outro',156,12],['end',168,12]],
+ PULSE:[[32,80],[100,116],[124,168]]}
 };
 const G=GRIDS[VER];
 const bt=k=>G.off+k*G.P;
