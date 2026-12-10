@@ -1,0 +1,348 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Cinematy Launch Film: Follow the Dot</title>
+<style>
+@font-face{font-family:IS;src:url(../launch-video/fonts/instrument-serif-latin-400-normal.woff2)}
+@font-face{font-family:IS;font-style:italic;src:url(../launch-video/fonts/instrument-serif-latin-400-italic.woff2)}
+@font-face{font-family:Geist;font-weight:400;src:url(../launch-video/fonts/geist-sans-latin-400-normal.woff2)}
+@font-face{font-family:Geist;font-weight:500;src:url(../launch-video/fonts/geist-sans-latin-500-normal.woff2)}
+@font-face{font-family:Geist;font-weight:600;src:url(../launch-video/fonts/geist-sans-latin-600-normal.woff2)}
+@font-face{font-family:GM;font-weight:400;src:url(../launch-video/fonts/geist-mono-latin-400-normal.woff2)}
+@font-face{font-family:GM;font-weight:500;src:url(../launch-video/fonts/geist-mono-latin-500-normal.woff2)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#000}
+#st{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;background:#000}
+#pc,#pf{position:absolute;left:0;top:0;width:1920px;height:1080px}
+#pc{z-index:2}#ui{position:absolute;inset:0;z-index:3}#pf{z-index:4}
+#dotl{position:absolute;left:0;top:0;width:60px;height:30px;margin:-15px 0 0 -30px;z-index:7;text-align:center;font-family:GM;font-size:15px;line-height:30px;color:#fff;display:none}
+#dot{position:absolute;left:0;top:0;width:100px;height:100px;margin:-50px 0 0 -50px;border-radius:50%;background:#D92D20;z-index:6;display:none}
+#grain{position:absolute;inset:-64px;z-index:20;pointer-events:none;opacity:.035}
+#vig{position:absolute;inset:0;z-index:21;pointer-events:none;background:radial-gradient(ellipse 75% 75% at 50% 50%,rgba(0,0,0,0) 62%,rgba(0,0,0,.42) 100%)}
+#bloom{position:absolute;inset:0;z-index:22;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.95) 0%,rgba(255,255,255,.35) 32%,rgba(255,255,255,0) 70%)}
+#black{position:absolute;inset:0;z-index:23;pointer-events:none;background:#000;opacity:0}
+.sc{position:absolute;inset:0;overflow:hidden;display:none}
+.sc.paper{background:#fff;color:#000}.sc.ink{background:#000;color:#fff}.sc.clear{color:#fff}
+.a{position:absolute}
+.ser{font-family:IS;font-weight:400;letter-spacing:-.01em;line-height:1.02;white-space:nowrap}
+.mono{font-family:GM;text-transform:uppercase;letter-spacing:.18em;white-space:nowrap}
+.gs{font-family:Geist;white-space:nowrap}
+.wd{display:inline-block;white-space:nowrap}
+.ch{display:inline-block;transform-origin:50% 80%}
+.k{font-family:GM;font-size:18px;letter-spacing:.24em;text-transform:uppercase;color:#8A8A8A;white-space:nowrap}
+.paper .k{color:#6B6B6B}
+.dc{background:#121212;border:1px solid #2B2B2B;border-radius:24px;color:#fff}
+.lc{background:#fff;border:1px solid #E8E8E8;border-radius:24px;color:#000;box-shadow:0 40px 90px -30px rgba(0,0,0,.28),0 14px 30px -16px rgba(0,0,0,.18)}
+.pill{display:inline-flex;align-items:center;gap:10px;height:40px;padding:0 18px;border-radius:999px;border:1.5px solid currentColor;font-family:GM;font-size:15px;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
+.pill.w{background:#fff;color:#000;border-color:#fff}.pill.b{background:#000;color:#fff;border-color:#000}
+.pill.r{background:#D92D20;color:#fff;border-color:#D92D20}
+.pill.g{color:#8A8A8A;border-color:#2B2B2B}.paper .pill.g{color:#6B6B6B;border-color:#D1D1D1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:56px;padding:0 28px;border-radius:999px;font-family:Geist;font-weight:500;font-size:22px;white-space:nowrap;border:1.5px solid currentColor}
+.av{border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:GM;letter-spacing:.04em;flex:none}
+.row{display:flex;align-items:center}
+.ln{position:absolute;height:1px;background:#2B2B2B}
+</style></head><body>
+<div id="st">
+ <canvas id="pc" width="1920" height="1080"></canvas>
+ <div id="ui"></div>
+ <canvas id="pf" width="1920" height="1080"></canvas>
+ <div id="dot"></div><div id="dotl"></div>
+ <div id="grain"></div><div id="vig"></div><div id="bloom"></div><div id="black"></div>
+</div>
+<svg width="0" height="0" style="position:absolute"><defs>
+ <filter id="mbx" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur id="mbxg" stdDeviation="0 0"/></filter>
+ <filter id="mby" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur id="mbyg" stdDeviation="0 0"/></filter>
+</defs></svg>
+<script>
+/* ────────────────────────────────────────────────────────────────────────────
+   CINEMATY: LAUNCH FILM, "FOLLOW THE DOT"   1920x1080 · 30fps
+   The red dot is you. The white dots are everyone else who makes films in
+   Hyderabad. On the drop they meet, and the dot travels through the product:
+   it presses Connect, becomes the unread badge, the LIVE dot, the deadline,
+   and finally the dot in ● cinematy.in.
+   Acts follow the brand promise: Find your crew (chorus 1) · Make your film
+   (verse) · Put it on screen (chorus 2) · Where Hyderabad's films begin.
+   Everything is authored in beats. ?v=temp (Sean Paul, Temperature, 125 BPM)
+   or ?v=gas (Daddy Yankee, Gasolina, 96 BPM) picks the music grid + edit list.
+   ──────────────────────────────────────────────────────────────────────────── */
+const W=1920,H=1080,RED='#D92D20';
+const cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,lerp=(a,b,x)=>a+(b-a)*x;
+const ez={lin:x=>x,o2:x=>1-(1-x)*(1-x),o3:x=>1-Math.pow(1-x,3),o4:x=>1-Math.pow(1-x,4),o5:x=>1-Math.pow(1-x,5),
+ expo:x=>x>=1?1:1-Math.pow(2,-10*x),io:x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,io2:x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2,
+ io4:x=>x<.5?8*x*x*x*x:1-Math.pow(-2*x+2,4)/2,sine:x=>-(Math.cos(Math.PI*x)-1)/2,i2:x=>x*x,i3:x=>x*x*x,i4:x=>x*x*x*x,
+ back:x=>{const c1=1.70158,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2)},
+ back2:x=>{const c1=2.4,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2)}};
+const tw=(t,a,d,e='expo')=>ez[e](cl((t-a)/Math.max(1e-4,d)));
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function E(p,tag='div',cls='',css='',html=''){const e=document.createElement(tag);if(cls)e.className=cls;if(css)e.style.cssText=css;if(html)e.innerHTML=html;if(p)p.appendChild(e);return e}
+const op=(el,o)=>{el.style.opacity=o<=0?0:o>=1?1:o.toFixed(4)},tf=(el,s)=>el.style.transform=s;
+const show=(el,v)=>el.style.visibility=v?'visible':'hidden';
+
+/* ── music grids + edit lists ─────────────────────────────────────────────── */
+const VER=new URLSearchParams(location.search).get('v')||'temp';
+const GRIDS={
+ temp:{off:.400,P:.479996,END:118.0,EDL:[
+  ['you',0,16],['same',16,16],['logo',32,8],['disc',40,8],['cred',48,8],['crew',56,8],['terms',64,8],['inbox',72,8],
+  ['proj',80,16],['brk',96,16],['map',112,8],['rooms',120,8],['ment',128,8],['feed',136,8],
+  ['screen',144,8],['scr',152,8],['fest',160,8],['events',168,8],['notif',176,8],['create',184,8],
+  ['promise',192,16],['outro',208,16],['end',224,16]],
+  PULSE:[[32,96],[144,224]]}
+};
+const G=GRIDS[VER];
+const bt=k=>G.off+k*G.P;
+const BEAT=G.P;
+
+/* ── scene system ─────────────────────────────────────────────────────────── */
+const UI=document.getElementById('ui');
+const SC={};            // definitions: id -> {nA,bg,pre,post,build,update,parts,cam}
+const LIVE=[];          // instantiated scenes in edit order
+function DEF(id,nA,o){SC[id]=Object.assign({nA,bg:'clear',pre:0,post:0},o)}
+function mkS(a,n,nA){const t0=bt(a),k=n/nA;return{a,n,nA,k,t0,t1:bt(a+n),
+ b:x=>bt(a+Math.round(x*k*2)/2)-t0,   // authored beat -> local time, snapped to half beats
+ x:x=>x*k*BEAT,                       // authored beats -> seconds (no snapping)
+ B:BEAT*k}}
+
+/* ── text: per-character flip-up reveal ─────────────────────────────────────
+   TX(parent,'Find your <i>crew.</i>',css) builds word/char spans. txIn animates
+   every character up from below with a 3D tilt and de-blur, staggered.      */
+function TX(p,html,css='',cls='ser'){
+ const el=E(p,'div','a '+cls,css);el.chars=[];
+ let it=false;
+ html.split(/(<i>|<\/i>|<br>| )/).forEach(tok=>{
+  if(tok==='<i>'){it=true;return}if(tok==='</i>'){it=false;return}
+  if(tok==='<br>'){E(el,'br');return}
+  if(tok===' '){el.appendChild(document.createTextNode(' '));return}
+  if(!tok)return;
+  const w=E(el,'span','wd',it?'font-style:italic':'');
+  for(const c of tok){const s=E(w,'span','ch','',c==='&'?'&amp;':c);s.it=it;el.chars.push(s)}
+ });
+ return el}
+function txIn(el,lt,s,d=.55,st=.022,amt=1){
+ const n=el.chars.length;let all=true;
+ el.chars.forEach((c,j)=>{const e=tw(lt,s+j*st,d,'o4');if(e<1)all=false;
+  op(c,lt<s+j*st?0:cl(e*1.6));
+  tf(c,e>=1?'none':`perspective(600px) translateY(${(1-e)*.55*amt}em) rotateX(${(1-e)*-75*amt}deg)`);
+  c.style.filter=e>=1||e<=0?'none':`blur(${(1-e)*7}px)`})
+ return all}
+function txOut(el,lt,s,d=.35,dy=-30){const e=tw(lt,s,d,'i2');if(lt<s){return}op(el,1-e);tf(el,`translateY(${e*dy}px)`);el.style.filter=e>0?`blur(${e*8}px)`:'none'}
+function txReset(el){op(el,1);tf(el,'none');el.style.filter='none'}
+// whole-block entrance helpers
+function rise(el,lt,s,d=.6,dy=40,sc=1){const e=tw(lt,s,d,'o4');op(el,lt<s?0:cl(e*1.4));tf(el,`translateY(${(1-e)*dy}px) scale(${lerp(sc,1,e)})`);el.style.filter=e>=1?'none':`blur(${(1-e)*6}px)`;return e}
+function popIn(el,lt,s,d=.45,from=.5,ex=''){const e=tw(lt,s,d,'back');op(el,lt<s?0:cl(e*2));tf(el,`${ex} scale(${lerp(from,1,e)})`);return e}
+function fadeOut(el,lt,s,d=.3){if(lt>=s)op(el,1-tw(lt,s,d,'i2'))}
+
+/* ── kicker + headline block (left aligned) ─────────────────────────────── */
+function HEAD(p,kick,html,x,y,size=92,o={}){
+ const k=kick?E(p,'div','a k',`left:${x+3}px;top:${y}px`,kick):null;
+ const h=TX(p,html,`left:${x}px;top:${y+(kick?34:0)}px;font-size:${size}px;${o.css||''}`);
+ if(o.center){h.style.left='0';h.style.width=W+'px';h.style.textAlign='center';if(k){k.style.left='0';k.style.width=W+'px';k.style.textAlign='center'}}
+ return{k,h}}
+function headIn(hd,lt,s){if(hd.k){const e=tw(lt,s,.5,'o3');op(hd.k,lt<s?0:e);tf(hd.k,`translateX(${(1-e)*-24}px)`)}txIn(hd.h,lt,s+.06)}
+function headOut(hd,lt,s,d=.3){if(lt<s)return;if(hd.k)fadeOut(hd.k,lt,s,d*.8);txOut(hd.h,lt,s,d)}
+
+/* ── the red dot (protagonist) ──────────────────────────────────────────── */
+const DOTEL=document.getElementById('dot');let DOTST=null;
+function DOT(x,y,r,a=1,glow=1,lbl=''){DOTST={x,y,r,a,glow,lbl}}
+const DOTL=document.getElementById('dotl');
+function drawDot(){if(!DOTST||DOTST.a<=0||DOTST.r<=.2){DOTEL.style.display='none';DOTL.style.display='none';return}
+ if(DOTST.lbl){DOTL.style.display='block';DOTL.textContent=DOTST.lbl;tf(DOTL,`translate(${DOTST.x}px,${DOTST.y}px) scale(${cl(DOTST.r/14)})`);op(DOTL,DOTST.a)}else DOTL.style.display='none';
+ const {x,y,r,a,glow}=DOTST;DOTEL.style.display='block';
+ tf(DOTEL,`translate(${x}px,${y}px) scale(${r/50})`);op(DOTEL,a);
+ DOTEL.style.boxShadow=glow>0?`0 0 ${40*glow}px ${8*glow}px rgba(217,45,32,${.45*glow})`:'none'}
+
+/* ── particles ──────────────────────────────────────────────────────────── */
+const NP=2400;
+const PC=document.getElementById('pc'),CX=PC.getContext('2d');
+const PFc=document.getElementById('pf'),FX=PFc.getContext('2d');
+const PR=new Float32Array(NP*6);   // per-particle randoms
+const PSZ=new Float32Array(NP);     // base radius
+{const R=rng(42);for(let i=0;i<NP;i++){for(let j=0;j<6;j++)PR[i*6+j]=R();PSZ[i]=1.15+Math.pow(R(),2.2)*2.1}}
+const pr=(i,j)=>PR[i*6+j];
+// sprites
+function mkSprite(soft,rgb){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');
+ const gr=g.createRadialGradient(32,32,0,32,32,32);
+ if(soft<.1){gr.addColorStop(0,`rgba(${rgb},1)`);gr.addColorStop(.34,`rgba(${rgb},1)`);gr.addColorStop(.4,`rgba(${rgb},.42)`);gr.addColorStop(.6,`rgba(${rgb},.1)`);gr.addColorStop(1,`rgba(${rgb},0)`)}
+ else{gr.addColorStop(0,`rgba(${rgb},.9)`);gr.addColorStop(.25,`rgba(${rgb},.55)`);gr.addColorStop(.6,`rgba(${rgb},.16)`);gr.addColorStop(1,`rgba(${rgb},0)`)}
+ g.fillStyle=gr;g.fillRect(0,0,64,64);return c}
+const SPR={w0:mkSprite(0,'255,255,255'),w1:mkSprite(1,'255,255,255'),k0:mkSprite(0,'0,0,0'),k1:mkSprite(1,'0,0,0')};
+
+// camera (keyframed in time)
+const CAM={x:0,y:0,z:0,rx:0,ry:0,rz:0,f:1100};
+let CAMK=[];   // {t,d,e, x,y,z,rx,ry,rz} : from t, ease to these values over d
+const CAMKEYS=['x','y','z','rx','ry','rz'];
+function camAt(t){const c={x:0,y:0,z:0,rx:0,ry:0,rz:0,f:1100};
+ for(const k of CAMK){if(t<k.t)break;const e=tw(t,k.t,k.d,k.e||'io');for(const q of CAMKEYS)if(k[q]!==undefined)c[q]=lerp(c[q],k[q],e)}
+ return c}
+const PJ={x:0,y:0,k:1,z:0,v:1};
+function proj(x,y,z,o=PJ,c=CAM){x-=c.x;y-=c.y;z-=c.z;
+ let co=Math.cos(c.ry),si=Math.sin(c.ry);const x1=x*co+z*si,z1=-x*si+z*co;
+ co=Math.cos(c.rx);si=Math.sin(c.rx);const y1=y*co-z1*si,z2=y*si+z1*co;
+ co=Math.cos(c.rz);si=Math.sin(c.rz);const x2=x1*co-y1*si,y2=x1*si+y1*co;
+ const d=c.f+z2;if(d<60){o.v=0;return o}const k=c.f/d;o.x=960+x2*k;o.y=540+y2*k;o.k=k;o.z=z2;o.v=1;return o}
+
+// formations: name -> fn(i,t,o) sets o.x o.y o.z o.a o.s
+const FM={};
+const CITY=new Float32Array(NP*3);
+{const R=rng(7);const CLS=[];for(let k=0;k<20;k++)CLS.push([(R()*2-1)*1500,(R()*2-1)*760,R()*1500-350,70+R()*230]);
+ const gs=()=>{let u=0;for(let j=0;j<4;j++)u+=R();return (u-2)/1.15};
+ for(let i=0;i<NP;i++){const r=R();let x,y,z;
+  if(r<.6){const c=CLS[Math.floor(R()*CLS.length)];x=c[0]+gs()*c[3];y=c[1]+gs()*c[3]*.7;z=c[2]+gs()*c[3]}
+  else if(r<.86){const a=CLS[Math.floor(R()*CLS.length)],b=CLS[Math.floor(R()*CLS.length)],u=R();x=lerp(a[0],b[0],u)+gs()*14;y=lerp(a[1],b[1],u)+gs()*14;z=lerp(a[2],b[2],u)+gs()*20}
+  else{x=(R()*2-1)*1900;y=(R()*2-1)*1050;z=R()*1700-400}
+  CITY[i*3]=x;CITY[i*3+1]=y;CITY[i*3+2]=z}
+ // the first four "everyone else" dots sit somewhere readable
+ [[-560,-250,0],[470,-200,80],[-330,250,40],[600,250,0]].forEach((p,i)=>{CITY[i*3]=p[0];CITY[i*3+1]=p[1];CITY[i*3+2]=p[2]});
+}
+function cityPos(i,o,drift,t){o.x=CITY[i*3]+Math.sin(t*.45+pr(i,0)*20)*drift;o.y=CITY[i*3+1]+Math.cos(t*.38+pr(i,1)*20)*drift;o.z=CITY[i*3+2]}
+FM.off=(i,t,o)=>{cityPos(i,o,6,t);o.a=0;o.s=1};
+FM.city=(i,t,o)=>{cityPos(i,o,6,t);o.a=.95;o.s=1};
+FM.cityDim=(i,t,o)=>{cityPos(i,o,8,t);o.z+=500;o.a=.42;o.s=1};
+FM.core=(i,t,o)=>{const a=pr(i,0)*6.283,r=3+pr(i,1)*7;o.x=Math.cos(a)*r;o.y=Math.sin(a)*r;o.z=0;o.a=1;o.s=.8};
+// SC0 seeding: dots appear in batches on the beats
+let SEED=null; // set at build: array of appear times
+FM.seed=(i,t,o)=>{cityPos(i,o,6,t);const s=SEED?SEED[i]:1e9;const e=tw(t,s,.35,'back');o.a=t<s?0:.95*cl(e*1.5);o.s=t<s?0:lerp(.2,1,e)*(1+1.2*Math.exp(-(t-s)*7))};
+// logo orbit ring: a tilted 3D ring that turns slowly
+FM.orbit=(i,t,o)=>{const u=pr(i,0);if(u<.78){const ang=pr(i,1)*6.283+t*.22,R=600+(pr(i,2)-.5)*(pr(i,3)<.7?50:220),yo=(pr(i,4)-.5)*(pr(i,3)<.7?18:90);
+  const x=Math.cos(ang)*R,z=Math.sin(ang)*R,y=yo,ti=1.25;o.x=x;o.y=y*Math.cos(ti)-z*Math.sin(ti)+20;o.z=y*Math.sin(ti)+z*Math.cos(ti);o.a=.9;o.s=.9}
+ else{const th=pr(i,1)*6.283,ph=Math.acos(2*pr(i,2)-1),R=700+pr(i,4)*900;o.x=R*Math.sin(ph)*Math.cos(th+t*.05);o.y=R*Math.cos(ph)*.6;o.z=R*Math.sin(ph)*Math.sin(th+t*.05)+300;o.a=.35;o.s=.8}};
+// a horizontal line that becomes the search bar
+FM.bar=(i,t,o)=>{const u=pr(i,0);if(u<.55){o.x=-560+1120*pr(i,1);o.y=-196+(pr(i,2)-.5)*3;o.z=0;o.a=.9;o.s=.7}else{cityPos(i,o,8,t);o.z+=500;o.a=.3;o.s=1}};
+// special targets for UI scenes (screen coords, z=0): set by scenes at build time
+const TGT={};
+function tgtForm(name,list,size=2.4){FM[name]=(i,t,o)=>{if(i<list.length){o.x=list[i][0]-960;o.y=list[i][1]-540;o.z=0;o.a=1;o.s=size}else FM.cityDim(i,t,o)}}
+// crew constellation (breakdown)
+const CONST=[[-300,-120,60],[-40,-260,-40],[250,-150,90],[330,140,-60],[40,250,40],[-260,190,-90]];
+FM.const=(i,t,o)=>{if(i<6){const p=CONST[i],a=t*.16;const x=p[0]*Math.cos(a)+p[2]*Math.sin(a),z=-p[0]*Math.sin(a)+p[2]*Math.cos(a);o.x=x;o.y=p[1]+Math.sin(t*.9+i)*6;o.z=z;o.a=1;o.s=2.6}else{cityPos(i,o,9,t);o.a=.5;o.s=1}};
+// Hyderabad as a tilted plane of dots: ring roads, the lake, the river, radial roads
+const MAPP=new Float32Array(NP*2);const MAPA=new Float32Array(NP);
+{const R=rng(99);let i=0;const put=(u,v,a=1)=>{if(i<NP){MAPP[i*2]=u;MAPP[i*2+1]=v;MAPA[i]=a;i++}};
+ for(let j=0;j<420;j++){const a=j/420*6.283;put(Math.cos(a)*860,Math.sin(a)*640+(R()-.5)*6,1)}          // outer ring road
+ for(let j=0;j<240;j++){const a=j/240*6.283;put(Math.cos(a)*440+40,Math.sin(a)*330+20,.9)}            // inner ring road
+ for(let j=0;j<160;j++){const a=R()*6.283,r=Math.sqrt(R());put(-40+Math.cos(a)*120*r,90+Math.sin(a)*80*r,.85)}   // the lake (filled)
+ for(let j=0;j<260;j++){const u=j/260;put(-1000+2000*u,-150+Math.sin(u*7)*60+u*-60,.75)}              // the river
+ for(let r=0;r<10;r++){const a=r/10*6.283+.2;for(let j=0;j<70;j++){const u=j/70;put(Math.cos(a)*(120+u*780),Math.sin(a)*(90+u*580),.55)}}  // radial roads
+ while(i<NP){const a=R()*6.283,r=Math.pow(R(),.7)*900;put(Math.cos(a)*r*1.05,Math.sin(a)*r*.78,.32+R()*.3)}}  // the city
+let MAPROT=0;
+function mapW(u,v,t,o){const a=MAPROT+t*.035,c=Math.cos(a),s=Math.sin(a);const uu=u*c-v*s,vv=u*s+v*c;const ti=1.0;o.x=uu;o.y=-vv*Math.cos(ti)+60;o.z=vv*Math.sin(ti)+200;return o}
+FM.map=(i,t,o)=>{mapW(MAPP[i*2],MAPP[i*2+1],t,o);o.a=MAPA[i];o.s=.85};
+// a cinema screen with a projector beam
+FM.screen=(i,t,o)=>{const u=pr(i,0),X0=-700,X1=700,Y0=-330,Y1=230;
+ if(u<.34){const p=pr(i,1)*2*(1400+560);let x,y;if(p<1400){x=X0+p;y=Y0}else if(p<1960){x=X1;y=Y0+(p-1400)}else if(p<3360){x=X1-(p-1960);y=Y1}else{x=X0;y=Y1-(p-3360)}o.x=x;o.y=y;o.z=0;o.a=1;o.s=.9}
+ else if(u<.82){o.x=lerp(X0,X1,pr(i,1));o.y=lerp(Y0,Y1,pr(i,2));o.z=0;o.a=.55;o.s=.75}
+ else{const q=pr(i,1),tx=lerp(X0,X1,pr(i,2)),ty=lerp(Y0,Y1,pr(i,3));o.x=lerp(0,tx,q);o.y=lerp(560,ty,q);o.z=lerp(-420,0,q);o.a=.22+.3*q;o.s=.8}};
+// promise shapes
+FM.people=(i,t,o)=>{if(i<1440){const p=Math.floor(i/180),j=i%180,a0=p/8*6.283-1.571,cx=Math.cos(a0)*330,cy=Math.sin(a0)*300+10;
+  if(j<70){const a=j/70*6.283;o.x=cx+Math.cos(a)*30;o.y=cy-40+Math.sin(a)*30}else if(j<150){const a=Math.PI+(j-70)/80*Math.PI;o.x=cx+Math.cos(a)*62;o.y=cy+42+Math.sin(a)*48}
+  else{o.x=cx+(pr(i,1)-.5)*60;o.y=cy-40+(pr(i,2)-.5)*50}o.z=0;o.a=1;o.s=.85}else{cityPos(i,o,9,t);o.z+=600;o.a=.25;o.s=1}};
+FM.camera=(i,t,o)=>{const R=pr(i,0);let x,y,a=1;
+ if(R<.28){const p=pr(i,1)*(2*(430+250));if(p<430){x=-280+p;y=-80}else if(p<680){x=150;y=-80+(p-430)}else if(p<1110){x=150-(p-680);y=170}else{x=-280;y=170-(p-1110)}}
+ else if(R<.42){x=lerp(-280,150,pr(i,1));y=lerp(-80,170,pr(i,2));a=.35}
+ else if(R<.66){const c=pr(i,1)<.5?[-170,-200]:[40,-200],q=pr(i,2);if(q<.6){const ang=pr(i,3)*6.283;x=c[0]+Math.cos(ang)*110;y=c[1]+Math.sin(ang)*110}else if(q<.75){const ang=pr(i,3)*6.283;x=c[0]+Math.cos(ang)*22;y=c[1]+Math.sin(ang)*22}else{const ang=Math.floor(pr(i,3)*5)/5*6.283+t*.6,r=22+pr(i,4)*88;x=c[0]+Math.cos(ang)*r;y=c[1]+Math.sin(ang)*r;a=.7}}
+ else if(R<.82){const q=pr(i,1);const yy=lerp(-40,130,pr(i,2));const half=lerp(60,105,q);if(pr(i,3)<.5){x=150+q*120;y=45+(pr(i,4)<.5?-half:half)}else{x=270;y=lerp(-60,150,pr(i,2))}}
+ else{const leg=Math.floor(pr(i,1)*3),q=pr(i,2);const ends=[[-140,430],[-60,450],[60,420]];x=lerp(-60,ends[leg][0],q);y=lerp(170,ends[leg][1],q);a=.8}
+ o.x=x+40;o.y=y-60;o.z=0;o.a=a;o.s=.85};
+FM.play=(i,t,o)=>{const R=pr(i,0);if(R<.45){const a=pr(i,1)*6.283+t*.15;o.x=Math.cos(a)*300;o.y=Math.sin(a)*300;o.a=1}else if(R<.85){let u=pr(i,1),v=pr(i,2);if(u+v>1){u=1-u;v=1-v}const A=[-90,-150],B=[-90,150],C=[160,0];o.x=A[0]+(B[0]-A[0])*u+(C[0]-A[0])*v;o.y=A[1]+(B[1]-A[1])*u+(C[1]-A[1])*v;o.a=.9}else{const a=pr(i,1)*6.283,r=340+pr(i,2)*500;o.x=Math.cos(a)*r;o.y=Math.sin(a)*r*.8;o.a=.25}o.z=0;o.s=.9};
+FM.ring=(i,t,o)=>{const u=pr(i,0);if(u<.7){const a=pr(i,1)*6.283-t*.12,R=(pr(i,2)<.5?560:600)+(pr(i,3)-.5)*8;o.x=Math.cos(a)*R;o.y=Math.sin(a)*R*.96;o.z=(pr(i,4)-.5)*30;o.a=.95;o.s=.75}else{const a=pr(i,1)*6.283+t*.03,R=700+pr(i,2)*1100;o.x=Math.cos(a)*R;o.y=Math.sin(a)*R*.7;o.z=pr(i,3)*1200-200;o.a=.3;o.s=1}};
+
+// formation timeline: {t,d,to,e,stag,ord,burst,swirl}
+let FT=[{t:-1,d:.01,to:'off',e:'lin',stag:0,ord:0}];
+const ORD=[new Float32Array(NP),new Float32Array(NP),new Float32Array(NP)];
+for(let i=0;i<NP;i++){ORD[0][i]=pr(i,5);const x=CITY[i*3],y=CITY[i*3+1];ORD[1][i]=cl(Math.hypot(x,y)/1900);ORD[2][i]=cl((x+1900)/3800)}
+let GA=[];       // global alpha keys {t,d,v}
+let SPLITZ=null; // when set, particles nearer than this z draw on the front canvas
+let INK=true;    // particle colour (white on ink, black on paper)
+const _A={},_B={};
+function keyAt(t){let k=0;for(let j=0;j<FT.length;j++){if(FT[j].t<=t)k=j;else break}return k}
+function ppos(i,t,k,o){const K=FT[k],from=k>0?FT[k-1].to:K.to;
+ const del=K.stag*ORD[K.ord||0][i];const p=cl((t-K.t-del)/K.d),e=ez[K.e||'io'](p);
+ if(e>=1&&p>=1){FM[K.to](i,t,o);return}
+ FM[from](i,t,_A);if(p<=0){Object.assign(o,_A);return}
+ FM[K.to](i,t,_B);
+ // swirl: spiral toward a counter-rotated target so the path ends exactly on the formation (no snap)
+ let ang=0;if(K.swirl){ang=K.swirl*(.7+.6*pr(i,3));const c=Math.cos(-ang),s=Math.sin(-ang),x=_B.x,y=_B.y;_B.x=x*c-y*s;_B.y=x*s+y*c}
+ o.x=lerp(_A.x,_B.x,e);o.y=lerp(_A.y,_B.y,e);o.z=lerp(_A.z,_B.z,e);o.a=lerp(_A.a,_B.a,e);o.s=lerp(_A.s,_B.s,e);
+ if(K.burst){const bx=_B.x,by=_B.y,bz=_B.z,l=Math.hypot(bx,by,bz)+1e-3,amp=K.burst*(.4+pr(i,2))*Math.sin(Math.PI*Math.min(1,p*1.15));o.x+=bx/l*amp;o.y+=by/l*amp;o.z+=bz/l*amp*.5}
+ if(K.swirl){const a=ang*Math.pow(e,1.5),c=Math.cos(a),s=Math.sin(a);const x=o.x,y=o.y;o.x=x*c-y*s;o.y=x*s+y*c}}
+let PULSEB=[];
+function pulse(t){let v=0;for(const [a,b] of G.PULSE){if(t<bt(a)-.05||t>bt(b))continue;const k=Math.floor((t-G.off)/BEAT+.02);const tb=bt(k);if(k>=a&&k<b&&t>=tb-.02)v=Math.exp(-(t-tb)*7.5)}return v}
+const P0={},P1={},Q0={},Q1={};
+let LINES=null; // optional list of particle index pairs to connect
+function drawParticles(t){
+ CX.setTransform(1,0,0,1,0,0);CX.clearRect(0,0,W,H);FX.setTransform(1,0,0,1,0,0);FX.clearRect(0,0,W,H);
+ let ga=1;for(const g of GA){if(t<g.t)break;ga=lerp(g.from===undefined?ga:g.from,g.v,tw(t,g.t,g.d,g.e||'io'))}
+ if(ga<=.003)return;
+ const c0=camAt(t),c1=camAt(t-.02);Object.assign(CAM,c0);
+ const k0=keyAt(t),k1=keyAt(t-.02);const pu=pulse(t);
+ const s0=INK?SPR.w0:SPR.k0,s1=INK?SPR.w1:SPR.k1;
+ CX.globalCompositeOperation=INK?'lighter':'source-over';FX.globalCompositeOperation=CX.globalCompositeOperation;
+ const col=INK?'255,255,255':'0,0,0';
+ const pts=LINES?new Array(NP):null;
+ for(let i=0;i<NP;i++){
+  ppos(i,t,k0,P0);const a0=P0.a*ga;if(a0<=.01)continue;
+  proj(P0.x,P0.y,P0.z,Q0,c0);if(!Q0.v)continue;
+  const r=PSZ[i]*P0.s*Q0.k*(1+.18*pu);if(Q0.x<-60||Q0.x>W+60||Q0.y<-60||Q0.y>H+60)continue;
+  ppos(i,t-.02,k1,P1);proj(P1.x,P1.y,P1.z,Q1,c1);
+  const blur=cl(Math.abs(Q0.z-80)/1500);  // depth of field
+  const ctx=(SPLITZ!==null&&Q0.z<SPLITZ)?FX:CX;
+  let a=a0*(1-.45*blur)*(1+.5*pu);
+  const dx=Q0.x-Q1.x,dy=Q0.y-Q1.y,mv=Math.hypot(dx,dy);
+  if(mv>2.5&&Q1.v){ctx.globalAlpha=cl(a*.55*Math.min(1,6/mv+.25));ctx.strokeStyle=`rgb(${col})`;ctx.lineWidth=Math.max(.8,r*1.5);ctx.lineCap='round';ctx.beginPath();ctx.moveTo(Q1.x,Q1.y);ctx.lineTo(Q0.x,Q0.y);ctx.stroke()}
+  ctx.globalAlpha=cl(a);const sz=r*(blur>.45?4.2:5.2)*(1+blur*1.6);
+  ctx.drawImage(blur>.45?s1:s0,Q0.x-sz/2,Q0.y-sz/2,sz,sz);
+  if(pts)pts[i]=[Q0.x,Q0.y,a];
+ }
+ if(LINES&&pts){const q=proj(0,0,0,{},c0);pts[-1]=[q.x,q.y,1];CX.globalCompositeOperation='source-over';CX.lineWidth=1.4;for(const [a,b,al] of LINES){const p=pts[a],q=pts[b];if(!p||!q||al<=0)continue;CX.globalAlpha=al*Math.min(p[2],q[2]);CX.strokeStyle='#fff';CX.beginPath();CX.moveTo(p[0],p[1]);CX.lineTo(q[0],q[1]);CX.stroke()}}
+ CX.globalAlpha=1;FX.globalAlpha=1}
+
+/* ── registry helpers used by scenes to add particle/camera keys ──────── */
+let CUR=null; // scene timing object while building keys
+const fk=(beat,to,d,e='io',o={})=>FT.push(Object.assign({t:CUR.t0+CUR.b(beat),d:CUR.x(d),to,e,stag:CUR.x(o.stag||0),ord:o.ord||0},o,{stag:CUR.x(o.stag||0),d:CUR.x(d)}));
+const ck=(beat,d,v,e='io')=>CAMK.push(Object.assign({t:CUR.t0+CUR.b(beat),d:CUR.x(d),e},v));
+const gk=(beat,v,d=.5,e='io')=>GA.push({t:CUR.t0+CUR.b(beat),d:CUR.x(d),v,e});
+
+/* ── overlays ─────────────────────────────────────────────────────────── */
+const BLOOM=document.getElementById('bloom'),BLACK=document.getElementById('black'),GRAIN=document.getElementById('grain');
+let BLOOMS=[];  // {t,a}
+const VIGEL=document.getElementById('vig');
+function overlays(t){op(VIGEL,VIG);let b=0;for(const x of BLOOMS){if(t>=x.t&&t<x.t+1.2)b=Math.max(b,x.a*Math.exp(-(t-x.t)*x.k))}op(BLOOM,b);
+ const f=Math.floor(t*30);GRAIN.style.backgroundPosition=`${(f*37)%64}px ${(f*53)%64}px`;
+ op(BLACK,t>G.END-.7?tw(t,G.END-.7,.62,'io2'):t<.12?1-t/.12:0)}
+{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),d=g.createImageData(256,256),R=rng(3);
+ for(let i=0;i<d.data.length;i+=4){const v=R()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}g.putImageData(d,0,0);GRAIN.style.backgroundImage=`url(${c.toDataURL()})`}
+
+/* ── shared UI bits ───────────────────────────────────────────────────── */
+const ICON={
+ search:'<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
+ check:(s=18,w=2.6)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`,
+ pin:'<svg viewBox="0 0 24 32" width="34" height="44"><path d="M12 31C12 31 23 18.5 23 11.5A11 11 0 0 0 1 11.5C1 18.5 12 31 12 31Z" fill="#fff"/><circle cx="12" cy="11.5" r="4.2" fill="#000"/></svg>',
+ plus:'<svg viewBox="0 0 24 24" width="46" height="46" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v16M4 12h16"/></svg>',
+ bell:'<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>'};
+function AV(p,ini,size,css='',dark=false){return E(p,'div','av a',`width:${size}px;height:${size}px;font-size:${size*.3}px;${dark?'background:#fff;color:#000':'background:#2B2B2B;color:#fff;border:1px solid #4A4A4A'};${css}`,ini)}
+function setTxt(el,s){if(el._t!==s){el.textContent=s;el._t=s}}
+let LOGO='';
+</script>
+<script src="scenes.js"></script>
+<script src="sfx.js"></script>
+<script>
+/* ── build + render ─────────────────────────────────────────────────── */
+const SFXL=[];window.getSFX=()=>({off:G.off,P:G.P,END:G.END,BEAT,events:SFXL});
+function buildAll(){
+ for(const [id,a,n] of G.EDL){const d=SC[id];if(!d)continue;const S=mkS(a,n,d.nA);CUR=S;
+  const root=E(UI,'div','sc '+d.bg);root.style.display='block';root.style.visibility='hidden';   // measurable while building
+  const inst={id,d,S,root,st:{}};d.build(root,S,inst.st);root.style.display='none';root.style.visibility='';LIVE.push(inst)
+  // sound cues: [beat, type, {off (beats, unsnapped), d (beats), ...}] resolved through this version's grid
+  for(const [b,type,o={}] of ((window.SFXMAP||{})[id]||[]))SFXL.push(Object.assign({},o,{type,scene:id,t:+(S.t0+S.b(b)+S.x(o.off||0)).toFixed(4),d:o.d!==undefined?+S.x(o.d).toFixed(4):undefined}))}
+ SFXL.sort((a,b)=>a.t-b.t);
+ FT.sort((a,b)=>a.t-b.t);CAMK.sort((a,b)=>a.t-b.t);GA.sort((a,b)=>a.t-b.t);
+}
+async function init(logo){
+ LOGO=logo.replace(/style="color:[^"]*"/,'').replace(/width="[^"]*"/,'width="100%"').replace(/height="[^"]*"/,'height="100%"');
+ await Promise.all(['400 40px IS','italic 400 40px IS','400 20px Geist','500 20px Geist','600 20px Geist','400 20px GM','500 20px GM'].map(f=>document.fonts.load(f)));
+ buildAll()}
+function render(t){
+ DOTST=null;LINES=null;SPLITZ=null;INK=true;VIG=1;
+ for(const s of LIVE){const lo=s.S.t0-s.d.pre*BEAT,hi=(s===LIVE[LIVE.length-1]?G.END+1:s.S.t1+s.d.post*BEAT);
+  const vis=t>=lo&&t<hi;if(vis!==s.vis){s.root.style.display=vis?'block':'none';s.vis=vis}
+  if(vis)s.d.update(t-s.S.t0,s.S,s.st,t)}
+ drawParticles(t);drawDot();overlays(t)}
+window.render=render;window.init=init;
+</script>
+</body></html>
