@@ -207,7 +207,7 @@ function caller(a,cfg){S(a,a+2,(w,c)=>{
  const t0=B(a);tf(c.r,`rotate(${(t-t0)*10}deg)`);
  const e=eq(seg(t,t0,.4));tf(w0(c),`scale(${lerp(1.06,1,e)})`);
  c.k.textContent='Incoming call'+'.'.repeat(1+Math.floor((t-t0)/(P/2))%3);
- pop(c.av,t,t0,.5,.5);pop(c.nm,t,t0+.08,.5,.6);pop(c.chip,t,t0+P*.5,.45,.4,'translateX(-50%)');
+ pop(c.av,t,t0,.5,.5);pop(c.nm,t,t0+.08,.5,.6);pop(c.chip,t,t0+P*.5,.45,.4,'translateX(-50%)');if(c.cl)pop(c.cl,t,t0+P*.75,.45,.4,'');
  c.rip.forEach((r,i)=>{const x=((t-t0-i*P)%(2*P))/(1.2);op(r,t-t0-i*P<0?0:(1-x)*.8);tf(r,`scale(${1+x*.5})`)});
  let bz=0;[0,1].forEach(k=>{const x=t-B(a+k);if(x>=0&&x<.4)bz+=Math.sin(x*60)*Math.exp(-x*8)});tf(c.av,`rotate(${bz*4}deg)`);
  if(cfg.upd)cfg.upd(t,c,t0);else{
@@ -219,7 +219,8 @@ const w0=c=>c.root;
 caller(9, {name:'DANCE',icon:'dance',chip:'Solo · Group · Fusion',bg:'#D7262B',bg2:'#E23A3A',fg:'#FFF3D6',fg2:'#FFC92B',avbg:'#FFC92B',icc:'#1A1446'});
 caller(11,{name:'MUSIC',icon:'note',chip:'Sing it loud',bg:'#FFC92B',bg2:'#FFD54F',fg:'#D7262B',fg2:'#1A1446',avbg:'#FFF3D6',icc:'#D7262B',chipc:'#FFF3D6'});
 caller(13,{name:'LIVE BAND',icon:'drum',chip:'Turn it up',bg:'#1E8A4C',bg2:'#23985A',fg:'#FFF3D6',fg2:'#FFC92B',avbg:'#FFF3D6',icc:'#1E8A4C'});
-caller(15,{name:'FILM TRIVIA',icon:'film',chip:'Know your movies?',fs:118,top:840,bg:'#FFF3D6',bg2:'#FBE6B4',fg:'#1F4FB8',fg2:'#D7262B',avbg:'#1F4FB8',icc:'#FFF3D6'});
+caller(15,{name:'FILM TRIVIA',icon:'film',chip:'Know your movies?',fs:118,top:840,
+ build:(w,c)=>{c.cl=E(w,'a ctr','top:1545px;opacity:0',`<div class="bung" style="font-size:26px;letter-spacing:.3em;color:var(--ink);margin-bottom:14px">Hosted by</div><img src="assets/cinematy_logo.svg" style="width:330px;height:auto;display:block;margin:0 auto">`)},bg:'#FFF3D6',bg2:'#FBE6B4',fg:'#1F4FB8',fg2:'#D7262B',avbg:'#1F4FB8',icc:'#FFF3D6'});
 
 // ───── 4. The professor gag (17–19) ─────
 caller(17,{name:'PROFESSOR',icon:'book',chip:'Calling you…',bg:'#1A1446',bg2:'#221B5A',fg:'#FFF3D6',fg2:'#FFC92B',avbg:'#FFF3D6',icc:'#1A1446',fs:128,top:830,
