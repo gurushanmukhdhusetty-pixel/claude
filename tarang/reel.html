@@ -242,7 +242,6 @@ function buildAll(){
   st.innerHTML='<div class="perf" style="top:14px"></div><div class="perf" style="bottom:-26px"></div>';
   ACTS.forEach((a,i)=>{const f=document.createElement('div');f.className='fr';f.style.left=(PITCH*(i+2)+30)+'px';f.style.background=a.bg;
     f.innerHTML=`<div class="r" style="background:repeating-conic-gradient(from 0deg,${a.bg} 0 7.5deg,${a.r2} 7.5deg 15deg)"></div>
-    <div class="lb" style="color:${a.lb}">Tonight's line-up</div>
     <div class="nm" style="font-size:${a.fs}px;color:${a.c};text-shadow:4px 4px 0 ${a.sh},8px 8px 0 ${a.sh}">${a.n}</div>
     <div class="spk" style="left:40px;bottom:40px">${spark(a.lb)}</div><div class="spk" style="right:40px;bottom:40px">${spark(a.lb)}</div>`;
     st.appendChild(f);frames.push(f)});
