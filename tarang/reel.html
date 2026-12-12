@@ -47,7 +47,7 @@ html,body{width:1080px;height:1920px;overflow:hidden;background:var(--ink)}
 .perf i{display:none}
 .fr{position:absolute;top:82px;width:620px;height:556px;border:6px solid #000;border-radius:10px;overflow:hidden}
 .fr .r{position:absolute;left:50%;top:50%;width:1600px;height:1600px;margin:-800px;border-radius:50%}
-.fr .nm{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-family:Alfa;line-height:.95}
+.fr .nm{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-family:Alfa;line-height:.95;white-space:nowrap}
 .fr .lb{position:absolute;left:0;right:0;top:46px;text-align:center;font-family:Bungee;font-size:26px;letter-spacing:.2em}
 .spk{position:absolute;width:44px;height:44px}
 /* ticket */
@@ -171,8 +171,11 @@ const TB=[0.1741,0.8127,1.4629,2.113,2.7632,3.3901,4.0403,4.6904,5.3406,5.9675,6
 const V={
  sage:{P:0.6125,END:19.60,B:k=>0.02+k*0.6125,
    C:{cur:5,mu:5.5,pre:5.75,ov:6,bulbE:8,rib:7,th:8,s3:9.6,a0:10,surp:19,cc1:20,tk:21,stamp:24,dmo:25,cc2:27,rise:28,burst:29,reg2:29.5,db:30}},
+ thhi:{P:0.6453,S0:66.4829,END:0,B:null,TBH:[66.6529, 67.303, 67.9416, 68.5221, 69.1142, 69.7179, 70.3681, 71.1343, 71.7961, 72.423, 73.0732, 73.7234, 74.3735, 75.0005, 75.6622, 76.3008, 76.9509, 77.5895, 78.2396, 78.8898, 79.5283, 80.1669, 80.8171, 81.4672, 82.1174, 82.7559, 83.3945, 84.0562, 84.6948, 85.3449, 85.9835, 86.6337, 87.2838, 87.9107, 88.5493, 89.2227, 89.8612, 90.4998, 91.1499, 91.7885, 92.4502, 93.0888, 93.7273, 94.3659, 95.0277, 95.6662],
+   C:{cur:5,mu:5.5,pre:5.75,ov:6,bulbE:8,rib:7,th:8,s3:12.55,a0:13,surp:23,cc1:24,tk:25,stamp:28,dmo:29.5,cc2:32,rise:33,burst:34,reg2:34.5,db:35}},
  thaal:{P:0.6453,END:26.55,B:k=>{const i=Math.floor(k);if(k<0)return TB[0]+k*0.6453;return TB[i]+(k-i)*(TB[i+1]-TB[i])},
    C:{cur:5,mu:5.5,pre:5.75,ov:6,bulbE:8,rib:7,th:8,s3:11.55,a0:12,surp:22,cc1:23,tk:24,stamp:27,dmo:28.5,cc2:31,rise:32,burst:33,reg2:33.5,db:34}}}[VER];
+if(VER==='thhi'){const H=V.TBH,o=V.S0;V.B=k=>{const i=Math.floor(k);return H[i]-o+(k-i)*(H[i+1]-H[i])};V.END=+(V.B(41)+.55).toFixed(3)}
 const P=V.P, END=V.END, B=V.B, C=V.C;
 const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
 const lerp=(a,b,x)=>a+(b-a)*x;
@@ -217,7 +220,7 @@ const ACTS=[
  {n:'DANCE',bg:'#D7262B',r2:'#E23A3A',c:'#FFF3D6',sh:'#1A1446',lb:'#FFC92B',fs:150},
  {n:'MUSIC',bg:'#FFC92B',r2:'#FFD54F',c:'#D7262B',sh:'#1F4FB8',lb:'#1A1446',fs:150},
  {n:'LIVE<br>BAND',bg:'#1E8A4C',r2:'#23985A',c:'#FFF3D6',sh:'#1A1446',lb:'#FFC92B',fs:140},
- {n:'STAND-<br>UP',bg:'#FFF3D6',r2:'#FBE9BE',c:'#1F4FB8',sh:'#1A1446',lb:'#D7262B',fs:140},
+ {n:'STAND-UP',bg:'#FFF3D6',r2:'#FBE9BE',c:'#1F4FB8',sh:'#1A1446',lb:'#D7262B',fs:100},
  {n:'FACULTY<br>ON STAGE!',bg:'#E8338A',r2:'#EE4D99',c:'#FFC92B',sh:'#1A1446',lb:'#FFF3D6',fs:104},
 ];
 const PITCH=680, FRW=620;
