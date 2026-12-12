@@ -220,7 +220,7 @@ const ACTS=[
  {n:'DANCE',bg:'#D7262B',r2:'#E23A3A',c:'#FFF3D6',sh:'#1A1446',lb:'#FFC92B',fs:150},
  {n:'MUSIC',bg:'#FFC92B',r2:'#FFD54F',c:'#D7262B',sh:'#1F4FB8',lb:'#1A1446',fs:150},
  {n:'LIVE<br>BAND',bg:'#1E8A4C',r2:'#23985A',c:'#FFF3D6',sh:'#1A1446',lb:'#FFC92B',fs:140},
- {n:'FILM<br>TRIVIA',bg:'#FFF3D6',r2:'#FBE9BE',c:'#1F4FB8',sh:'#1A1446',lb:'#D7262B',fs:118},
+ {n:'FILM<br>TRIVIA',bg:'#FFF3D6',r2:'#FBE9BE',c:'#1F4FB8',sh:'#1A1446',lb:'#D7262B',fs:104,logo:1},
  {n:'FACULTY<br>ON STAGE!',bg:'#E8338A',r2:'#EE4D99',c:'#FFC92B',sh:'#1A1446',lb:'#FFF3D6',fs:104},
 ];
 const PITCH=680, FRW=620;
@@ -242,7 +242,7 @@ function buildAll(){
   st.innerHTML='<div class="perf" style="top:14px"></div><div class="perf" style="bottom:-26px"></div>';
   ACTS.forEach((a,i)=>{const f=document.createElement('div');f.className='fr';f.style.left=(PITCH*(i+2)+30)+'px';f.style.background=a.bg;
     f.innerHTML=`<div class="r" style="background:repeating-conic-gradient(from 0deg,${a.bg} 0 7.5deg,${a.r2} 7.5deg 15deg)"></div>
-    <div class="nm" style="font-size:${a.fs}px;color:${a.c};text-shadow:4px 4px 0 ${a.sh},8px 8px 0 ${a.sh}">${a.n}</div>
+    <div class="nm" style="font-size:${a.fs}px;color:${a.c};text-shadow:4px 4px 0 ${a.sh},8px 8px 0 ${a.sh}${a.logo?';top:34%':''}">${a.n}</div>${a.logo?`<div class="lg" style="position:absolute;left:0;right:0;top:318px;text-align:center"><div style="font-family:Bungee;font-size:20px;letter-spacing:.3em;color:#1A1446;margin-bottom:4px">Hosted by</div><img src="assets/cinematy_logo.svg" style="width:330px;height:auto;display:block;margin:0 auto"></div>`:''}
     <div class="spk" style="left:40px;bottom:40px">${spark(a.lb)}</div><div class="spk" style="right:40px;bottom:40px">${spark(a.lb)}</div>`;
     st.appendChild(f);frames.push(f)});
   // ticket shape
@@ -334,6 +334,7 @@ function render(t){
     // active frame pops
     frames.forEach((fr,i)=>{const t0=B(C.a0+2*i)-.12;const on=t>=t0;const e=on?bk(seg(t,t0,.5)):0;
       const nm=fr.querySelector('.nm');nm.style.transform=`translateY(-50%) scale(${.75+.25*e})`;nm.style.opacity=cl(seg(t,t0,.12));
+      const lg=fr.querySelector('.lg');if(lg){const e2=bk(seg(t,t0+.25,.5));lg.style.transform=`scale(${.6+.4*e2})`;lg.style.opacity=cl(seg(t,t0+.25,.12))}
       fr.querySelector('.r').style.transform=`rotate(${t*14}deg)`});
     const sp=bk(seg(t,B(C.surp),.5));$('surp').style.transform=`translateX(-50%) scale(${.3+.7*sp}) rotate(${(1-sp)*-8-2}deg)`;$('surp').style.opacity=cl(seg(t,B(C.surp),.12));
   }
