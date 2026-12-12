@@ -230,8 +230,8 @@ caller(17,{name:'PROFESSOR',icon:'book',chip:'Calling you…',bg:'#1A1446',bg2:'
  upd:(t,c,t0)=>{
   // thumb creeps toward decline… then the text lands
   op(c.th,seg(t,t0+.15,.2));const m=eio(seg(t,t0+.2,P*1.2));c.th.style.left=lerp(540,330,m)+'px';c.th.style.top=lerp(1620,1420,m)+'px';
-  const bt=B(18);const k=bk(seg(t,bt,.45));op(c.bb,cl(seg(t,bt,.1)));tf(c.bb,`translateY(${(1-k)*-60}px) scale(${.6+.4*k})`);
-  op(c.chip,(1-seg(t,bt,.15))*cl(seg(t,t0+P*.5,.12)));
+  const bt=B(18);op(c.bb,0);   // speech bubble removed
+  op(c.chip,cl(seg(t,t0+P*.5,.12)));
   if(t>bt){const back=eq(seg(t,bt,.4));c.th.style.left=lerp(330,560,back)+'px';c.th.style.top=lerp(1420,1700,back)+'px';op(c.th,1-back)}
  }});
 
@@ -246,7 +246,7 @@ S(19,21.5,(w,c)=>{
  c.nm=E(w,'a alfa ctr','top:700px;font-size:146px;color:#FFC92B;text-shadow:6px 6px 0 #1A1446,12px 12px 0 #1A1446;line-height:1.04','FACULTY<br>ON STAGE!');
  c.sub=E(w,'tag','left:50%;top:1150px;background:var(--ink);color:var(--cream);font-size:36px','Starring your professors');
 },(t,c)=>{const t0=B(19);tf(c.r,`rotate(${(t-t0)*-9}deg)`);
- pop(c.nm,t,t0,.5,.4,'');pop(c.bb,t,t0,.45,.8);const h=bk(seg(t,t0+P*.5,.45));tf(c.ht,`scale(${h})`);op(c.ht,cl(seg(t,t0+P*.5,.1)));
+ pop(c.nm,t,t0,.5,.4,'');c.bb.style.display='none';   // speech bubble removed
  pop(c.sub,t,B(20),.45,.4,'translateX(-50%)');});
 
 // ───── 6. + Surprises (21.5–23) ─────
