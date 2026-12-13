@@ -83,10 +83,10 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:var(--ink)}
   <div class="rays" id="s2rays" style="background:repeating-conic-gradient(from 0deg,#FFC92B 0 7.5deg,#FFE08A 7.5deg 15deg)"></div>
   <div class="mu" id="s2mu" style="left:720px;top:170px;width:480px"><img src="assets/mu_logo.png"></div>
   <div class="abs bung c" id="s2pre" style="top:318px;font-size:30px;letter-spacing:.16em;color:var(--ink);white-space:nowrap">School of Management presents</div>
-  <div class="oval" id="ov1" style="left:170px;top:460px"></div>
-  <div class="abs" id="s2th" style="left:1060px;width:620px;top:575px;text-align:center;white-space:nowrap">
+  <div class="oval" id="ov1" style="left:520px;top:330px"></div>
+  <div class="abs" id="s2th" style="left:650px;width:620px;top:746px;text-align:center;white-space:nowrap">
    <div class="bung" id="s2thl" style="font-size:30px;letter-spacing:.16em;color:var(--ink)">This year's theme</div>
-   <div class="alfa" id="fusion" style="font-size:132px;margin-top:6px;letter-spacing:.01em"></div>
+   <div class="alfa" id="fusion" style="font-size:120px;margin-top:6px;letter-spacing:.01em"></div>
   </div>
  </div>
 
@@ -139,15 +139,16 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:var(--ink)}
   <div class="dots"></div>
   <div class="abs" style="left:0;bottom:0;width:1920px;height:34px;background:var(--red);border-top:5px solid var(--ink)"></div>
   <svg class="abs" id="bunt" width="1920" height="190" style="left:0;top:0;overflow:visible"></svg>
-  <div class="mu" id="s5mu" style="left:340px;top:222px;width:560px;z-index:2"><img src="assets/mu_logo.png"></div>
+  <div class="mu" id="s5mu" style="left:760px;top:192px;width:400px;z-index:2"><img src="assets/mu_logo.png"></div>
   <div class="card" id="s5card" style="left:220px;top:168px;width:1480px;height:842px"></div>
-  <div class="oval" id="ov2" style="left:180px;top:392px"></div>
-  <svg class="abs" id="burst" width="700" height="700" viewBox="-350 -350 700 700" style="left:960px;top:244px;overflow:visible"></svg>
-  <div class="abs" id="regW" style="left:960px;top:446px;width:700px;text-align:center">
+  <div class="oval" id="ov2" style="left:520px;top:312px"></div>
+  <div class="abs" id="regGrp" style="left:0;top:0;width:1920px;height:1080px;transform-origin:1390px 800px;transform:scale(.66)"><svg class="abs" id="burst" width="700" height="700" viewBox="-350 -350 700 700" style="left:1040px;top:450px;overflow:visible"></svg>
+  <div class="abs" id="regW" style="left:1040px;top:652px;width:700px;text-align:center">
    <div class="alfa" id="reg1" style="font-size:116px;color:var(--yel);text-shadow:4px 4px 0 var(--ink),8px 8px 0 var(--ink)">REGISTER</div>
    <div class="alfa" id="reg2" style="font-size:158px;color:#fff;margin-top:-6px;text-shadow:5px 5px 0 var(--ink),10px 10px 0 var(--ink)">NOW!</div>
   </div>
-  <div class="abs" id="dbox" style="left:250px;top:780px;width:740px;height:140px;background:#fff;border:6px solid var(--ink);box-shadow:12px 12px 0 var(--pink);text-align:center">
+  </div>
+  <div class="abs" id="dbox" style="left:300px;top:742px;width:740px;height:140px;background:#fff;border:6px solid var(--ink);box-shadow:12px 12px 0 var(--pink);text-align:center">
    <div class="alfa" style="font-size:56px;color:var(--blue);margin-top:20px;white-space:nowrap">WED · 16 DEC · 4:30 PM</div>
    <div class="bung" style="font-size:27px;letter-spacing:.1em;color:var(--ink);margin-top:12px">APJ Abdul Kalam Auditorium</div>
   </div>
@@ -359,7 +360,7 @@ function render(t){
       const base=g.getAttribute('transform').replace(/ rotate.*$/,'').replace(/ scale.*$/,'');
       g.setAttribute('transform',`${base} rotate(${Math.sin(t*3+i)*4*(1-.5*e)}) scale(1,${e})`)});
     setBulbs(ov2,t,B(C.rise)+.3,P*1.2,true);
-    $('ov2').style.transform=`scale(.64)`;$('ov2').style.transformOrigin='50% 0';
+    $('ov2').style.transform=`scale(.66)`;$('ov2').style.transformOrigin='50% 0';
     const bu=bk(seg(t,B(C.burst)-.08,.55));$('burst').style.transform=`scale(${bu*.8}) rotate(${t*12}deg)`;
     const r1=eq(seg(t,B(C.burst),.42));$('reg1').style.transform=`scale(${lerp(1.6,1,r1)}) rotate(-4deg)`;$('reg1').style.opacity=cl(seg(t,B(C.burst),.1));
     const r2=eq(seg(t,B(C.reg2),.42));$('reg2').style.transform=`scale(${lerp(1.7,1,r2)}) rotate(-4deg)`;$('reg2').style.opacity=cl(seg(t,B(C.reg2),.1));
