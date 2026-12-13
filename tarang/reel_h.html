@@ -21,11 +21,11 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:var(--ink)}
 .oval .ring{position:absolute;inset:0;border-radius:220px;background:var(--blue);border:7px solid var(--ink)}
 .oval .fill{position:absolute;inset:32px;border-radius:190px;background:var(--cream);border:5px solid var(--ink)}
 .oval .bulb{position:absolute;width:15px;height:15px;margin:-7.5px 0 0 -7.5px;border-radius:50%;background:#E6D4A0}
-.oval .t1{position:absolute;left:0;right:0;top:112px;text-align:center;font-family:Bungee;font-size:29px;letter-spacing:.12em;color:var(--blue)}
+.oval .t1{position:absolute;left:0;right:0;top:104px;text-align:center;font-family:Bungee;font-size:29px;letter-spacing:.12em;color:var(--blue)}
 .oval .tt{position:absolute;left:0;right:0;top:150px;text-align:center;font-family:Alfa;color:var(--red);line-height:1;
  text-shadow:2px 2px 0 var(--blue),4px 4px 0 var(--blue),6px 6px 0 var(--blue),8px 8px 0 var(--blue),10px 10px 0 var(--ink)}
-.oval .rib{position:absolute;left:50%;top:316px;transform:translateX(-50%);background:var(--green);border:4px solid var(--ink);padding:8px 26px 6px;
- font-family:Bungee;font-size:31px;letter-spacing:.14em;color:var(--cream);white-space:nowrap}
+.oval .rib{position:absolute;left:50%;top:300px;transform:translateX(-50%);background:var(--green);border:4px solid var(--ink);padding:7px 14px 5px 18px;
+ font-family:Bungee;font-size:27px;letter-spacing:.14em;color:var(--cream);white-space:nowrap}
 /* countdown */
 #cd{background:var(--ink)}
 #cdn{position:absolute;left:0;right:0;top:270px;text-align:center;font-family:Alfa;font-size:480px;line-height:540px;color:var(--yel);
@@ -94,7 +94,7 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:var(--ink)}
  <div class="L" id="s3">
   <div class="rays" id="s3rays" style="background:repeating-conic-gradient(from 0deg,#1F4FB8 0 7.5deg,#2A5CC6 7.5deg 15deg)"></div>
   <div class="dots"></div>
-  <div class="tag" id="ns" style="left:50%;top:178px;transform:translateX(-50%);background:var(--ink);color:var(--yel);font-size:58px;border:5px solid var(--yel);border-radius:12px;padding:22px 44px 16px"></div>
+  <div class="tag" id="ns" style="left:50%;top:178px;width:640px;text-align:center;transform:translateX(-50%);background:var(--ink);color:var(--yel);font-size:58px;border:5px solid var(--yel);border-radius:12px;padding:22px 44px 16px"></div>
   <div class="abs" id="stripWrap" style="left:0;top:330px;width:1920px;height:720px;transform-origin:960px 0;transform:rotate(-3deg) scale(.76)"><div id="strip"></div></div>
   <div class="tag" id="surp" style="left:50%;top:930px;transform:translateX(-50%);background:var(--pink);color:#fff;font-size:42px;border:5px solid var(--ink);box-shadow:8px 8px 0 var(--ink)">+ Surprises</div>
  </div>
@@ -193,7 +193,7 @@ function buildOval(el){
   const tt=el.querySelector('.tt');let fs=200;tt.style.fontSize=fs+'px';
   const span=document.createElement('span');span.textContent='TARANG';span.style.cssText='font-family:Alfa;position:absolute;visibility:hidden;white-space:nowrap';
   document.body.appendChild(span);span.style.fontSize='100px';const w=span.getBoundingClientRect().width;span.remove();
-  fs=Math.floor(100*660/w);tt.style.fontSize=fs+'px';tt.style.top=(205-fs*.5)+'px';
+  fs=Math.floor(100*600/w);tt.style.fontSize=fs+'px';tt.style.top=(200-fs*.5)+'px';
   // bulbs on an inset stadium
   const W=880,H=440,ins=56,w2=W-2*ins,h2=H-2*ins,r=h2/2,straight=w2-2*r,perim=2*straight+2*Math.PI*r,N=66,bulbs=[];
   for(let i=0;i<N;i++){let s=(i/N)*perim,x,y;
@@ -218,7 +218,7 @@ function setBulbs(el,t,ton,dur,chase){
 let ov1,ov2,frames=[],valBulbs=[],nsBulbs=[];
 const ACTS=[
  {n:'DANCE',bg:'#D7262B',r2:'#E23A3A',c:'#FFF3D6',sh:'#1A1446',lb:'#FFC92B',fs:150},
- {n:'MUSIC',bg:'#FFC92B',r2:'#FFD54F',c:'#D7262B',sh:'#1F4FB8',lb:'#1A1446',fs:150},
+ {n:'PHOTO<br>BOOTH',bg:'#FFC92B',r2:'#FFD54F',c:'#D7262B',sh:'#1F4FB8',lb:'#1A1446',fs:128},
  {n:'LIVE<br>BAND',bg:'#1E8A4C',r2:'#23985A',c:'#FFF3D6',sh:'#1A1446',lb:'#FFC92B',fs:140},
  {n:'FILM<br>TRIVIA',bg:'#FFF3D6',r2:'#FBE9BE',c:'#1F4FB8',sh:'#1A1446',lb:'#D7262B',fs:104,logo:1},
  {n:'FACULTY<br>ON STAGE!',bg:'#E8338A',r2:'#EE4D99',c:'#FFC92B',sh:'#1A1446',lb:'#FFF3D6',fs:104},
@@ -235,7 +235,7 @@ function buildAll(){
   const v=$('val');for(let i=0;i<23;i++){const x=-10+i*86;const s=document.createElement('div');s.className='scal';s.style.left=x+'px';v.appendChild(s);
     const b=document.createElement('div');b.className='vb';b.style.left=(x+46)+'px';v.appendChild(b);valBulbs.push(b)}
   // now showing sign
-  $('ns').innerHTML='Now showing';
+  $('ns').innerHTML='Starring';
   for(let i=0;i<14;i++){const b=document.createElement('div');b.className='bulb';b.style.cssText='position:absolute;width:12px;height:12px;border-radius:50%;top:'+(i<7?-24:'auto')+'px;bottom:'+(i<7?'auto':'-24px')+';left:'+(30+(i%7)*((640-60)/6))+'px';$('ns').appendChild(b);nsBulbs.push(b)}
   // strip
   const OFF=2400;const st=$('strip');const n=ACTS.length;const len=PITCH*(n+4);st.style.left=(-OFF)+'px';st.style.width=(len+2*OFF)+'px';
@@ -273,7 +273,7 @@ function dust(f,amt){dctx.clearRect(0,0,1920,1080);if(amt<=0)return;
 
 function curtains(t){
   // closedness c: 1 = closed, 0 = open (gathered at the sides)
-  let c=1,rise=0,show=t>=B(C.cur)-.001;
+  let c=1,rise=0,show=true;
   if(t<B(C.tk)){c=1-eio(seg(t,B(C.cur),.95));if(t>=B(C.tk)-.5)c=eio(seg(t,B(C.tk)-.5,.5));}
   else if(t<B(C.rise)-.5){c=1-eio(seg(t,B(C.tk)+.02,.9));}
   else {c=eio(seg(t,B(C.rise)-.5,.5));rise=eio(seg(t,B(C.rise),.7));}
@@ -292,7 +292,7 @@ function curtains(t){
 function render(t){
   const f=Math.floor(t*30+1e-6);
   // ---------- S1 countdown ----------
-  const s1=t<B(C.cur);vis($('cd'),s1);
+  const s1=false;vis($('cd'),false);   // countdown removed in the 16:9 cut
   if(s1){let k=0;while(k<4&&t>=B(k+1))k++;const lt=t-B(k),bl=B(k+1)-B(k);
     $('cdn').textContent=5-k;
     const sc=1+.1*(1-eq(cl(lt/.32)));$('cdn').style.transform=`scale(${sc}) translate(${Math.sin(t*6.1)*1.5}px,${Math.cos(t*4.3)*2}px)`;$('cdn').style.opacity=t<B(0)?0:1;
