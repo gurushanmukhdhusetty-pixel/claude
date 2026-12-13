@@ -1,0 +1,382 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Tarang: Now Showing 16:9</title>
+<style>
+@font-face{font-family:Alfa;src:url(assets/fonts/alfa.woff2)}
+@font-face{font-family:Bungee;src:url(assets/fonts/bungee.woff2)}
+@font-face{font-family:Work;src:url(assets/fonts/work.woff2);font-weight:100 900}
+:root{--red:#D7262B;--yel:#FFC92B;--blue:#1F4FB8;--green:#1E8A4C;--cream:#FFF3D6;--ink:#1A1446;--pink:#E8338A}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1920px;height:1080px;overflow:hidden;background:var(--ink)}
+#stage{position:absolute;inset:0;overflow:hidden}
+.L{position:absolute;inset:0;overflow:hidden}
+.abs{position:absolute}
+.bung{font-family:Bungee;text-transform:uppercase}
+.alfa{font-family:Alfa;line-height:1}
+.c{left:50%;transform:translateX(-50%)}
+.rays{position:absolute;left:50%;top:50%;width:3400px;height:3400px;margin:-1700px 0 0 -1700px;border-radius:50%}
+.dots{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.13) 2.6px,transparent 3.2px);background-size:46px 46px}
+/* oval logo */
+.oval{position:absolute;width:880px;height:440px}
+.oval .sh{position:absolute;inset:0;border-radius:220px;background:var(--ink);transform:translate(16px,18px)}
+.oval .ring{position:absolute;inset:0;border-radius:220px;background:var(--blue);border:7px solid var(--ink)}
+.oval .fill{position:absolute;inset:32px;border-radius:190px;background:var(--cream);border:5px solid var(--ink)}
+.oval .bulb{position:absolute;width:15px;height:15px;margin:-7.5px 0 0 -7.5px;border-radius:50%;background:#E6D4A0}
+.oval .t1{position:absolute;left:0;right:0;top:112px;text-align:center;font-family:Bungee;font-size:29px;letter-spacing:.12em;color:var(--blue)}
+.oval .tt{position:absolute;left:0;right:0;top:150px;text-align:center;font-family:Alfa;color:var(--red);line-height:1;
+ text-shadow:2px 2px 0 var(--blue),4px 4px 0 var(--blue),6px 6px 0 var(--blue),8px 8px 0 var(--blue),10px 10px 0 var(--ink)}
+.oval .rib{position:absolute;left:50%;top:316px;transform:translateX(-50%);background:var(--green);border:4px solid var(--ink);padding:8px 26px 6px;
+ font-family:Bungee;font-size:31px;letter-spacing:.14em;color:var(--cream);white-space:nowrap}
+/* countdown */
+#cd{background:var(--ink)}
+#cdn{position:absolute;left:0;right:0;top:270px;text-align:center;font-family:Alfa;font-size:480px;line-height:540px;color:var(--yel);
+ text-shadow:10px 10px 0 var(--red),20px 20px 0 rgba(0,0,0,.35)}
+/* curtains */
+#curt{pointer-events:none}
+.cur{position:absolute;top:0;height:1080px;width:1000px;
+ background:linear-gradient(180deg,rgba(0,0,0,0) 0,rgba(0,0,0,0) 55%,rgba(40,0,10,.35) 100%),
+ repeating-linear-gradient(90deg,#C41F25 0,#D7262B 14px,#E6463F 30px,#D7262B 44px,#A9161D 64px,#C41F25 75px)}
+#curL{left:0;transform-origin:0 0;box-shadow:inset -18px 0 26px rgba(60,0,10,.45)}
+#curR{right:0;transform-origin:100% 0;box-shadow:inset 18px 0 26px rgba(60,0,10,.45)}
+#val{position:absolute;left:0;top:0;width:1920px;height:150px}
+#valBand{position:absolute;left:0;top:0;width:1920px;height:70px;background:repeating-linear-gradient(90deg,#B81D22 0,#D7262B 18px,#B81D22 36px);border-bottom:5px solid var(--ink)}
+.scal{position:absolute;top:44px;width:92px;height:92px;border-radius:50%;background:var(--yel);border:5px solid var(--ink);clip-path:inset(46% -10px -10px -10px)}
+.vb{position:absolute;top:118px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:#FFF7D0}
+/* strip */
+#strip{position:absolute;left:0;top:0;height:720px;background:#140F38;border-top:5px solid #000;border-bottom:5px solid #000}
+.perf{position:absolute;left:0;right:0;height:64px;background-image:linear-gradient(90deg,transparent 0 17px,var(--cream) 17px 51px,transparent 51px);background-size:68px 40px;background-repeat:repeat-x}
+.perf i{display:none}
+.fr{position:absolute;top:82px;width:620px;height:556px;border:6px solid #000;border-radius:10px;overflow:hidden}
+.fr .r{position:absolute;left:50%;top:50%;width:1600px;height:1600px;margin:-800px;border-radius:50%}
+.fr .nm{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-family:Alfa;line-height:.95;white-space:nowrap}
+.fr .lb{position:absolute;left:0;right:0;top:46px;text-align:center;font-family:Bungee;font-size:26px;letter-spacing:.2em}
+.spk{position:absolute;width:44px;height:44px}
+/* ticket */
+#tk{position:absolute;left:500px;top:300px;width:920px;height:560px;transform-origin:50% 50%}
+.tag{position:absolute;padding:14px 28px 10px;font-family:Bungee;letter-spacing:.16em;white-space:nowrap}
+/* poster */
+.card{position:absolute;background:var(--cream);border:7px solid var(--ink);border-radius:30px;box-shadow:16px 16px 0 var(--ink)}
+.mu{position:absolute;background:#fff;border:6px solid var(--ink);border-radius:22px;box-shadow:10px 10px 0 var(--ink);padding:16px 26px}
+.mu img{display:block;width:100%}
+#grain{position:absolute;inset:0;width:1920px;height:1080px;opacity:.10;mix-blend-mode:overlay}
+#dust{position:absolute;inset:0;width:1920px;height:1080px}
+#vig{position:absolute;inset:0;background:radial-gradient(ellipse 75% 62% at 50% 48%,rgba(0,0,0,0) 55%,rgba(10,5,30,.42) 100%)}
+#flk{position:absolute;inset:0;background:#000;opacity:0}
+#flash{position:absolute;inset:0;background:var(--cream);opacity:0}
+</style></head><body>
+<div id="stage">
+ <!-- S1 countdown -->
+ <div class="L" id="cd">
+  <svg class="abs" id="leader" width="1920" height="1080" viewBox="0 0 1920 1080">
+   <path id="sweep" fill="rgba(255,243,214,.10)"/>
+   <line x1="0" y1="540" x2="1920" y2="540" stroke="rgba(255,243,214,.35)" stroke-width="3"/>
+   <line x1="960" y1="0" x2="960" y2="1080" stroke="rgba(255,243,214,.35)" stroke-width="3"/>
+   <circle cx="960" cy="540" r="380" fill="none" stroke="var(--cream)" stroke-width="8"/>
+   <circle cx="960" cy="540" r="318" fill="none" stroke="var(--cream)" stroke-width="3" opacity=".7"/>
+  </svg>
+  <div id="cdn">5</div>
+  <div class="abs bung c" id="cdTop" style="top:62px;font-size:30px;letter-spacing:.2em;color:var(--cream);white-space:nowrap">School of Management presents</div>
+  <div class="abs bung c" id="cdBot" style="top:968px;font-size:40px;letter-spacing:.24em;color:var(--yel);white-space:nowrap">Now showing</div>
+ </div>
+
+ <!-- S2 stage -->
+ <div class="L" id="s2">
+  <div class="rays" id="s2rays" style="background:repeating-conic-gradient(from 0deg,#FFC92B 0 7.5deg,#FFE08A 7.5deg 15deg)"></div>
+  <div class="mu" id="s2mu" style="left:720px;top:170px;width:480px"><img src="assets/mu_logo.png"></div>
+  <div class="abs bung c" id="s2pre" style="top:318px;font-size:30px;letter-spacing:.16em;color:var(--ink);white-space:nowrap">School of Management presents</div>
+  <div class="oval" id="ov1" style="left:170px;top:460px"></div>
+  <div class="abs" id="s2th" style="left:1060px;width:620px;top:575px;text-align:center;white-space:nowrap">
+   <div class="bung" id="s2thl" style="font-size:30px;letter-spacing:.16em;color:var(--ink)">This year's theme</div>
+   <div class="alfa" id="fusion" style="font-size:132px;margin-top:6px;letter-spacing:.01em"></div>
+  </div>
+ </div>
+
+ <!-- S3 film strip -->
+ <div class="L" id="s3">
+  <div class="rays" id="s3rays" style="background:repeating-conic-gradient(from 0deg,#1F4FB8 0 7.5deg,#2A5CC6 7.5deg 15deg)"></div>
+  <div class="dots"></div>
+  <div class="tag" id="ns" style="left:50%;top:178px;transform:translateX(-50%);background:var(--ink);color:var(--yel);font-size:58px;border:5px solid var(--yel);border-radius:12px;padding:22px 44px 16px"></div>
+  <div class="abs" id="stripWrap" style="left:0;top:330px;width:1920px;height:720px;transform-origin:960px 0;transform:rotate(-3deg) scale(.76)"><div id="strip"></div></div>
+  <div class="tag" id="surp" style="left:50%;top:930px;transform:translateX(-50%);background:var(--pink);color:#fff;font-size:42px;border:5px solid var(--ink);box-shadow:8px 8px 0 var(--ink)">+ Surprises</div>
+ </div>
+
+ <!-- S4 ticket -->
+ <div class="L" id="s4">
+  <div class="rays" id="s4rays" style="background:repeating-conic-gradient(from 0deg,#1E8A4C 0 7.5deg,#239656 7.5deg 15deg)"></div>
+  <div class="tag" id="dmo" style="left:50%;top:172px;transform:translateX(-50%);background:var(--ink);color:var(--cream);font-size:40px">Don't miss out</div>
+  <div id="tk">
+   <svg class="abs" width="920" height="560" viewBox="0 0 920 560" style="left:0;top:0;overflow:visible">
+    <defs><filter id="sh"><feDropShadow dx="14" dy="16" stdDeviation="0" flood-color="#1A1446"/></filter></defs>
+    <path id="tkp" fill="#FFC92B" stroke="#1A1446" stroke-width="7" filter="url(#sh)"/>
+    <path id="tkd" fill="none" stroke="#1A1446" stroke-width="4" stroke-dasharray="16 11"/>
+    <line x1="700" y1="40" x2="700" y2="520" stroke="#1A1446" stroke-width="5" stroke-dasharray="4 14" stroke-linecap="round"/>
+   </svg>
+   <div class="abs bung" style="left:70px;top:62px;font-size:34px;letter-spacing:.24em;color:var(--red)">Admit one</div>
+   <div class="abs alfa" id="tkT" style="left:64px;top:112px;font-size:150px;color:var(--red);text-shadow:3px 3px 0 var(--blue),6px 6px 0 var(--blue),9px 9px 0 var(--ink)">TARANG</div>
+   <div class="abs bung" style="left:70px;top:292px;font-size:26px;letter-spacing:.14em;color:var(--blue)">SoM Cultural Fest · 2026</div>
+   <div class="abs" style="left:70px;top:348px;width:560px;border-top:4px dashed var(--ink)"></div>
+   <div class="abs bung" style="left:70px;top:378px;font-size:23px;letter-spacing:.14em;color:var(--ink)">Venue</div>
+   <div class="abs bung" style="left:70px;top:410px;font-size:31px;letter-spacing:.06em;color:var(--ink);line-height:1.12">APJ Abdul<br>Kalam<br>Auditorium</div>
+   <div class="abs bung" style="left:700px;top:205px;width:220px;text-align:center;font-size:34px;letter-spacing:.2em;color:var(--ink);transform:translate(0,-50%) rotate(-90deg);white-space:nowrap">Admit one</div>
+   <div class="abs" id="stamp" style="left:392px;top:318px;width:470px;height:210px">
+    <svg width="470" height="210" viewBox="0 0 470 210" style="position:absolute;left:0;top:0">
+     <defs><filter id="ink" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="7" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.5 1.62" result="m"/>
+      <feComposite in="SourceGraphic" in2="m" operator="in"/></filter></defs>
+     <g filter="url(#ink)" fill="#D7262B">
+      <path fill-rule="evenodd" d="M18 6h434a12 12 0 0 1 12 12v174a12 12 0 0 1-12 12H18a12 12 0 0 1-12-12V18A12 12 0 0 1 18 6zM26 20h418a6 6 0 0 1 6 6v158a6 6 0 0 1-6 6H26a6 6 0 0 1-6-6V26a6 6 0 0 1 6-6z"/><rect x="30" y="30" width="410" height="150" rx="4" fill="none" stroke="#D7262B" stroke-width="4"/>
+      <text x="235" y="108" text-anchor="middle" font-family="Alfa" font-size="66">WED · 16 DEC</text>
+      <text x="235" y="160" text-anchor="middle" font-family="Bungee" font-size="36" letter-spacing="5">4:30 PM ONWARDS</text>
+     </g>
+    </svg>
+   </div>
+  </div>
+ </div>
+
+ <!-- S5 poster -->
+ <div class="L" id="s5">
+  <div class="rays" id="s5rays" style="background:repeating-conic-gradient(from 0deg,#1F4FB8 0 7.5deg,#2A5CC6 7.5deg 15deg)"></div>
+  <div class="dots"></div>
+  <div class="abs" style="left:0;bottom:0;width:1920px;height:34px;background:var(--red);border-top:5px solid var(--ink)"></div>
+  <svg class="abs" id="bunt" width="1920" height="190" style="left:0;top:0;overflow:visible"></svg>
+  <div class="mu" id="s5mu" style="left:340px;top:222px;width:560px;z-index:2"><img src="assets/mu_logo.png"></div>
+  <div class="card" id="s5card" style="left:220px;top:168px;width:1480px;height:842px"></div>
+  <div class="oval" id="ov2" style="left:180px;top:392px"></div>
+  <svg class="abs" id="burst" width="700" height="700" viewBox="-350 -350 700 700" style="left:960px;top:244px;overflow:visible"></svg>
+  <div class="abs" id="regW" style="left:960px;top:446px;width:700px;text-align:center">
+   <div class="alfa" id="reg1" style="font-size:116px;color:var(--yel);text-shadow:4px 4px 0 var(--ink),8px 8px 0 var(--ink)">REGISTER</div>
+   <div class="alfa" id="reg2" style="font-size:158px;color:#fff;margin-top:-6px;text-shadow:5px 5px 0 var(--ink),10px 10px 0 var(--ink)">NOW!</div>
+  </div>
+  <div class="abs" id="dbox" style="left:250px;top:780px;width:740px;height:140px;background:#fff;border:6px solid var(--ink);box-shadow:12px 12px 0 var(--pink);text-align:center">
+   <div class="alfa" style="font-size:56px;color:var(--blue);margin-top:20px;white-space:nowrap">WED · 16 DEC · 4:30 PM</div>
+   <div class="bung" style="font-size:27px;letter-spacing:.1em;color:var(--ink);margin-top:12px">APJ Abdul Kalam Auditorium</div>
+  </div>
+ </div>
+
+ <!-- curtains -->
+ <div class="L" id="curt">
+  <div class="cur" id="curL"></div><div class="cur" id="curR"></div>
+  <div id="val"><div id="valBand"></div></div>
+ </div>
+
+ <canvas id="dust" width="1920" height="1080"></canvas>
+ <canvas id="grain" width="960" height="540"></canvas>
+ <div id="vig"></div><div id="flk"></div><div id="flash"></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const VER=new URLSearchParams(location.search).get('v')||'sage';
+// Sage: first drop, 98 BPM, video t=0 is song 57.512 s.  Thaalam Trip (instrumental): 93 BPM from the top, measured beat map.
+const TB=[0.1741,0.8127,1.4629,2.113,2.7632,3.3901,4.0403,4.6904,5.3406,5.9675,6.6293,7.2678,7.8948,8.5449,9.2067,9.8453,10.4722,11.1224,11.7725,12.3066,12.9683,13.5837,14.3615,15.0117,15.6502,16.3004,16.9506,17.5891,18.2277,18.8778,19.528,20.1665,20.8051,21.4552,22.1054,22.7439,23.3941,24.0559,24.6944,25.333,25.9715,26.6217,27.2951,27.9568];
+const V={
+ sage:{P:0.6125,END:19.60,B:k=>0.02+k*0.6125,
+   C:{cur:5,mu:5.5,pre:5.75,ov:6,bulbE:8,rib:7,th:8,s3:9.6,a0:10,surp:19,cc1:20,tk:21,stamp:24,dmo:25,cc2:27,rise:28,burst:29,reg2:29.5,db:30}},
+ thhi:{P:0.6453,S0:66.4829,END:0,B:null,TBH:[66.6529, 67.303, 67.9416, 68.5221, 69.1142, 69.7179, 70.3681, 71.1343, 71.7961, 72.423, 73.0732, 73.7234, 74.3735, 75.0005, 75.6622, 76.3008, 76.9509, 77.5895, 78.2396, 78.8898, 79.5283, 80.1669, 80.8171, 81.4672, 82.1174, 82.7559, 83.3945, 84.0562, 84.6948, 85.3449, 85.9835, 86.6337, 87.2838, 87.9107, 88.5493, 89.2227, 89.8612, 90.4998, 91.1499, 91.7885, 92.4502, 93.0888, 93.7273, 94.3659, 95.0277, 95.6662],
+   C:{cur:5,mu:5.5,pre:5.75,ov:6,bulbE:8,rib:7,th:8,s3:12.55,a0:13,surp:23,cc1:24,tk:25,stamp:28,dmo:29.5,cc2:32,rise:33,burst:34,reg2:34.5,db:35}},
+ thaal:{P:0.6453,END:26.55,B:k=>{const i=Math.floor(k);if(k<0)return TB[0]+k*0.6453;return TB[i]+(k-i)*(TB[i+1]-TB[i])},
+   C:{cur:5,mu:5.5,pre:5.75,ov:6,bulbE:8,rib:7,th:8,s3:11.55,a0:12,surp:22,cc1:23,tk:24,stamp:27,dmo:28.5,cc2:31,rise:32,burst:33,reg2:33.5,db:34}}}[VER];
+if(VER==='thhi'){const H=V.TBH,o=V.S0;V.B=k=>{const i=Math.floor(k);return H[i]-o+(k-i)*(H[i+1]-H[i])};V.END=+(V.B(41)+.55).toFixed(3)}
+const P=V.P, END=V.END, B=V.B, C=V.C;
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const lerp=(a,b,x)=>a+(b-a)*x;
+const eo=x=>{x=cl(x);return x===1?1:1-Math.pow(2,-10*x)};
+const eio=x=>{x=cl(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2};
+const ei=x=>{x=cl(x);return x*x*x};
+const eq=x=>{x=cl(x);return 1-Math.pow(1-x,4)};
+const bk=x=>{x=cl(x);const c1=1.45,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2)};
+const pr=(a,b=0)=>{let h=Math.sin(a*127.1+b*311.7)*43758.5453;return h-Math.floor(h)};
+const seg=(t,a,d)=>cl((t-a)/d);
+const vis=(el,on)=>{el.style.display=on?'block':'none'};
+
+function buildOval(el){
+  el.innerHTML='<div class="sh"></div><div class="ring"></div><div class="fill"></div><div class="t1">SoM · Mahindra University</div><div class="tt">TARANG</div><div class="rib">Cultural fest · 2026</div>';
+  const tt=el.querySelector('.tt');let fs=200;tt.style.fontSize=fs+'px';
+  const span=document.createElement('span');span.textContent='TARANG';span.style.cssText='font-family:Alfa;position:absolute;visibility:hidden;white-space:nowrap';
+  document.body.appendChild(span);span.style.fontSize='100px';const w=span.getBoundingClientRect().width;span.remove();
+  fs=Math.floor(100*660/w);tt.style.fontSize=fs+'px';tt.style.top=(205-fs*.5)+'px';
+  // bulbs on an inset stadium
+  const W=880,H=440,ins=56,w2=W-2*ins,h2=H-2*ins,r=h2/2,straight=w2-2*r,perim=2*straight+2*Math.PI*r,N=66,bulbs=[];
+  for(let i=0;i<N;i++){let s=(i/N)*perim,x,y;
+    // start at top-left of straight, go clockwise
+    if(s<straight){x=ins+r+s;y=ins}
+    else if((s-=straight)<Math.PI*r){const a=-Math.PI/2+s/r;x=ins+r+straight+r*Math.cos(a);y=ins+r+r*Math.sin(a)}
+    else if((s-=Math.PI*r)<straight){x=ins+r+straight-s;y=ins+h2}
+    else{s-=straight;const a=Math.PI/2+s/r;x=ins+r+r*Math.cos(a);y=ins+r+r*Math.sin(a)}
+    const b=document.createElement('div');b.className='bulb';b.style.left=x+'px';b.style.top=y+'px';el.appendChild(b);bulbs.push(b)}
+  el._b=bulbs;return el}
+function setBulbs(el,t,ton,dur,chase){
+  const N=el._b.length;
+  el._b.forEach((b,i)=>{
+    // light one by one, clockwise from the top-left
+    const lit=t>=ton+dur*i/N;
+    let on=lit;
+    if(chase&&t>ton+dur+.05){const k=Math.floor((t-ton-dur)/(P/2));on=((i+k)%3)!==0}
+    b.style.background=on?'#FFC92B':'#E6D4A0';
+    b.style.boxShadow=on?'0 0 0 2px #1A1446, 0 0 14px 5px rgba(255,201,43,.85)':'0 0 0 2px rgba(26,20,70,.35)';
+  })}
+
+let ov1,ov2,frames=[],valBulbs=[],nsBulbs=[];
+const ACTS=[
+ {n:'DANCE',bg:'#D7262B',r2:'#E23A3A',c:'#FFF3D6',sh:'#1A1446',lb:'#FFC92B',fs:150},
+ {n:'MUSIC',bg:'#FFC92B',r2:'#FFD54F',c:'#D7262B',sh:'#1F4FB8',lb:'#1A1446',fs:150},
+ {n:'LIVE<br>BAND',bg:'#1E8A4C',r2:'#23985A',c:'#FFF3D6',sh:'#1A1446',lb:'#FFC92B',fs:140},
+ {n:'FILM<br>TRIVIA',bg:'#FFF3D6',r2:'#FBE9BE',c:'#1F4FB8',sh:'#1A1446',lb:'#D7262B',fs:104,logo:1},
+ {n:'FACULTY<br>ON STAGE!',bg:'#E8338A',r2:'#EE4D99',c:'#FFC92B',sh:'#1A1446',lb:'#FFF3D6',fs:104},
+];
+const PITCH=680, FRW=620;
+const spark=c=>`<svg viewBox="-22 -22 44 44" width="44" height="44"><path d="M0-21C2-6 6-2 21 0 6 2 2 6 0 21-2 6-6 2-21 0-6-2-2-6 0-21z" fill="${c}"/></svg>`;
+
+function buildAll(){
+  ov1=buildOval($('ov1'));ov2=buildOval($('ov2'));
+  // fusion letters
+  const cols=['#D7262B','#1F4FB8','#1E8A4C','#D7262B','#FFC92B','#1F4FB8'];
+  $('fusion').innerHTML='FUSION'.split('').map((ch,i)=>`<span style="display:inline-block;color:${cols[i]};text-shadow:5px 5px 0 #1A1446">${ch}</span>`).join('');
+  // valance scallops + bulbs
+  const v=$('val');for(let i=0;i<23;i++){const x=-10+i*86;const s=document.createElement('div');s.className='scal';s.style.left=x+'px';v.appendChild(s);
+    const b=document.createElement('div');b.className='vb';b.style.left=(x+46)+'px';v.appendChild(b);valBulbs.push(b)}
+  // now showing sign
+  $('ns').innerHTML='Now showing';
+  for(let i=0;i<14;i++){const b=document.createElement('div');b.className='bulb';b.style.cssText='position:absolute;width:12px;height:12px;border-radius:50%;top:'+(i<7?-24:'auto')+'px;bottom:'+(i<7?'auto':'-24px')+';left:'+(30+(i%7)*((640-60)/6))+'px';$('ns').appendChild(b);nsBulbs.push(b)}
+  // strip
+  const OFF=2400;const st=$('strip');const n=ACTS.length;const len=PITCH*(n+4);st.style.left=(-OFF)+'px';st.style.width=(len+2*OFF)+'px';
+  st.innerHTML='<div class="perf" style="top:14px"></div><div class="perf" style="bottom:-26px"></div>';
+  ACTS.forEach((a,i)=>{const f=document.createElement('div');f.className='fr';f.style.left=(OFF+PITCH*(i+2)+30)+'px';f.style.background=a.bg;
+    f.innerHTML=`<div class="r" style="background:repeating-conic-gradient(from 0deg,${a.bg} 0 7.5deg,${a.r2} 7.5deg 15deg)"></div>
+    <div class="nm" style="font-size:${a.fs}px;color:${a.c};text-shadow:4px 4px 0 ${a.sh},8px 8px 0 ${a.sh}${a.logo?';top:34%':''}">${a.n}</div>${a.logo?`<div class="lg" style="position:absolute;left:0;right:0;top:318px;text-align:center"><div style="font-family:Bungee;font-size:20px;letter-spacing:.3em;color:#1A1446;margin-bottom:4px">Hosted by</div><img src="assets/cinematy_logo.svg" style="width:330px;height:auto;display:block;margin:0 auto"></div>`:''}
+    <div class="spk" style="left:40px;bottom:40px">${spark(a.lb)}</div><div class="spk" style="right:40px;bottom:40px">${spark(a.lb)}</div>`;
+    st.appendChild(f);frames.push(f)});
+  // ticket shape
+  const W=920,H=560,R=12,nr=34,px=700;
+  $('tkp').setAttribute('d',`M${R} 0H${px-nr}A${nr} ${nr} 0 0 0 ${px+nr} 0H${W-R}A${R} ${R} 0 0 1 ${W} ${R}V${H/2-nr}A${nr} ${nr} 0 0 0 ${W} ${H/2+nr}V${H-R}A${R} ${R} 0 0 1 ${W-R} ${H}H${px+nr}A${nr} ${nr} 0 0 0 ${px-nr} ${H}H${R}A${R} ${R} 0 0 1 0 ${H-R}V${H/2+nr}A${nr} ${nr} 0 0 0 0 ${H/2-nr}V${R}A${R} ${R} 0 0 1 ${R} 0Z`);
+  const d=22;$('tkd').setAttribute('d',`M${d+8} ${d}H${px-nr-12}M${px+nr+12} ${d}H${W-d-8}M${d+8} ${H-d}H${px-nr-12}M${px+nr+12} ${H-d}H${W-d-8}M${d} ${d+8}V${H/2-nr-12}M${d} ${H/2+nr+12}V${H-d-8}M${W-d} ${d+8}V${H/2-nr-12}M${W-d} ${H/2+nr+12}V${H-d-8}`);
+  // bunting
+  const cs=['#D7262B','#FFC92B','#1E8A4C','#E8338A','#FFF3D6','#1F4FB8'];let s='<path d="M-20 22 Q960 70 1940 22" fill="none" stroke="#1A1446" stroke-width="5"/>';
+  for(let i=0;i<24;i++){const x=-10+i*80;const y=22+48*(1-Math.pow((x+20-980)/1000,2))*.95;s+=`<g class="flag" data-i="${i}" transform="translate(${x+40},${y})"><path d="M-36 0H36L0 92Z" fill="${cs[i%6]}" stroke="#1A1446" stroke-width="5" stroke-linejoin="round"/></g>`}
+  $('bunt').innerHTML=s;
+  // starburst
+  let pts=[];const K=18;for(let i=0;i<K*2;i++){const a=Math.PI*i/K-Math.PI/2,r=i%2?262:330;pts.push((r*Math.cos(a)).toFixed(1)+','+(r*Math.sin(a)).toFixed(1))}
+  $('burst').innerHTML=`<polygon points="${pts.join(' ')}" fill="#1A1446" transform="translate(14,16)"/><polygon points="${pts.join(' ')}" fill="#E8338A" stroke="#1A1446" stroke-width="7" stroke-linejoin="round"/>`;
+}
+
+const gctx=$('grain').getContext('2d'),gimg=gctx.createImageData(960,540);
+const dctx=$('dust').getContext('2d');
+function grain(f){const d=gimg.data;let s=(f*9301+49297)%233280;
+  for(let i=0;i<d.length;i+=4){s=(s*9301+49297)%233280;const v=s/233280*255;d[i]=d[i+1]=d[i+2]=v;d[i+3]=255}
+  gctx.putImageData(gimg,0,0)}
+function dust(f,amt){dctx.clearRect(0,0,1920,1080);if(amt<=0)return;
+  const n=Math.floor(3+pr(f,1)*7*amt);
+  for(let i=0;i<n;i++){const x=pr(f,i*3+2)*1920,y=pr(f,i*3+3)*1080,r=1+pr(f,i*3+4)*4;
+    dctx.fillStyle=pr(f,i+50)<.6?`rgba(10,6,30,${.5*amt})`:`rgba(255,243,214,${.55*amt})`;
+    dctx.beginPath();dctx.ellipse(x,y,r,r*(.5+pr(f,i+9)),pr(f,i)*3,0,7);dctx.fill()}
+  if(pr(f,77)<.35*amt){const x=pr(f,78)*1920;dctx.fillStyle=`rgba(255,243,214,${.25*amt})`;dctx.fillRect(x,0,1.6,1080)}
+  if(pr(Math.floor(f/6),79)<.5*amt){const x=pr(Math.floor(f/6),80)*1920;dctx.fillStyle=`rgba(10,6,30,${.22*amt})`;dctx.fillRect(x,0,2.2,1080)}}
+
+function curtains(t){
+  // closedness c: 1 = closed, 0 = open (gathered at the sides)
+  let c=1,rise=0,show=t>=B(C.cur)-.001;
+  if(t<B(C.tk)){c=1-eio(seg(t,B(C.cur),.95));if(t>=B(C.tk)-.5)c=eio(seg(t,B(C.tk)-.5,.5));}
+  else if(t<B(C.rise)-.5){c=1-eio(seg(t,B(C.tk)+.02,.9));}
+  else {c=eio(seg(t,B(C.rise)-.5,.5));rise=eio(seg(t,B(C.rise),.7));}
+  const s=lerp(.21,1,c);
+  // velocity for a little swing
+  const sw=(t>=B(C.cur)&&t<B(C.cur)+.95)||(t>=B(C.tk)&&t<B(C.tk)+.92)?Math.sin(Math.PI*seg(t,t<B(C.tk)?B(C.cur):B(C.tk),.95))*1.6:0;
+  $('curL').style.transform=`translateY(${-rise*1300}px) scaleX(${s*(1.0)}) skewX(${sw}deg)`;
+  $('curR').style.transform=`translateY(${-rise*1300}px) scaleX(${s}) skewX(${-sw}deg)`;
+  $('val').style.transform=`translateY(${-rise*1300}px)`;
+  vis($('curt'),show&&rise<1);
+  // valance bulbs chase
+  const k=Math.floor((t-B(C.cur))/(P/2));
+  valBulbs.forEach((b,i)=>{const on=((i+k)%2)===0;b.style.background=on?'#FFF7D0':'#C9A84A';b.style.boxShadow=on?'0 0 12px 5px rgba(255,220,120,.9)':'none'});
+}
+
+function render(t){
+  const f=Math.floor(t*30+1e-6);
+  // ---------- S1 countdown ----------
+  const s1=t<B(C.cur);vis($('cd'),s1);
+  if(s1){let k=0;while(k<4&&t>=B(k+1))k++;const lt=t-B(k),bl=B(k+1)-B(k);
+    $('cdn').textContent=5-k;
+    const sc=1+.1*(1-eq(cl(lt/.32)));$('cdn').style.transform=`scale(${sc}) translate(${Math.sin(t*6.1)*1.5}px,${Math.cos(t*4.3)*2}px)`;$('cdn').style.opacity=t<B(0)?0:1;
+    const a=t<B(0)?0:cl(lt/bl)*360,r=1400,rad=(a-90)*Math.PI/180;
+    const big=a>180?1:0;
+    $('sweep').setAttribute('d',a<=0?'':`M960 540L960 ${540-r}A${r} ${r} 0 ${big} 1 ${960+r*Math.cos(rad)} ${540+r*Math.sin(rad)}Z`);
+    $('leader').style.transform=`translate(${Math.sin(t*6.1)*1.5}px,${Math.cos(t*4.3)*2}px)`;
+    $('cdTop').style.opacity=eq(seg(t,.1,.5));$('cdBot').style.opacity=eq(seg(t,B(2),.5));
+  }
+  // ---------- S2 stage ----------
+  const s2=t>=B(C.cur)&&t<B(C.a0)+.05;vis($('s2'),s2);
+  if(s2){
+    $('s2rays').style.transform=`rotate(${t*6}deg)`;
+    const mu=bk(seg(t,B(C.mu),.55));$('s2mu').style.transform=`translateY(${(1-mu)*-90}px) scale(${.88+.12*mu})`;$('s2mu').style.opacity=cl(seg(t,B(C.mu),.18));
+    $('s2pre').style.opacity=eq(seg(t,B(C.pre),.4));
+    const o=bk(seg(t,B(C.ov),.6));$('ov1').style.transform=`scale(${(.6+.4*o)*.78}) rotate(${(1-o)*-5}deg)`;$('ov1').style.opacity=cl(seg(t,B(C.ov),.15));
+    setBulbs(ov1,t,B(C.ov),B(C.bulbE)-B(C.ov),true);
+    const rib=ov1.querySelector('.rib');const rb=bk(seg(t,B(C.rib),.5));rib.style.transform=`translateX(-50%) scaleX(${rb})`;
+    $('s2thl').style.opacity=eq(seg(t,B(C.th),.4));
+    [...$('fusion').children].forEach((sp,i)=>{const e=bk(seg(t,B(C.th)+i*P*.25,.45));sp.style.transform=`translateY(${(1-e)*50}px) scale(${.3+.7*e})`;sp.style.opacity=cl(seg(t,B(C.th)+i*P*.25,.12))});
+    // exit: house lights down
+    const ex=eio(seg(t,B(C.s3),.4));$('s2').style.filter=`brightness(${1-.5*ex})`;
+  }
+  // ---------- S3 film strip ----------
+  const s3=t>=B(C.s3)&&t<B(C.tk)+.02;vis($('s3'),s3);
+  if(s3){
+    const wipe=eio(seg(t,B(C.s3),.5));$('s3').style.clipPath=`circle(${wipe*1200}px at 960px 540px)`;
+    $('s3rays').style.transform=`rotate(${-t*5}deg)`;
+    $('ns').style.transform=`translateX(-50%) scale(${bk(seg(t,B(C.a0)-.15,.55))})`;
+    const kb=Math.floor((t-B(C.a0))/(P/2));nsBulbs.forEach((b,i)=>{const on=((i+kb)%2)===0;b.style.background=on?'#FFC92B':'#6E5A2A';b.style.boxShadow=on?'0 0 10px 4px rgba(255,201,43,.8)':'none'});
+    // act i settles at B(C.a0+2i)
+    // smooth projector pull-down: each act glides in and settles on its beat
+    let pos=-1.6;
+    pos+=1.6*eq(seg(t,B(C.a0)-.6,.75));
+    for(let i=1;i<ACTS.length;i++){pos+=eio(seg(t,B(C.a0+2*i)-.4,.52))}
+    const x=960-(PITCH*(pos+2)+30+FRW/2);
+    $('strip').style.transform=`translateX(${x}px)`;
+    $('stripWrap').style.transform=`rotate(-3deg) scale(.76)`;
+    // active frame pops
+    frames.forEach((fr,i)=>{const t0=B(C.a0+2*i)-.12;const on=t>=t0;const e=on?bk(seg(t,t0,.5)):0;
+      const nm=fr.querySelector('.nm');nm.style.transform=`translateY(-50%) scale(${.75+.25*e})`;nm.style.opacity=cl(seg(t,t0,.12));
+      const lg=fr.querySelector('.lg');if(lg){const e2=bk(seg(t,t0+.25,.5));lg.style.transform=`scale(${.6+.4*e2})`;lg.style.opacity=cl(seg(t,t0+.25,.12))}
+      fr.querySelector('.r').style.transform=`rotate(${t*14}deg)`});
+    const sp=bk(seg(t,B(C.surp),.5));$('surp').style.transform=`translateX(-50%) scale(${.3+.7*sp}) rotate(${(1-sp)*-8-2}deg)`;$('surp').style.opacity=cl(seg(t,B(C.surp),.12));
+  }
+  // ---------- S4 ticket ----------
+  const s4=t>=B(C.tk)-.02&&t<B(C.rise)+.8;vis($('s4'),s4);
+  if(s4){
+    $('s4rays').style.transform=`rotate(${t*5}deg)`;
+    const e=eq(seg(t,B(C.tk)+.05,.95));
+    // stamp slams on B(C.stamp)
+    const st=t-B(C.stamp);let shx=0,shy=0;
+    if(st>=0&&st<.6){const a=Math.exp(-st*8)*12;shx=Math.sin(st*55)*a;shy=Math.sin(st*55+1.2)*a*.7}
+    $('tk').style.transform=`translate(${(1-e)*1600+shx}px,${shy}px) rotate(${lerp(8,-4,e)}deg) scale(.8)`;
+    const se=seg(t,B(C.stamp)-.12,.12);const sc=st<0?lerp(2.4,1,ei(se)):1+.05*Math.exp(-st*12)*Math.cos(st*30);
+    $('stamp').style.transform=`scale(${sc}) rotate(-10deg)`;$('stamp').style.opacity=t<B(C.stamp)-.12?0:cl(se*1.3)*.94;
+    const dm=bk(seg(t,B(C.dmo),.5));$('dmo').style.transform=`translateX(-50%) scale(${.3+.7*dm}) rotate(-3deg)`;$('dmo').style.opacity=cl(seg(t,B(C.dmo),.12));
+  }
+  // ---------- S5 poster ----------
+  const s5=t>=B(C.rise)-.02;vis($('s5'),s5);
+  if(s5){
+    $('s5rays').style.transform=`rotate(${-t*5}deg)`;
+    document.querySelectorAll('#bunt .flag').forEach(g=>{const i=+g.dataset.i;const e=bk(seg(t,B(C.rise)+.2+i*.035,.6));
+      const base=g.getAttribute('transform').replace(/ rotate.*$/,'').replace(/ scale.*$/,'');
+      g.setAttribute('transform',`${base} rotate(${Math.sin(t*3+i)*4*(1-.5*e)}) scale(1,${e})`)});
+    setBulbs(ov2,t,B(C.rise)+.3,P*1.2,true);
+    $('ov2').style.transform=`scale(.64)`;$('ov2').style.transformOrigin='50% 0';
+    const bu=bk(seg(t,B(C.burst)-.08,.55));$('burst').style.transform=`scale(${bu*.8}) rotate(${t*12}deg)`;
+    const r1=eq(seg(t,B(C.burst),.42));$('reg1').style.transform=`scale(${lerp(1.6,1,r1)}) rotate(-4deg)`;$('reg1').style.opacity=cl(seg(t,B(C.burst),.1));
+    const r2=eq(seg(t,B(C.reg2),.42));$('reg2').style.transform=`scale(${lerp(1.7,1,r2)}) rotate(-4deg)`;$('reg2').style.opacity=cl(seg(t,B(C.reg2),.1));
+    const db=bk(seg(t,B(C.db),.55));$('dbox').style.transform=`translateY(${(1-db)*70}px)`;$('dbox').style.opacity=cl(seg(t,B(C.db),.15));
+  }
+  curtains(t);
+  // ---------- overlays ----------
+  const cine=s1?.8:(t>=B(C.s3)&&t<B(C.tk))?.4:.25;
+  grain(f);$('grain').style.opacity=s1?.16:.09;
+  dust(f,cine);
+  $('flk').style.opacity=(s1?.05+.04*pr(f,11):.015*pr(f,11)).toFixed(3);
+  // flashes on hard cuts
+  let fl=0;[[B(C.cur),.45]].forEach(([h,a])=>{const x=t-h;if(x>=0&&x<.4)fl=Math.max(fl,a*(1-eq(x/.4)))});
+  $('flash').style.opacity=fl;
+  $('stage').style.opacity=1;
+}
+window.render=render;
+Promise.all(['100px Alfa','100px Bungee','500 40px Work'].map(x=>document.fonts.load(x))).then(()=>document.fonts.ready).then(()=>{buildAll();window.READY=true;render(0)});
+</script>
+</body></html>
