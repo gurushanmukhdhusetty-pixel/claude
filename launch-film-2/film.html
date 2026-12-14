@@ -90,10 +90,17 @@ const GRIDS={
  ['you',0,16],['same',16,16],['logo',32,6],['disc',38,6],['cred',44,6],['crew',50,6],['terms',56,6],['inbox',62,6],
  ['proj',68,12],['brk',80,16],['map',96,4],['screen',100,8],['scr',108,8],['fest',116,8],['events',124,6],['notif',130,6],
  ['create',136,8],['promise',144,12],['outro',156,12],['end',168,12]],
- PULSE:[[32,80],[100,116],[124,168]]}
+ PULSE:[[32,80],[100,116],[124,168]]},
+ // Tarang explainer (Thaalam Trip, ~93 BPM). Audio: song from 48.90 s (grid beat 0 = song beat 76); breakdown at grid beat 120.
+ tar:{off:.3,P:.645446,END:80.6,EDL:[
+ ['tri',0,14],['you',14,10],['same',24,8],['logo',32,6],['disc',38,6],['cred',44,6],['crew',50,6],['inbox',56,6],
+ ['proj',62,12],['brk',74,10],['screen',84,6],['scr',90,6],['events',96,6],['som',102,8],['fin',110,12]],
+ PULSE:[[32,74],[84,120]],
+ // the drop is played slightly early: use the measured beats around it
+ FIX:{29:-.02,30:-.043,31:-.096,32:-.138,33:-.133,34:-.03}}
 };
 const G=GRIDS[VER];
-const bt=k=>G.off+k*G.P;
+const bt=k=>{if(!G.FIX)return G.off+k*G.P;const f=Math.floor(k),u=k-f,c=j=>G.FIX[j]||0;return G.off+k*G.P+c(f)*(1-u)+c(f+1)*u};
 const BEAT=G.P;
 
 /* ── scene system ─────────────────────────────────────────────────────────── */
@@ -268,7 +275,7 @@ function ppos(i,t,k,o){const K=FT[k],from=k>0?FT[k-1].to:K.to;
  if(K.burst){const bx=_B.x,by=_B.y,bz=_B.z,l=Math.hypot(bx,by,bz)+1e-3,amp=K.burst*(.4+pr(i,2))*Math.sin(Math.PI*Math.min(1,p*1.15));o.x+=bx/l*amp;o.y+=by/l*amp;o.z+=bz/l*amp*.5}
  if(K.swirl){const a=ang*Math.pow(e,1.5),c=Math.cos(a),s=Math.sin(a);const x=o.x,y=o.y;o.x=x*c-y*s;o.y=x*s+y*c}}
 let PULSEB=[];
-function pulse(t){let v=0;for(const [a,b] of G.PULSE){if(t<bt(a)-.05||t>bt(b))continue;const k=Math.floor((t-G.off)/BEAT+.02);const tb=bt(k);if(k>=a&&k<b&&t>=tb-.02)v=Math.exp(-(t-tb)*7.5)}return v}
+function pulse(t){let v=0;for(const [a,b] of G.PULSE){if(t<bt(a)-.05||t>bt(b))continue;let k=Math.floor((t-G.off)/BEAT+.02);if(bt(k+1)<=t+.02)k++;if(bt(k)>t+.02)k--;const tb=bt(k);if(k>=a&&k<b&&t>=tb-.02)v=Math.exp(-(t-tb)*7.5)}return v}
 const P0={},P1={},Q0={},Q1={};
 let LINES=null; // optional list of particle index pairs to connect
 function drawParticles(t){
@@ -326,6 +333,7 @@ function setTxt(el,s){if(el._t!==s){el.textContent=s;el._t=s}}
 let LOGO='';
 </script>
 <script src="scenes.js"></script>
+<script src="tarang_scenes.js"></script>
 <script src="sfx.js"></script>
 <script>
 /* ── build + render ─────────────────────────────────────────────────── */
