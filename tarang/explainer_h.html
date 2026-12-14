@@ -43,10 +43,10 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:#000;font-family
 <div id="st"><div id="world"></div>
 <canvas id="grain" width="960" height="540"></canvas><div id="vig"></div><div id="bloom"></div><div id="black"></div></div>
 <script>
-/* ── Thaalam Trip grid: video beat k = song beat 76+k. Song audio starts at 48.90164 s. ── */
-const P=.645446,OFF=.3,FIX={105:-.02,106:-.043,107:-.096,108:-.138,109:-.133,110:-.03};
-const B=k=>{const n=76+k,f=Math.floor(n),u=n-f,c=j=>FIX[j]||0;return OFF+k*P+c(f)*(1-u)+c(f+1)*u};
-const END=+(B(89)+.25).toFixed(3);
+/* ── Thaalam Trip grid: j = song beat 108+j (j=0 is the drop). Video starts .35 s before song beat 104 (audio from 66.92410 s). ── */
+const P=.645446,FIX={105:-.02,106:-.043,107:-.096,108:-.138,109:-.133,110:-.03};
+const B=j=>{const n=108+j,f=Math.floor(n),u=n-f,c=x=>FIX[x]||0;return .35+(j+4)*P+c(f)*(1-u)+c(f+1)*u};
+const END=+(B(88)+.9).toFixed(3);
 const RED='#D92D20',WD=1920;
 const $=id=>document.getElementById(id);
 const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lerp=(a,b,x)=>a+(b-a)*x;
@@ -59,81 +59,100 @@ const W=$('world');
 /* a masked line of type; x/w place it in a column */
 function L(p,html,top,size,css='',x=0,w=WD){const l=E(p,'ln',`top:${top}px;left:${x}px;width:${w}px`);l.s=E(l,'','font-size:'+size+'px;'+css,html);return l}
 function M(p,txt,top,size=34,css='',x=0,w=WD){const l=E(p,'ln m',`top:${top}px;left:${x}px;width:${w}px`);l.s=E(l,'','font-size:'+size+'px;'+css,txt);return l}
-function rev(l,t,s,d=.6){const u=eo(seg(t,s,d));l.s.style.transform=`translateY(${t<s?110:(1-u)*110}%)`;l.style.visibility=t<s?'hidden':'visible'}
+function rev(l,t,s,d=.38){const u=eo(seg(t,s,d));l.s.style.transform=`translateY(${t<s?110:(1-u)*110}%)`;l.style.visibility=t<s?'hidden':'visible'}
 function out(l,t,s,d=.3){if(t<s)return;const u=ei(seg(t,s,d));l.s.style.transform=`translateY(${-u*112}%)`}
 function pop(el,t,s,d=.5,from=.6,base=''){const u=bk(seg(t,s,d));el.style.opacity=t<s?0:cl(seg(t,s,d)*3);el.style.transform=`${base} scale(${lerp(from,1,u)})`}
 const SCN=[];
-function S(a,b,build,upd){const el=E(W,'sc');const st={};build(el,st);SCN.push({a,b,el,st,upd})}
+function S(a,b,build,upd){const el=E(W,'sc');const st={};el.style.display='block';build(el,st);el.style.display='none';SCN.push({a,b,el,st,upd})}
 const svgTick=`<svg width="58" height="58" viewBox="0 0 58 58"><path d="M13 30l10 10 22-24" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/></svg>`;
 const svgX=`<svg width="58" height="58" viewBox="0 0 58 58"><path d="M15 15l28 28M43 15L15 43" fill="none" stroke="${RED}" stroke-width="6" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/></svg>`;
 function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const LOGO='<img src="assets/cinematy_logo.svg" style="width:100%;display:block;filter:invert(1)">';
 
 function build(){
-/* 1 ─ We're not filmmakers */
-S(0,6,(r,s)=>{s.k=M(r,'A true story',300);s.a=L(r,'We’re not',360,160);s.b=L(r,'<i>filmmakers.</i>',530,200)},
- (t,s)=>{rev(s.k,t,B(0));rev(s.a,t,B(1));rev(s.b,t,B(2))});
-/* 2 ─ students at SoM */
-S(6,10,(r,s)=>{s.k=M(r,'School of Management',300);s.a=L(r,'We’re students',360,160);s.b=L(r,'at <i>SoM.</i>',530,200)},
- (t,s)=>{rev(s.k,t,B(6));rev(s.a,t,B(6)+.04);rev(s.b,t,B(7))});
-/* 3 ─ but we love films. a lot. */
-S(10,14,(r,s)=>{s.a=L(r,'But we love films.',330,150);s.b=L(r,'<i>A lot.</i>',500,230);s.d=E(r,'a',`left:${960-14}px;top:840px;width:28px;height:28px;border-radius:50%;background:${RED};opacity:0`)},
- (t,s)=>{rev(s.a,t,B(10));rev(s.b,t,B(12));pop(s.d,t,B(13),.4,.2)});
-/* 4 ─ the checklist */
-S(14,21,(r,s)=>{s.h=L(r,'So we tried to <i>make one.</i>',120,110);s.k=M(r,'Our film · to do',272,30);
+/* 0 ─ countdown 3·2·1 on the build, red dot on the pickup */
+S(-9,0,(r,s)=>{
+  r.innerHTML=`<svg class="a" width="1920" height="1080" viewBox="0 0 1920 1080" style="left:0;top:0">
+   <line x1="0" y1="540" x2="1920" y2="540" stroke="#1E1E1E" stroke-width="2"/><line x1="960" y1="0" x2="960" y2="1080" stroke="#1E1E1E" stroke-width="2"/>
+   <path id="sw" fill="rgba(255,255,255,.07)"/>
+   <circle id="r1" cx="960" cy="540" r="360" fill="none" stroke="#4A4A4A" stroke-width="4" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" transform="rotate(-90 960 540)"/>
+   <circle id="r2" cx="960" cy="540" r="300" fill="none" stroke="#2B2B2B" stroke-width="2" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" transform="rotate(-90 960 540)"/></svg>`;
+  s.sw=r.querySelector('#sw');s.r1=r.querySelector('#r1');s.r2=r.querySelector('#r2');
+  s.n=['3','2','1'].map(x=>E(r,'a','left:0;top:250px;width:1920px;text-align:center;font-family:IS;font-size:480px;line-height:580px;opacity:0',x));
+  s.d=E(r,'a',`left:${960-30}px;top:${540-30}px;width:60px;height:60px;border-radius:50%;background:${RED};opacity:0`)},
+ (t,s)=>{const u=eo(seg(t,B(-4),.5));s.r1.style.strokeDashoffset=1-u;s.r2.style.strokeDashoffset=1-eo(seg(t,B(-4)+.1,.5));
+  let cur=-1;for(let i=0;i<3;i++)if(t>=B(-3+i))cur=i;
+  s.n.forEach((el,i)=>{if(i!==cur||t>=B(-.5)){el.style.opacity=0;return}const v=eo(seg(t,B(-3+i),.28));el.style.opacity=1;el.style.transform=`scale(${lerp(1.5,1,v)})`;el.style.filter=v<1?`blur(${(1-v)*12}px)`:'none'});
+  // sweep wedge, one turn per beat
+  if(cur>=0&&t<B(-.5)){const a0=B(-3+cur),a1=B(-2+cur),f=cl((t-a0)/(a1-a0)),A=f*360,R=1400,rad=(A-90)*Math.PI/180;
+   s.sw.setAttribute('d',`M960 540 L960 ${540-R} A${R} ${R} 0 ${A>180?1:0} 1 ${960+R*Math.cos(rad)} ${540+R*Math.sin(rad)} Z`)}else s.sw.setAttribute('d','');
+  const e=bk(seg(t,B(-.5),.3));s.d.style.opacity=t<B(-.5)?0:1;s.d.style.transform=`scale(${lerp(.2,1.6,e)+eq(seg(t,B(-.12),.12))*40})`});
+/* 1 ─ students at SoM (the drop) */
+S(0,4,(r,s)=>{s.k=M(r,'School of Management',300);s.a=L(r,'We’re students',360,170);s.b=L(r,'at <i>SoM.</i>',540,220)},
+ (t,s)=>{rev(s.k,t,B(0));rev(s.a,t,B(0));rev(s.b,t,B(1))});
+/* 2 ─ we love films. a lot. */
+S(4,8,(r,s)=>{s.a=L(r,'We love films.',320,170);s.b=L(r,'<i>A lot.</i>',510,250);s.d=E(r,'a',`left:${960-15}px;top:880px;width:30px;height:30px;border-radius:50%;background:${RED};opacity:0`)},
+ (t,s)=>{rev(s.a,t,B(4));rev(s.b,t,B(6));pop(s.d,t,B(7),.35,.2)});
+/* 3 ─ the checklist, one row per beat */
+S(8,16,(r,s)=>{s.h=L(r,'So we tried to <i>make one.</i>',110,116);s.k=M(r,'Our film · to do',272,30);
   const R=[['A story',1],['A phone camera',1],['An actor',0],['An editor',0],['Anyone who knew how',0]];
   s.rows=R.map(([txt,ok],i)=>{const g=E(r,'row',`left:640px;top:${340+i*108}px;opacity:0`);const b=E(g,'box','',ok?svgTick:svgX);const tx=E(g,'rt','',txt);g.p=b.querySelector('path');g.ok=ok;g.tx=tx;return g});
-  s.st=M(r,'Status · stuck',906,40,`color:${RED}`)},
- (t,s)=>{rev(s.h,t,B(14));rev(s.k,t,B(14.5));
-  s.rows.forEach((g,i)=>{const a=B(15+i),u=eq(seg(t,a-.12,.4));g.style.opacity=t<a-.12?0:u;g.style.transform=`translateX(${(1-u)*-40}px)`;
-   g.p.style.strokeDashoffset=1-eo(seg(t,a,.3));g.tx.style.color=(!g.ok&&t>=a+.1)?'#8A8A8A':'#fff'});
-  rev(s.st,t,B(20))});
-/* 5 ─ Hyderabad is full of people */
-S(21,26,(r,s)=>{const R=rng(5);s.dots=[];for(let i=0;i<120;i++){let x,y;do{x=50+R()*1820;y=60+R()*960}while(x>260&&x<1660&&y>300&&y<760&&R()<.92);
-   const z=6+R()*10;s.dots.push([E(r,'dot',`left:${x-z/2}px;top:${y-z/2}px;width:${z}px;height:${z}px;opacity:0`),R()])}
-  s.a=L(r,'Hyderabad is full of people',340,130);s.b=L(r,'who want to <i>make films.</i>',500,130);
-  s.d=L(r,'We just couldn’t',340,140);s.e=L(r,'<i>find them.</i>',500,190)},
- (t,s)=>{rev(s.a,t,B(21));rev(s.b,t,B(22));
-  s.dots.forEach(([d,q])=>{const a=B(21)+q*(B(23.5)-B(21)),u=eq(seg(t,a,.3));d.style.opacity=t<a?0:lerp(0,.85,u)*(1-.82*eq(seg(t,B(24),.5)));d.style.transform=`scale(${lerp(.2,1,u)})`});
-  if(t>=B(24)-.3){out(s.a,t,B(24)-.3);out(s.b,t,B(24)-.26)}
-  rev(s.d,t,B(24));rev(s.e,t,B(25))});
-/* 6 ─ the dip: what management students do */
-S(26,32,(r,s)=>{s.a=L(r,'So we did what',300,140);s.b=L(r,'management students <i>do.</i>',460,140);
-  s.d=L(r,'We built a',330,150);s.e=L(r,'<i>solution.</i>',500,210)},
- (t,s)=>{rev(s.a,t,B(26));rev(s.b,t,B(27));
-  if(t>=B(30)-.3){out(s.a,t,B(30)-.3);out(s.b,t,B(30)-.26)}
-  rev(s.d,t,B(30));rev(s.e,t,B(31))});
-/* 7 ─ THE DROP: Cinematy */
-S(32,40,(r,s)=>{s.lg=E(r,'a','left:600px;top:190px;width:720px;opacity:0',LOGO);
-  s.a=L(r,'The app to find people to <i>make films with.</i>',700,100)},
- (t,s)=>{const u=eq(seg(t,B(32),.7));s.lg.style.opacity=t<B(32)?0:cl(seg(t,B(32),.12));s.lg.style.transform=`scale(${lerp(1.35,1,u)})`;s.lg.style.filter=u<1?`blur(${(1-u)*14}px)`:'none';
+  s.st=M(r,'Status · stuck',906,44,`color:${RED}`)},
+ (t,s)=>{rev(s.h,t,B(8));rev(s.k,t,B(8.5));
+  s.rows.forEach((g,i)=>{const a=B(9+i),u=eo(seg(t,a,.22));g.style.opacity=t<a?0:1;const sh=(!g.ok&&t>=a)?Math.sin((t-a)*60)*14*Math.exp(-(t-a)*9):0;
+   g.style.transform=`translateX(${(1-u)*-60+sh}px) scale(${lerp(1.12,1,u)})`;
+   g.p.style.strokeDashoffset=1-eo(seg(t,a,.2));g.tx.style.color=(!g.ok&&t>=a+.12)?'#8A8A8A':'#fff'});
+  rev(s.st,t,B(14),.3)});
+/* 4 ─ Hyderabad is full of people (dots land in batches on half beats) */
+S(16,22,(r,s)=>{const R=rng(5);s.dots=[];for(let i=0;i<140;i++){let x,y;do{x=50+R()*1820;y=60+R()*960}while(x>240&&x<1680&&y>290&&y<760&&R()<.93);
+   const z=6+R()*10;s.dots.push([E(r,'dot',`left:${x-z/2}px;top:${y-z/2}px;width:${z}px;height:${z}px;opacity:0`),Math.floor(R()*7)])}
+  s.a=L(r,'Hyderabad is full of people',330,136);s.b=L(r,'who want to <i>make films.</i>',500,136);
+  s.d=L(r,'We just couldn’t',330,150);s.e=L(r,'<i>find them.</i>',500,210)},
+ (t,s)=>{rev(s.a,t,B(16));rev(s.b,t,B(17));
+  s.dots.forEach(([d,q])=>{const a=B(16+q*.5),u=eo(seg(t,a,.2));d.style.opacity=t<a?0:.9*(1-.85*eq(seg(t,B(20),.3)));d.style.transform=`scale(${t<a?0:lerp(2.2,1,u)})`});
+  if(t>=B(20)-.1){out(s.a,t,B(20)-.1,.12);out(s.b,t,B(20)-.1,.12)}
+  rev(s.d,t,B(20));rev(s.e,t,B(21))});
+/* 5 ─ what management students do */
+S(22,30,(r,s)=>{s.a=L(r,'So we did what',290,150);s.b=L(r,'management students <i>do.</i>',460,150);
+  s.d=L(r,'We built a',300,160);s.e=L(r,'<i>solution.</i>',480,230)},
+ (t,s)=>{rev(s.a,t,B(22));rev(s.b,t,B(23));
+  if(t>=B(26)-.1){out(s.a,t,B(26)-.1,.12);out(s.b,t,B(26)-.1,.12)}
+  rev(s.d,t,B(26));rev(s.e,t,B(27))});
+/* 6 ─ introducing */
+S(30,32,(r,s)=>{s.k=M(r,'Introducing',470,52,'color:#fff;letter-spacing:.5em');s.d=E(r,'a',`left:${960-14}px;top:620px;width:28px;height:28px;border-radius:50%;background:${RED};opacity:0`)},
+ (t,s)=>{rev(s.k,t,B(30),.3);pop(s.d,t,B(31),.3,.2,'');if(t>=B(31.5))s.d.style.transform=`scale(${1+eq(seg(t,B(31.5),B(32)-B(31.5)))*3})`});
+/* 7 ─ Cinematy (phrase start) */
+S(32,40,(r,s)=>{s.lg=E(r,'a','left:600px;top:180px;width:720px;opacity:0',LOGO);
+  s.a=L(r,'The app to find people to <i>make films with.</i>',700,104)},
+ (t,s)=>{const u=eq(seg(t,B(32),.45));s.lg.style.opacity=t<B(32)?0:1;s.lg.style.transform=`scale(${lerp(1.45,1,u)})`;s.lg.style.filter=u<1?`blur(${(1-u)*16}px)`:'none';
   rev(s.a,t,B(34))});
 /* 8 ─ find: one word per beat */
-S(40,50,(r,s)=>{s.f=L(r,'Find',200,130);
-  const win=E(r,'a','left:0;top:370px;width:1920px;height:260px;overflow:hidden');s.win=win;
-  s.reel=E(win,'a','left:0;top:0;width:1920px');
-  ['actors.','writers.','editors.','camera people.','musicians.','anyone.'].forEach((w,i)=>E(s.reel,'a',`left:0;top:${i*260}px;width:1920px;height:260px;text-align:center;font-family:IS;font-style:italic;font-size:220px;line-height:260px;white-space:nowrap${i===5?';color:'+RED:''}`,w));
-  s.k=M(r,'Near you · in Hyderabad',730,44,'color:#B3B3B3')},
+S(40,48,(r,s)=>{s.f=L(r,'Find',190,140);
+  const win=E(r,'a','left:0;top:370px;width:1920px;height:270px;overflow:hidden');s.win=win;s.reel=E(win,'a','left:0;top:0;width:1920px');
+  ['actors.','writers.','editors.','camera people.','musicians.','anyone.'].forEach((w,i)=>E(s.reel,'a',`left:0;top:${i*270}px;width:1920px;height:270px;text-align:center;font-family:IS;font-style:italic;font-size:230px;line-height:270px;white-space:nowrap${i===5?';color:'+RED:''}`,w));
+  s.k=M(r,'Near you · in Hyderabad',740,46,'color:#B3B3B3')},
  (t,s)=>{rev(s.f,t,B(40));
-  let y=0;for(let i=1;i<6;i++)y+=eo(seg(t,B(40+i),.4));const a=eo(seg(t,B(40),.6));
-  s.reel.style.transform=`translateY(${-y*260+(1-a)*260}px)`;s.win.style.visibility=t<B(40)?'hidden':'visible';
-  rev(s.k,t,B(47))});
-/* 9 ─ how it works: three columns */
-S(50,60,(r,s)=>{s.k=M(r,'How it works',300);
+  let y=0;for(let i=1;i<6;i++)y+=eo(seg(t,B(40+i),.22));const a=eo(seg(t,B(40),.3));
+  s.reel.style.transform=`translateY(${-y*270+(1-a)*270}px)`;s.win.style.visibility=t<B(40)?'hidden':'visible';
+  rev(s.k,t,B(47),.3)});
+/* 9 ─ how it works */
+S(48,58,(r,s)=>{s.k=M(r,'How it works',290);
   s.r=[['01','Post your <i>idea.</i>'],['02','People <i>join.</i>'],['03','Make your <i>film.</i>']].map(([n,h],i)=>{const x=40+i*620;
-   return[M(r,n,430,40,`color:${RED};letter-spacing:.2em`,x,600),L(r,h,490,96,'',x,600)]})},
- (t,s)=>{rev(s.k,t,B(50));s.r.forEach(([n,l],i)=>{rev(n,t,B(50+2*i));rev(l,t,B(50+2*i)+.05)})});
+   return[M(r,n,420,44,`color:${RED};letter-spacing:.2em`,x,600),L(r,h,490,100,'',x,600)]})},
+ (t,s)=>{rev(s.k,t,B(48));s.r.forEach(([n,l],i)=>{rev(n,t,B(48+2*i),.3);rev(l,t,B(48+2*i))})});
 /* 10 ─ no film school */
-S(60,68,(r,s)=>{s.a=L(r,'No film school',280,160);s.b=L(r,'<i>needed.</i>',450,210);
-  s.c=L(r,'(We didn’t go to one <i>either.</i>)',760,76,'color:#B3B3B3')},
- (t,s)=>{rev(s.a,t,B(60));rev(s.b,t,B(61));rev(s.c,t,B(64))});
+S(58,66,(r,s)=>{s.a=L(r,'No film school',270,170);s.b=L(r,'<i>needed.</i>',450,230);
+  s.c=L(r,'(We didn’t go to one <i>either.</i>)',780,80,'color:#B3B3B3')},
+ (t,s)=>{rev(s.a,t,B(58));rev(s.b,t,B(59));rev(s.c,t,B(62))});
 /* 11 ─ built by students of SoM */
-S(68,78,(r,s)=>{s.k=M(r,'Who built this?',180);s.a=L(r,'Built by students',240,150);s.b=L(r,'of <i>SoM.</i>',400,220);
-  s.c=L(r,'Join the waitlist',730,80);s.u=M(r,`<span style="color:${RED}">●</span>&nbsp;cinematy.in`,850,52,'color:#fff;letter-spacing:.12em;text-transform:none')},
- (t,s)=>{rev(s.k,t,B(68));rev(s.a,t,B(68)+.04);rev(s.b,t,B(69));rev(s.c,t,B(72));rev(s.u,t,B(73))});
-/* 12 ─ but first… */
-S(78,80,(r,s)=>{s.a=L(r,'But <i>first…</i>',400,220)},(t,s)=>{rev(s.a,t,B(78))});
-/* 13 ─ CINEMATY × TARANG (5.8 s) */
+S(66,76,(r,s)=>{s.k=M(r,'Who built this?',170);s.a=L(r,'Built by students',230,160);s.b=L(r,'of <i>SoM.</i>',400,230);
+  s.c=L(r,'Join the waitlist',740,84);s.u=M(r,`<span style="color:${RED}">●</span>&nbsp;cinematy.in`,860,54,'color:#fff;letter-spacing:.12em;text-transform:none')},
+ (t,s)=>{rev(s.k,t,B(66));rev(s.a,t,B(66));rev(s.b,t,B(67));rev(s.c,t,B(70));rev(s.u,t,B(71),.3)});
+/* 12 ─ but first, with a dot per beat */
+S(76,80,(r,s)=>{s.a=L(r,'But first',390,230);const w=s.a.s.getBoundingClientRect().width,sh=-66;s.a.style.left=sh+'px';
+  s.d=[0,1,2].map(i=>E(r,'a',`left:${960+sh+w/2+18+i*42}px;top:566px;width:24px;height:24px;border-radius:50%;background:${i===2?RED:'#fff'};opacity:0`))},
+ (t,s)=>{rev(s.a,t,B(76));s.d.forEach((d,i)=>pop(d,t,B(77+i),.3,.2))});
+/* 13 ─ CINEMATY × TARANG (≈6 s, into the breakdown) */
 S(80,999,(r,s)=>{
   s.gl=E(r,'a','left:900px;top:-180px;width:1080px;height:860px;opacity:0;background:radial-gradient(ellipse 50% 45% at 50% 50%,rgba(255,201,43,.22),rgba(31,79,184,.12) 45%,rgba(0,0,0,0) 72%)');
   s.lg=E(r,'a','left:220px;top:140px;width:540px;opacity:0',LOGO);
@@ -141,12 +160,12 @@ S(80,999,(r,s)=>{
   s.ow=E(r,'a','left:1000px;top:30px;width:880px;height:440px;opacity:0');s.ov=buildOval(E(s.ow,'oval','left:0;top:0'));
   s.k=M(r,'Presenting',560,40,'color:#B3B3B3;letter-spacing:.5em');
   s.a=L(r,'Bolly / Tolly',630,140);s.b=L(r,'<i>Film Trivia.</i>',780,150)},
- (t,s)=>{const u=eq(seg(t,B(80),.6));s.lg.style.opacity=t<B(80)?0:cl(seg(t,B(80),.15));s.lg.style.transform=`translateX(${(1-u)*-60}px) scale(${lerp(1.2,1,u)})`;s.lg.style.filter=u<1?`blur(${(1-u)*10}px)`:'none';
-  pop(s.x,t,B(81),.45,.2);
-  const o=bk(seg(t,B(81.5),.55));s.ow.style.opacity=t<B(81.5)?0:cl(seg(t,B(81.5),.12));s.ow.style.transform=`scale(${lerp(.3,.66,o)})`;
-  s.gl.style.opacity=eq(seg(t,B(81.5),.8));s.gl.style.transform=`rotate(${t*4}deg)`;
+ (t,s)=>{const u=eq(seg(t,B(80),.4));s.lg.style.opacity=t<B(80)?0:1;s.lg.style.transform=`translateX(${(1-u)*-80}px) scale(${lerp(1.25,1,u)})`;s.lg.style.filter=u<1?`blur(${(1-u)*10}px)`:'none';
+  pop(s.x,t,B(81),.35,.2);
+  const o=bk(seg(t,B(81.5),.4));s.ow.style.opacity=t<B(81.5)?0:1;s.ow.style.transform=`translateX(${(1-cl(o))*80}px) scale(${lerp(.3,.66,o)})`;
+  s.gl.style.opacity=eq(seg(t,B(81.5),.6));s.gl.style.transform=`rotate(${t*4}deg)`;
   setBulbs(s.ov,t,B(81.5),B(82.5)-B(81.5));
-  rev(s.k,t,B(83));rev(s.a,t,B(84));rev(s.b,t,B(85))});
+  rev(s.k,t,B(83),.3);rev(s.a,t,B(84));rev(s.b,t,B(85))});
 }
 function buildOval(el){
  el.innerHTML='<div class="sh"></div><div class="ring"></div><div class="fill"></div><div class="t1">School of Management</div><div class="tt">TARANG</div><div class="rib">Cultural fest · 2026</div>';
@@ -164,18 +183,19 @@ function setBulbs(el,t,ton,dur){const N=el._b.length;el._b.forEach((b,i)=>{let o
 
 const gx=$('grain').getContext('2d'),gi=gx.createImageData(960,540);
 function grain(f){const d=gi.data;let s=(f*9301+49297)%233280;for(let i=0;i<d.length;i+=4){s=(s*9301+49297)%233280;const v=s/233280*255;d[i]=d[i+1]=d[i+2]=v;d[i+3]=255}gx.putImageData(gi,0,0)}
-const BLOOMS=[[32,.7],[81,.25],[81.5,.3]];
-const NOBUMP=[[27,32]];
+const BLOOMS=[[-.12,.55],[0,.45],[32,.7],[80,.3],[81.5,.3]];
 function render(t){
- for(const sc of SCN){const a=B(sc.a),b=sc.b>200?END+1:B(sc.b);const on=t>=a-.02&&t<b;sc.el.style.display=on?'block':'none';
+ for(const sc of SCN){const a=sc.a<-5?-1:B(sc.a),b=sc.b>200?END+1:B(sc.b);const on=t>=a&&t<b;sc.el.style.display=on?'block':'none';
   if(!on)continue;sc.upd(t,sc.st);
-  const lo=eo(seg(t,a-.02,.5)),xo=ei(seg(t,b-.3,.3));
-  sc.el.style.transform=`translateY(${(1-lo)*40-xo*120}px) scale(${1+.035*seg(t,a,b-a)})`;sc.el.style.opacity=1-xo;sc.el.style.filter=xo>0?`blur(${xo*10}px)`:'none'}
- const k=Math.floor((t-OFF)/P+.02);let kk=k;if(B(kk+1)<=t+.01)kk++;if(B(kk)>t+.01)kk--;
- let bump=0;if(kk>=0&&!NOBUMP.some(([x,y])=>kk>=x&&kk<y))bump=Math.exp(-(t-B(kk))*9)*.012;
- W.style.transform=`scale(${1+bump})`;
- let bl=0;for(const [k,a] of BLOOMS){const s=B(k);if(t>=s)bl=Math.max(bl,a*Math.exp(-(t-s)*6))}$('bloom').style.opacity=bl;
- $('black').style.opacity=t<.08?1-t/.08:t>END-.45?eio(seg(t,END-.45,.45)):0;
+  const lo=eo(seg(t,a,.3));sc.el.style.transform=`scale(${lerp(1.06,1,lo)*(1+.03*seg(t,a,b-a))})`;sc.el.style.filter=lo<1&&sc.a>=0?`blur(${(1-lo)*6}px)`:'none'}
+ // beat punches: every kick from the first count, harder on each bar, a nudge on the half beats
+ let kk=Math.floor((t-B(-4))/P+.02)-4;if(B(kk+1)<=t+.005)kk++;if(B(kk)>t+.005)kk--;
+ let sc=1,dy=0,fl=0;
+ if(kk>=-4&&t<B(88)){const dt=t-B(kk),bar=((kk%4)+4)%4===0;sc+=(bar?.05:.028)*Math.exp(-dt*12);dy=bar?Math.sin(dt*55)*7*Math.exp(-dt*14):0;fl=(bar?.1:.03)*Math.exp(-dt*10);
+  const h=B(kk+.5);if(t>=h){sc+=.01*Math.exp(-(t-h)*16)}}
+ W.style.transform=`translateY(${dy}px) scale(${sc})`;
+ let bl=fl;for(const [k,a] of BLOOMS){const s=B(k);if(t>=s)bl=Math.max(bl,a*Math.exp(-(t-s)*7))}$('bloom').style.opacity=bl;
+ $('black').style.opacity=t>END-.8?eio(seg(t,END-.8,.8)):0;
  grain(Math.floor(t*30));
 }
 window.render=render;window.END=END;
