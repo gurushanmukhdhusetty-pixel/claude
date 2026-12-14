@@ -1,0 +1,189 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Cinematy X Tarang: We're not filmmakers</title>
+<style>
+@font-face{font-family:IS;src:url(../launch-video/fonts/instrument-serif-latin-400-normal.woff2)}
+@font-face{font-family:IS;font-style:italic;src:url(../launch-video/fonts/instrument-serif-latin-400-italic.woff2)}
+@font-face{font-family:Geist;font-weight:400;src:url(../launch-video/fonts/geist-sans-latin-400-normal.woff2)}
+@font-face{font-family:Geist;font-weight:500;src:url(../launch-video/fonts/geist-sans-latin-500-normal.woff2)}
+@font-face{font-family:GM;font-weight:400;src:url(../launch-video/fonts/geist-mono-latin-400-normal.woff2)}
+@font-face{font-family:GM;font-weight:500;src:url(../launch-video/fonts/geist-mono-latin-500-normal.woff2)}
+@font-face{font-family:Alfa;src:url(assets/fonts/alfa.woff2)}
+@font-face{font-family:Bungee;src:url(assets/fonts/bungee.woff2)}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#000}
+#st{position:absolute;inset:0;overflow:hidden;background:#000;color:#fff}
+#world{position:absolute;inset:0;transform-origin:540px 960px}
+.sc{position:absolute;inset:0;display:none;transform-origin:540px 960px}
+.a{position:absolute}
+.ln{position:absolute;left:0;width:1080px;text-align:center;overflow:hidden;padding:0 0 .14em;white-space:nowrap}
+.ln>div{display:inline-block;font-family:IS;letter-spacing:-.01em;line-height:1.04;will-change:transform}
+.ln i{font-style:italic}
+.mono{font-family:GM;text-transform:uppercase;letter-spacing:.3em;color:#8A8A8A;white-space:nowrap}
+.ln.m>div{font-family:GM;text-transform:uppercase;letter-spacing:.3em;color:#8A8A8A;line-height:1.3}
+.row{position:absolute;left:150px;height:110px;display:flex;align-items:center;gap:40px}
+.box{width:72px;height:72px;border:3px solid #4A4A4A;border-radius:16px;position:relative;flex:none}
+.box svg{position:absolute;left:4px;top:4px}
+.rt{font-family:Geist;font-size:60px;color:#fff;white-space:nowrap}
+.dot{position:absolute;border-radius:50%;background:#fff}
+#grain{position:absolute;inset:0;width:1080px;height:1920px;opacity:.07;mix-blend-mode:screen;pointer-events:none}
+#vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 80% 70% at 50% 50%,rgba(0,0,0,0) 58%,rgba(0,0,0,.55) 100%)}
+#bloom{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 46%,rgba(255,255,255,.9) 0%,rgba(255,255,255,.3) 30%,rgba(255,255,255,0) 66%)}
+#black{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
+/* Tarang oval (only on the end card) */
+.oval{position:absolute;width:880px;height:440px}
+.oval .sh{position:absolute;inset:0;border-radius:220px;background:#1A1446;transform:translate(16px,18px)}
+.oval .ring{position:absolute;inset:0;border-radius:220px;background:#1F4FB8;border:7px solid #1A1446}
+.oval .fill{position:absolute;inset:32px;border-radius:190px;background:#FFF3D6;border:5px solid #1A1446}
+.oval .bulb{position:absolute;width:15px;height:15px;margin:-7.5px 0 0 -7.5px;border-radius:50%;background:#E6D4A0}
+.oval .t1{position:absolute;left:0;right:0;top:104px;text-align:center;font-family:Bungee;font-size:29px;letter-spacing:.12em;color:#1F4FB8}
+.oval .tt{position:absolute;left:0;right:0;text-align:center;font-family:Alfa;color:#D7262B;line-height:1;
+ text-shadow:2px 2px 0 #1F4FB8,4px 4px 0 #1F4FB8,6px 6px 0 #1F4FB8,8px 8px 0 #1F4FB8,10px 10px 0 #1A1446}
+.oval .rib{position:absolute;left:50%;top:300px;transform:translateX(-50%);background:#1E8A4C;border:4px solid #1A1446;padding:8px 26px 6px;
+ font-family:Bungee;font-size:31px;letter-spacing:.14em;color:#FFF3D6;white-space:nowrap}
+</style></head><body>
+<div id="st"><div id="world"></div>
+<canvas id="grain" width="540" height="960"></canvas><div id="vig"></div><div id="bloom"></div><div id="black"></div></div>
+<script>
+/* ── Thaalam Trip grid: video beat k = song beat 76+k. Song audio starts at 48.90164 s. ── */
+const P=.645446,OFF=.3,FIX={105:-.02,106:-.043,107:-.096,108:-.138,109:-.133,110:-.03};
+const B=k=>{const n=76+k,f=Math.floor(n),u=n-f,c=j=>FIX[j]||0;return OFF+k*P+c(f)*(1-u)+c(f+1)*u};
+const END=+(B(89)+.25).toFixed(3);
+const RED='#D92D20';
+const $=id=>document.getElementById(id);
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lerp=(a,b,x)=>a+(b-a)*x;
+const eo=x=>{x=cl(x);return x===1?1:1-Math.pow(2,-10*x)},eq=x=>{x=cl(x);return 1-Math.pow(1-x,4)},
+ ei=x=>{x=cl(x);return x*x*x},eio=x=>{x=cl(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2},
+ bk=x=>{x=cl(x);const c1=1.7,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2)};
+const seg=(t,a,d)=>cl((t-a)/d);
+function E(p,cls,css,html){const e=document.createElement('div');if(cls)e.className=cls;if(css)e.style.cssText=css;if(html!==undefined)e.innerHTML=html;p.appendChild(e);return e}
+const W=$('world');
+/* a masked line of type */
+function L(p,html,top,size,css=''){const w=E(p,'ln',`top:${top}px`);const s=E(w,'','font-size:'+size+'px;'+css,html);w.s=s;return w}
+function M(p,txt,top,size=36,css=''){const w=E(p,'ln m',`top:${top}px`);const s=E(w,'','font-size:'+size+'px;'+css,txt);w.s=s;return w}
+// reveal from below the mask (lands on the beat), and leave upward
+function rev(l,t,s,d=.6){const u=eo(seg(t,s,d));l.s.style.transform=`translateY(${t<s?110:(1-u)*110}%)`;l.style.visibility=t<s?'hidden':'visible'}
+function out(l,t,s,d=.3){if(t<s)return;const u=ei(seg(t,s,d));l.s.style.transform=`translateY(${-u*112}%)`}
+function fade(el,t,s,d=.3){if(t>=s)el.style.opacity=1-eq(seg(t,s,d))}
+function pop(el,t,s,d=.5,from=.6,base=''){const u=bk(seg(t,s,d));el.style.opacity=t<s?0:cl(seg(t,s,d)*3);el.style.transform=`${base} scale(${lerp(from,1,u)})`}
+const SCN=[];
+function S(a,b,build,upd){const el=E(W,'sc');const st={};build(el,st);SCN.push({a,b,el,st,upd})}
+const svgTick=`<svg width="58" height="58" viewBox="0 0 58 58"><path d="M13 30l10 10 22-24" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/></svg>`;
+const svgX=`<svg width="58" height="58" viewBox="0 0 58 58"><path d="M15 15l28 28M43 15L15 43" fill="none" stroke="${RED}" stroke-width="6" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/></svg>`;
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+function build(){
+/* 1 ─ We're not filmmakers */
+S(0,6,(r,s)=>{s.k=M(r,'A true story',650);s.a=L(r,'We’re not',740,170);s.b=L(r,'<i>filmmakers.</i>',920,190)},
+ (t,s)=>{rev(s.k,t,B(0));rev(s.a,t,B(1));rev(s.b,t,B(2))});
+/* 2 ─ students at SoM */
+S(6,10,(r,s)=>{s.k=M(r,'School of Management',670);s.a=L(r,'We’re students',760,150);s.b=L(r,'at <i>SoM.</i>',930,190)},
+ (t,s)=>{rev(s.k,t,B(6));rev(s.a,t,B(6)+.04);rev(s.b,t,B(7))});
+/* 3 ─ but we love films. a lot. */
+S(10,14,(r,s)=>{s.a=L(r,'But we love films.',770,140);s.b=L(r,'<i>A lot.</i>',950,220);s.d=E(r,'a',`left:${540-14}px;top:1260px;width:28px;height:28px;border-radius:50%;background:${RED};opacity:0`)},
+ (t,s)=>{rev(s.a,t,B(10));rev(s.b,t,B(12));pop(s.d,t,B(13),.4,.2)});
+/* 4 ─ the checklist */
+S(14,21,(r,s)=>{s.h=L(r,'So we tried to <i>make one.</i>',400,100);s.k=M(r,'Our film · to do',550,32);
+  const R=[['A story',1],['A phone camera',1],['An actor',0],['An editor',0],['Anyone who knew how',0]];
+  s.rows=R.map(([txt,ok],i)=>{const g=E(r,'row',`top:${680+i*150}px;opacity:0`);const b=E(g,'box','',ok?svgTick:svgX);const tx=E(g,'rt','',txt);g.p=b.querySelector('path');g.ok=ok;g.tx=tx;return g});
+  s.st=M(r,'Status · stuck',1450,44,`color:${RED}`)},
+ (t,s)=>{rev(s.h,t,B(14));rev(s.k,t,B(14.5));
+  s.rows.forEach((g,i)=>{const a=B(15+i),u=eq(seg(t,a-.12,.4));g.style.opacity=t<a-.12?0:u;g.style.transform=`translateX(${(1-u)*-40}px)`;
+   g.p.style.strokeDashoffset=1-eo(seg(t,a,.3));if(!g.ok&&t>=a){g.tx.style.color=lerp(1,.45,eq(seg(t,a,.3)))<1?'#8A8A8A':'#fff'}});
+  rev(s.st,t,B(20))});
+/* 5 ─ Hyderabad is full of people */
+S(21,26,(r,s)=>{const R=rng(5);s.dots=[];for(let i=0;i<90;i++){let x,y;do{x=60+R()*960;y=180+R()*1560}while(y>560&&y<1300&&R()<.85);
+   const z=6+R()*10;s.dots.push([E(r,'dot',`left:${x-z/2}px;top:${y-z/2}px;width:${z}px;height:${z}px;opacity:0`),R()])}
+  s.a=L(r,'Hyderabad is full',640,118);s.b=L(r,'of people who want',770,118);s.c=L(r,'to <i>make films.</i>',900,118);
+  s.d=L(r,'We just couldn’t',700,130);s.e=L(r,'<i>find them.</i>',850,170)},
+ (t,s)=>{rev(s.a,t,B(21));rev(s.b,t,B(21)+.06);rev(s.c,t,B(22));
+  s.dots.forEach(([d,q])=>{const a=B(21)+q*(B(23.5)-B(21)),u=eq(seg(t,a,.3));d.style.opacity=t<a?0:lerp(0,.85,u)*(1-.82*eq(seg(t,B(24),.5)));d.style.transform=`scale(${lerp(.2,1,u)})`});
+  if(t>=B(24)-.3){out(s.a,t,B(24)-.3);out(s.b,t,B(24)-.27);out(s.c,t,B(24)-.24)}
+  rev(s.d,t,B(24));rev(s.e,t,B(25))});
+/* 6 ─ the dip: what management students do */
+S(26,32,(r,s)=>{s.a=L(r,'So we did what',700,120);s.b=L(r,'management',830,120);s.c=L(r,'students <i>do.</i>',960,120);
+  s.d=L(r,'We built a',760,140);s.e=L(r,'<i>solution.</i>',910,190)},
+ (t,s)=>{rev(s.a,t,B(26));rev(s.b,t,B(26)+.07);rev(s.c,t,B(27));
+  if(t>=B(30)-.3){out(s.a,t,B(30)-.3);out(s.b,t,B(30)-.27);out(s.c,t,B(30)-.24)}
+  rev(s.d,t,B(30));rev(s.e,t,B(31))});
+/* 7 ─ THE DROP: Cinematy */
+S(32,40,(r,s)=>{s.lg=E(r,'a','left:150px;top:560px;width:780px;opacity:0','<img src="assets/cinematy_logo.svg" style="width:100%;display:block;filter:invert(1)">');
+  s.a=L(r,'The app to find people',1080,96);s.b=L(r,'to <i>make films with.</i>',1190,96)},
+ (t,s)=>{const u=eq(seg(t,B(32),.7));s.lg.style.opacity=t<B(32)?0:cl(seg(t,B(32),.12));s.lg.style.transform=`scale(${lerp(1.35,1,u)})`;s.lg.style.filter=u<1?`blur(${(1-u)*14}px)`:'none';
+  rev(s.a,t,B(34));rev(s.b,t,B(34)+.07)});
+/* 8 ─ find: one word per beat */
+S(40,50,(r,s)=>{s.f=L(r,'Find',620,120);
+  const win=E(r,'a','left:0;top:770px;width:1080px;height:250px;overflow:hidden');s.win=win;
+  s.reel=E(win,'a','left:0;top:0;width:1080px');
+  s.words=['actors.','writers.','editors.','camera people.','musicians.','anyone.'];
+  s.words.forEach((w,i)=>E(s.reel,'a',`left:0;top:${i*250}px;width:1080px;height:250px;text-align:center;font-family:IS;font-style:italic;font-size:200px;line-height:250px;white-space:nowrap${i===5?';color:'+RED:''}`,w));
+  s.k=M(r,'Near you · in Hyderabad',1110,44,'color:#B3B3B3')},
+ (t,s)=>{rev(s.f,t,B(40));
+  let y=0;for(let i=1;i<6;i++)y+=eo(seg(t,B(40+i),.4));const a=eo(seg(t,B(40),.6));
+  s.reel.style.transform=`translateY(${-y*250+(1-a)*250}px)`;s.win.style.visibility=t<B(40)?'hidden':'visible';
+  rev(s.k,t,B(47))});
+/* 9 ─ how it works */
+S(50,60,(r,s)=>{s.k=M(r,'How it works',460);
+  s.r=[['01','Post your <i>idea.</i>'],['02','People <i>join.</i>'],['03','Make your <i>film.</i>']].map(([n,h],i)=>{const n1=M(r,n,612+i*300,38,`color:${RED};letter-spacing:.2em`);const l=L(r,h,670+i*300,140);return[n1,l]})},
+ (t,s)=>{rev(s.k,t,B(50));s.r.forEach(([n,l],i)=>{rev(n,t,B(50+2*i));rev(l,t,B(50+2*i)+.05)})});
+/* 10 ─ no film school */
+S(60,68,(r,s)=>{s.a=L(r,'No film school',720,150);s.b=L(r,'<i>needed.</i>',900,200);
+  s.c=L(r,'(We didn’t go to one <i>either.</i>)',1240,74,'color:#B3B3B3')},
+ (t,s)=>{rev(s.a,t,B(60));rev(s.b,t,B(61));rev(s.c,t,B(64))});
+/* 11 ─ built by students of SoM */
+S(68,78,(r,s)=>{s.k=M(r,'Who built this?',550);s.a=L(r,'Built by students',640,140);s.b=L(r,'of <i>SoM.</i>',800,220);
+  s.c=L(r,'Join the waitlist',1170,80);s.u=M(r,`<span style="color:${RED}">●</span>&nbsp;cinematy.in`,1290,54,'color:#fff;letter-spacing:.12em;text-transform:none')},
+ (t,s)=>{rev(s.k,t,B(68));rev(s.a,t,B(68)+.04);rev(s.b,t,B(69));rev(s.c,t,B(72));rev(s.u,t,B(73))});
+/* 12 ─ but first… */
+S(78,80,(r,s)=>{s.a=L(r,'But <i>first…</i>',840,190)},(t,s)=>{rev(s.a,t,B(78))});
+/* 13 ─ CINEMATY × TARANG (5.8 s) */
+S(80,999,(r,s)=>{
+  s.gl=E(r,'a','left:-60px;top:360px;width:1200px;height:1000px;opacity:0;background:radial-gradient(ellipse 50% 45% at 50% 50%,rgba(255,201,43,.22),rgba(31,79,184,.12) 45%,rgba(0,0,0,0) 72%)');
+  s.lg=E(r,'a','left:300px;top:250px;width:480px;opacity:0','<img src="assets/cinematy_logo.svg" style="width:100%;display:block;filter:invert(1)">');
+  s.x=E(r,'a',`left:0;top:520px;width:1080px;text-align:center;font-family:IS;font-style:italic;font-size:170px;line-height:1;color:${RED};opacity:0`,'×');
+  s.ow=E(r,'a','left:100px;top:700px;width:880px;height:440px;opacity:0');s.ov=buildOval(E(s.ow,'oval','left:0;top:0'));
+  s.k=M(r,'Presenting',1180,40,'color:#B3B3B3;letter-spacing:.5em');
+  s.a=L(r,'Bolly / Tolly',1250,140);s.b=L(r,'<i>Film Trivia.</i>',1400,150)},
+ (t,s)=>{const u=eq(seg(t,B(80),.6));s.lg.style.opacity=t<B(80)?0:cl(seg(t,B(80),.15));s.lg.style.transform=`translateY(${(1-u)*40}px) scale(${lerp(1.2,1,u)})`;s.lg.style.filter=u<1?`blur(${(1-u)*10}px)`:'none';
+  pop(s.x,t,B(81),.45,.2);
+  const o=bk(seg(t,B(81.5),.55));s.ow.style.opacity=t<B(81.5)?0:cl(seg(t,B(81.5),.12));s.ow.style.transform=`scale(${lerp(.4,.78,o)})`;
+  s.gl.style.opacity=eq(seg(t,B(81.5),.8));s.gl.style.transform=`rotate(${t*4}deg)`;
+  setBulbs(s.ov,t,B(81.5),B(82.5)-B(81.5));
+  rev(s.k,t,B(83));rev(s.a,t,B(84));rev(s.b,t,B(85))});
+}
+function buildOval(el){
+ el.innerHTML='<div class="sh"></div><div class="ring"></div><div class="fill"></div><div class="t1">School of Management</div><div class="tt">TARANG</div><div class="rib">Cultural fest · 2026</div>';
+ const tt=el.querySelector('.tt');const sp=document.createElement('span');sp.textContent='TARANG';sp.style.cssText='font-family:Alfa;position:absolute;visibility:hidden;white-space:nowrap;font-size:100px';
+ document.body.appendChild(sp);const w=sp.getBoundingClientRect().width;sp.remove();const fs=Math.floor(100*640/w);tt.style.fontSize=fs+'px';tt.style.top=(200-fs*.5)+'px';
+ const Wd=880,Hd=440,ins=56,w2=Wd-2*ins,h2=Hd-2*ins,r=h2/2,straight=w2-2*r,perim=2*straight+2*Math.PI*r,N=66,bulbs=[];
+ for(let i=0;i<N;i++){let s=(i/N)*perim,x,y;
+  if(s<straight){x=ins+r+s;y=ins}else if((s-=straight)<Math.PI*r){const a=-Math.PI/2+s/r;x=ins+r+straight+r*Math.cos(a);y=ins+r+r*Math.sin(a)}
+  else if((s-=Math.PI*r)<straight){x=ins+r+straight-s;y=ins+h2}else{s-=straight;const a=Math.PI/2+s/r;x=ins+r+r*Math.cos(a);y=ins+r+r*Math.sin(a)}
+  const b=document.createElement('div');b.className='bulb';b.style.left=x+'px';b.style.top=y+'px';el.appendChild(b);bulbs.push(b)}
+ el._b=bulbs;return el}
+function setBulbs(el,t,ton,dur){const N=el._b.length;el._b.forEach((b,i)=>{let on=t>=ton+dur*i/N;
+  if(t>ton+dur+.05){const k=Math.floor((t-ton-dur)/(P/2));on=((i+k)%3)!==0}
+  b.style.background=on?'#FFC92B':'#E6D4A0';b.style.boxShadow=on?'0 0 0 2px #1A1446, 0 0 14px 5px rgba(255,201,43,.85)':'0 0 0 2px rgba(26,20,70,.35)'})}
+
+/* grain */
+const gx=$('grain').getContext('2d'),gi=gx.createImageData(540,960);
+function grain(f){const d=gi.data;let s=(f*9301+49297)%233280;for(let i=0;i<d.length;i+=4){s=(s*9301+49297)%233280;const v=s/233280*255;d[i]=d[i+1]=d[i+2]=v;d[i+3]=255}gx.putImageData(gi,0,0)}
+const BLOOMS=[[32,.7],[81,.25],[81.5,.3]];
+const NOBUMP=[[27,32]];
+function render(t){
+ // scenes: each one leaves by gliding up and blurring in the last .3 s before the next scene's beat, and arrives from slightly below
+ for(const sc of SCN){const a=B(sc.a),b=sc.b>200?END+1:B(sc.b);const on=t>=a-.02&&t<b;sc.el.style.display=on?'block':'none';
+  if(!on)continue;sc.upd(t,sc.st);
+  const lo=eo(seg(t,a-.02,.5)),xo=ei(seg(t,b-.3,.3));
+  sc.el.style.transform=`translateY(${(1-lo)*50-xo*160}px) scale(${1+.035*seg(t,a,b-a)})`;sc.el.style.opacity=1-xo;sc.el.style.filter=xo>0?`blur(${xo*10}px)`:'none'}
+ // a light punch on every beat (none in the dip)
+ const k=Math.floor((t-OFF)/P+.02);let kk=k;if(B(kk+1)<=t+.01)kk++;if(B(kk)>t+.01)kk--;
+ let bump=0;if(kk>=0&&!NOBUMP.some(([x,y])=>kk>=x&&kk<y))bump=Math.exp(-(t-B(kk))*9)*.012;
+ W.style.transform=`scale(${1+bump})`;
+ let bl=0;for(const [k,a] of BLOOMS){const s=B(k);if(t>=s)bl=Math.max(bl,a*Math.exp(-(t-s)*6))}$('bloom').style.opacity=bl;
+ $('black').style.opacity=t<.08?1-t/.08:t>END-.45?eio(seg(t,END-.45,.45)):0;
+ grain(Math.floor(t*30));
+}
+window.render=render;window.END=END;
+Promise.all(['400 40px IS','italic 400 40px IS','400 20px Geist','400 20px GM','500 20px GM','100px Alfa','30px Bungee'].map(f=>document.fonts.load(f))).then(()=>document.fonts.ready).then(()=>{
+ build();const im=[...document.images];return Promise.all(im.map(i=>i.complete?1:new Promise(r=>{i.onload=r;i.onerror=r})))}).then(()=>{window.READY=true;render(0)});
+</script></body></html>
