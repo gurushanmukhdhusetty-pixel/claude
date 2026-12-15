@@ -28,10 +28,10 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:#000;font-family
 <canvas id="grain" width="960" height="540"></canvas><div id="vig"></div><div id="bloom"></div><div id="red"></div><div id="black"></div></div>
 <script>
 /* ── Thaalam Trip grid: j = song beat 108+j (j=0 is the drop). Video starts .35 s before song beat 104 (audio from 66.924128 s).
-   Phrases start at j=0, 32, 64. One bar = 4 beats = 2.58 s. Hard cut to black on j=72, audio fades for 1 s after. ── */
+   Phrases start at j=0, 32, 64. One bar = 4 beats = 2.58 s. Sign-off bar j=72–76, then a white frame and black on the kick at j=76. ── */
 const P=.645446,FIX={105:-.02,106:-.043,107:-.096,108:-.138,109:-.133,110:-.03};
 const B=j=>{const n=108+j,f=Math.floor(n),u=n-f,c=x=>FIX[x]||0;return .35+(j+4)*P+c(f)*(1-u)+c(f+1)*u};
-const CUT=B(72),END=+(CUT+1.0).toFixed(3);
+const CUT=B(76),END=+(CUT+.6).toFixed(3);
 const RED='#D92D20',WD=1920;
 const $=id=>document.getElementById(id);
 const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lerp=(a,b,x)=>a+(b-a)*x;
@@ -68,7 +68,7 @@ function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t
 const LOGO='<img src="assets/cinematy_logo.svg" style="width:100%;display:block;filter:invert(1)">';
 const TLOGO='<img src="assets/tarang_logo.png" style="width:100%;display:block">';
 /* beats that get a harder camera punch on top of the per-beat kick */
-const HITS=[2,6,10,14,16,18,24,31.5,32,41,42,43,44,45,46,50,52,57,62,64,65,66,68];
+const HITS=[2,6,10,14,16,18,24,31.5,32,41,42,43,44,45,46,50,52,57,62,64,65,66,68,72,73,74];
 
 function build(){
 /* 0 ─ countdown 3·2·1 into the drop */
@@ -146,7 +146,7 @@ S(60,64,'x',(r,s)=>{s.a=T(r,'Join the *waitlist.*',330,200);
   s.u=M(r,'url',620,68,'color:#fff;letter-spacing:.12em;text-transform:none');s.u.w[0].innerHTML=`<span style="color:${RED}">●</span>&nbsp;cinematy.in`},
  (t,s)=>{rv(s.a,t,B(60),.07);slam(s.u.w[0],t,B(62),1.8)});
 /* 12 ─ CINEMATY × TARANG, thanks for playing (phrase 3) */
-S(64,999,'z',(r,s)=>{
+S(64,72,'z',(r,s)=>{
   s.gl=E(r,'a','left:870px;top:-120px;width:1060px;height:900px;opacity:0;background:radial-gradient(ellipse 50% 45% at 50% 50%,rgba(255,201,43,.2),rgba(31,79,184,.1) 45%,rgba(0,0,0,0) 72%)');
   s.lg=E(r,'a','left:250px;top:212px;width:540px;opacity:0',LOGO);
   s.x=E(r,'a',`left:0;top:270px;width:1920px;text-align:center;font-family:IS;font-style:italic;font-size:170px;line-height:1;color:${RED};opacity:0`,'×');
@@ -157,13 +157,18 @@ S(64,999,'z',(r,s)=>{
   const o=eq(seg(t,B(66),.28));s.tg.style.opacity=t<B(66)?0:1;s.tg.style.transform=`scale(${lerp(1.9,1,o)})`;s.tg.style.filter=o<.995?`blur(${(1-o)*16}px)`:'none';
   s.gl.style.opacity=eq(seg(t,B(66),.6));s.gl.style.transform=`rotate(${t*4}deg)`;
   rv(s.a,t,B(68),.07)});
+/* 13 ─ Cinematy signing off: a word per beat, the bar ends on the cut */
+S(72,999,'z',(r,s)=>{s.lg=E(r,'a','left:780px;top:150px;width:360px;opacity:0',LOGO);s.a=T(r,'Cinematy *signing off.*',480,170);
+  s.d=E(r,'a',`left:${960-16}px;top:800px;width:32px;height:32px;border-radius:50%;background:${RED};opacity:0`)},
+ (t,s)=>{const u=eq(seg(t,B(72),.28));s.lg.style.opacity=t<B(72)?0:1;s.lg.style.transform=`scale(${lerp(1.6,1,u)})`;s.lg.style.filter=u<.995?`blur(${(1-u)*14}px)`:'none';
+  wIn(s.a.w[0],t,B(72),.3,1.5);wIn(s.a.w[1],t,B(73),.3,1.5);slam(s.a.w[2],t,B(74),2.6);pop(s.d,t,B(75),.3,.2)});
 }
 
 const gx=$('grain').getContext('2d'),gi=gx.createImageData(960,540);
 function grain(f){const d=gi.data;let s=(f*9301+49297)%233280;for(let i=0;i<d.length;i+=4){s=(s*9301+49297)%233280;const v=s/233280*255;d[i]=d[i+1]=d[i+2]=v;d[i+3]=255}gx.putImageData(gi,0,0)}
-const BLOOMS=[[-.16,.6],[0,.55],[32,.85],[64,.5],[66,.4]];
+const BLOOMS=[[-.16,.6],[0,.55],[32,.85],[64,.5],[66,.4],[72,.35],[74,.3]];
 const REDS=[[24,.32],[46,.22]];
-const INV=[0,32,64];
+const INV=[0,32,64,76];
 function render(t){
  for(let i=0;i<SCN.length;i++){const sc=SCN[i],a=sc.a<-5?-1:B(sc.a),b=sc.b>200?END+1:B(sc.b);const on=t>=a&&t<b;sc.el.style.display=on?'block':'none';
   if(!on)continue;sc.upd(t,sc.st);
