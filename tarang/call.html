@@ -227,13 +227,14 @@ caller(17,{name:'PROFESSOR',icon:'book',chip:'Calling you…',bg:'#1A1446',bg2:'
  build:(w,c)=>{c.bb=E(w,'a','left:150px;top:1120px;width:780px;height:120px;opacity:0',
    `<div style="position:absolute;inset:0;background:#fff;border:6px solid #1A1446;border-radius:34px;box-shadow:8px 8px 0 #1A1446"></div>
     <div style="position:absolute;left:40px;bottom:-26px;width:44px;height:44px;background:#fff;border-left:6px solid #1A1446;border-bottom:6px solid #1A1446;transform:skewY(-35deg)"></div>
-    <div style="position:absolute;left:0;right:0;top:32px;text-align:center;font-family:Work;font-weight:700;font-size:44px;color:#1A1446">Relax. I'm performing tonight.</div>`)},
+    <div style="position:absolute;left:0;right:0;top:32px;text-align:center;font-family:Work;font-weight:700;font-size:48px;color:#1A1446">We are performing!</div>`)},
  upd:(t,c,t0)=>{
-  // thumb creeps toward decline… then the text lands
-  op(c.th,seg(t,t0+.15,.2));const m=eio(seg(t,t0+.2,P*1.2));c.th.style.left=lerp(540,330,m)+'px';c.th.style.top=lerp(1620,1420,m)+'px';
-  const bt=B(18);op(c.bb,0);   // speech bubble removed
-  op(c.chip,cl(seg(t,t0+P*.5,.12)));
-  if(t>bt){const back=eq(seg(t,bt,.4));c.th.style.left=lerp(330,560,back)+'px';c.th.style.top=lerp(1420,1700,back)+'px';op(c.th,1-back)}
+  // thumb answers the call, then the professor speaks
+  const tp=t0+P*.45;op(c.th,seg(t,tp-.25,.15)*(1-seg(t,tp+.2,.25)));const m=eq(seg(t,tp-.3,.3));c.th.style.left=lerp(900,765,m)+'px';c.th.style.top=lerp(1560,1375,m)+'px';
+  const pr2=t>=tp&&t<tp+.18;tf(c.ac,`scale(${pr2?.9:1})`);c.ac.style.background=t>=tp?'#26A85E':'var(--green)';tf(c.th,`scale(${pr2?.85:1})`);
+  c.k.textContent=t>=tp?'Call connected':c.k.textContent;
+  op(c.chip,t>=tp?0:cl(seg(t,t0+P*.2,.12)));
+  const bt=tp+.12;op(c.bb,cl(seg(t,bt,.1)));const bk2=eq(seg(t,bt,.35));tf(c.bb,`translateY(${(1-bk2)*30}px) scale(${lerp(.7,1,bk2)})`);c.bb.style.transformOrigin='70px 140px';
  }});
 
 // ───── 5. Faculty on stage (19–21.5) ─────
