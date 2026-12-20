@@ -2,3 +2,6 @@ reels/*.mp4
 .private-backups/
 reels/bts/seg/
 reels/bts/seg_h/
+
+# sponsor proposals carry contact and launch details; kept local only
+sponsorship/
