@@ -94,14 +94,14 @@ function Shell({ path, children }) {
     const h = (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); open({ search: true }); } };
     addEventListener('keydown', h); return () => removeEventListener('keydown', h);
   }, [open]);
-  const Sub = ({ s }) => <A to={S.spaceTo(s)} className="nav sub-n" aria-current={path === S.spaceTo(s) ? 'page' : undefined}><span>{s.name}</span></A>;
+  const Sub = ({ s }) => <A to={S.spaceTo(s)} className="nav sub-n" aria-current={path === S.spaceTo(s) ? 'page' : undefined}><Icon n={s.icon} s={18} /><span>{s.name}</span></A>;
   return <div className="app">
     <aside className="rail"><A to="/" className="rail-logo" aria-label="Today"><Logo w={164} /><Mark /></A>
       <div className="rail-top"><button type="button" className="add" aria-label="Add" onClick={() => open({ add: {} })}><Icon n="plus" s={18} />Add</button><button type="button" className="find" onClick={() => open({ search: true })} aria-label="Search"><Icon n="search" s={18} /></button></div>
       <nav aria-label="Main"><Nav to="/" n="today" badge={n}>Today</Nav><Nav to="/events" n="events">Events</Nav><Nav to="/content" n="content">Content</Nav><Nav to="/spaces" n="spaces" cls="only-mid">Spaces</Nav><Nav to="/people" n="people">People</Nav></nav>
       <nav aria-label="Spaces" className="rail-sp"><A to="/spaces" className="rail-h" aria-current={path === '/spaces' ? 'page' : undefined}>Spaces<Icon n="next" s={14} /></A>
-        {sp('founders').map((s) => <A key={s.id} to={S.spaceTo(s)} className="nav top-n" aria-current={path === S.spaceTo(s) ? 'page' : undefined}><span>{s.name}</span><Icon n="lock" s={15} /></A>)}
-        {sp('core').map((s) => <A key={s.id} to={S.spaceTo(s)} className="nav top-n" aria-current={path === S.spaceTo(s) ? 'page' : undefined}><span>{s.name}</span></A>)}
+        {sp('founders').map((s) => <A key={s.id} to={S.spaceTo(s)} className="nav top-n" aria-current={path === S.spaceTo(s) ? 'page' : undefined}><Icon n={s.icon} s={18} /><span>{s.name}</span><Icon n="lock" s={15} /></A>)}
+        {sp('core').map((s) => <A key={s.id} to={S.spaceTo(s)} className="nav top-n" aria-current={path === S.spaceTo(s) ? 'page' : undefined}><Icon n={s.icon} s={18} /><span>{s.name}</span></A>)}
         {sp('dept').length > 0 && <><p>{S.can.core ? 'Own teams' : 'Your team'}</p>{sp('dept').map((s) => <Sub key={s.id} s={s} />)}</>}
         {sp('campus').length > 0 && <><p>{S.can.core ? 'Campus teams' : 'Your campus'}</p>{sp('campus').map((s) => <Sub key={s.id} s={s} />)}</>}</nav>
       <button type="button" className="rail-me" onClick={() => open({ me: true })}><Face id={S.me.id} s={34} /><span><b>{S.me.name}</b><small>{S.title(S.me)}</small></span></button>

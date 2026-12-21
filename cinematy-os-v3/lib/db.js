@@ -42,7 +42,8 @@ CREATE TABLE IF NOT EXISTS v3_comments (
 CREATE INDEX IF NOT EXISTS v3_comments_on ON v3_comments(on_id);`;
 
 // Changes to tables that already exist. Raise VERSION when you add one.
-const VERSION = 3, UPGRADE = `ALTER TABLE v3_tasks ADD COLUMN IF NOT EXISTS about text NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS subs jsonb NOT NULL DEFAULT '[]'`;
+const VERSION = 4, UPGRADE = `ALTER TABLE v3_tasks ADD COLUMN IF NOT EXISTS about text NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS subs jsonb NOT NULL DEFAULT '[]';
+  ALTER TABLE v3_events ADD COLUMN IF NOT EXISTS size text NOT NULL DEFAULT 'minor'`;
 async function setup() {
   const c = await getPool().connect();
   try {

@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
-import { useStore, dayMon, daysTo, left, long, today, wday, plural, smooth } from './lib';
-import { A, AddBtn, Btn, Calendar, Comments, CopyUpdate, Empty, Faces, Head, Icon, Notes, Path, Prog, Sec, Switch, Tabs, Tasks, Tile, eventPath } from './ui';
+import { useStore, SIZES, dayMon, daysTo, left, long, today, wday, plural, sizeName, smooth } from './lib';
+import { A, AddBtn, Btn, Calendar, Comments, CopyUpdate, Empty, Faces, Head, Icon, Notes, Path, Prog, Sec, Switch, Tabs, Tasks, Tile, When, eventPath } from './ui';
 import { Ask } from './Today';
 
 const remember = (k, d) => { try { return localStorage.getItem(k) || d; } catch { return d; } };
@@ -12,7 +12,7 @@ const sofar = (S, e) => { const a = S.tasks.filter((t) => t.event_id === e.id); 
 function Row({ e }) {
   const { S } = useStore(), now = eventPath(S, e).find((x) => x.at === 'now'), of = sofar(S, e), crew = [...new Set([e.lead_id, ...S.tasks.filter((t) => t.event_id === e.id).flatMap((t) => [t.who, ...t.helpers])].filter((x) => S.person[x]))];
   const say = e.status === 'done' ? 'Done' : e.status === 'asked' ? 'Waiting for approval' : e.status === 'declined' ? 'Not going ahead' : !of[1] ? 'No tasks yet' : of[0] === of[1] ? 'All set' : e.steps.length > 1 && now ? `Now: ${now.name}` : `${of[1] - of[0]} to do`;
-  return <li><A to={`/events/${e.id}`} className="grp ev"><div className="grp-h"><Tile date={e.date} icon="events" /><span><h3>{e.name}</h3><small>{[e.date ? (e.status === 'done' ? wday(e.date) : cap(left(e.date))) : 'Date not fixed', e.place, S.spaces[e.space_id]?.name].filter(Boolean).join(' · ')}</small></span><Icon n="next" s={17} /></div>
+  return <li><A to={`/events/${e.id}`} className="grp ev"><div className="grp-h"><Tile size={e.size} /><span><h3>{e.name}</h3><small>{[e.date ? (e.status === 'done' ? wday(e.date) : cap(left(e.date))) : 'Date not fixed', e.place, S.spaces[e.space_id]?.name].filter(Boolean).join(' · ')}</small></span><When date={e.date} /><Icon n="next" s={17} /></div>
     {of[1] > 0 && <Prog of={of} />}<p className="ev-f"><span>{say}{of[0] > 0 && of[0] < of[1] && <small>{of[0]} of {of[1]} done</small>}</span><Faces ids={crew} max={5} /></p></A></li>;
 }
 const cap = (x) => x[0].toUpperCase() + x.slice(1);
@@ -22,16 +22,16 @@ export function EventList({ list, past }) {
 }
 export function EventsView({ list, space_id, canAdd }) {
   const { S, open, act, go } = useStore(), [v, setV] = useState(() => remember('cos-ev', 'cal')), [posts, setPosts] = useState(false);
-  const items = [...list.filter((e) => e.date && e.status !== 'declined').map((e) => ({ id: e.id, date: e.date, label: e.name, to: `/events/${e.id}`, tone: e.status === 'asked' ? 'maybe' : e.space_id ? 'campus' : 'event' })), ...S.taken.filter((x) => x.kind === 'event').map((x) => ({ ...x, label: 'Date taken', tone: 'taken' })), ...(posts ? S.posts.filter((p) => p.date).map((p) => ({ id: p.id, date: p.date, label: p.title, to: `/content/${p.id}`, tone: 'post' })) : [])];
+  const items = [...list.filter((e) => e.date && e.status !== 'declined').map((e) => ({ id: e.id, date: e.date, label: e.name, to: `/events/${e.id}`, icon: e.size, tone: e.status === 'asked' ? 'maybe' : e.space_id ? 'campus' : 'event' })), ...S.taken.filter((x) => x.kind === 'event').map((x) => ({ ...x, label: 'Date taken', tone: 'taken' })), ...(posts ? S.posts.filter((p) => p.date).map((p) => ({ id: p.id, date: p.date, label: p.title, to: `/content/${p.id}`, tone: 'post' })) : [])];
   const add = canAdd ? (date) => open({ add: { kind: 'event', date, space_id } }) : null, any = list.some((e) => ['on', 'asked'].includes(e.status));
   return <><div className="bar"><Tabs label="View" value={v} onChange={(x) => { setV(x); keep('cos-ev', x); }} items={[['cal', 'Calendar'], ['list', 'List'], ['past', 'Past']]} />{v === 'cal' && <Switch on={posts} onChange={setPosts}>Show posts too</Switch>}</div>
-    {v === 'cal' ? <Calendar items={items} onAdd={add} empty="No events this month yet." /> : v === 'list' && !any ? <Empty act={add && <Btn kind="dark" icon="plus" onClick={() => add()}>{S.can.core ? 'Add an event' : 'Propose an event'}</Btn>}>No events yet.</Empty> : <EventList list={list} past={v === 'past'} />}</>;
+    {v === 'cal' ? <><Calendar items={items} onAdd={add} empty="No events this month yet." /><ul className="sizes">{SIZES.map(([k, name, line]) => <li key={k}><Icon n={k} s={22} /><span><b>{name}</b>{line}</span></li>)}</ul></> : v === 'list' && !any ? <Empty act={add && <Btn kind="dark" icon="plus" onClick={() => add()}>{S.can.core ? 'Add an event' : 'Propose an event'}</Btn>}>No events yet.</Empty> : <EventList list={list} past={v === 'past'} />}</>;
 }
 export function Events() {
   const { S, open, act, go } = useStore(), asked = S.can.events ? S.events.filter((e) => e.status === 'asked') : [], can = S.can.core || S.can.propose;
   const up = S.events.filter((e) => e.status === 'on' && e.date && e.date >= today()).length;
   return <><Head title={<>What’s coming <i>up</i></>} sub={up ? `${plural(up, 'event')} with a date.` : 'No dates fixed yet.'}>{can && <AddBtn label={S.can.core ? 'Add event' : 'Propose event'} onClick={() => open({ add: { kind: 'event' } })} />}</Head>
-    {asked.length > 0 && <Sec title="Needs your yes" count={asked.length} className="needs"><ul className="asks">{asked.map((e) => <Ask key={e.id} title={e.name} meta={`${S.spaces[e.space_id]?.name || ''}${e.date ? ' · ' + dayMon(e.date) : ''}`} onOpen={() => go(`/events/${e.id}`)} onYes={() => act({ op: 'decide', id: e.id, yes: true }, { glide: true, ok: `${e.name} is on the calendar` })} />)}</ul></Sec>}
+    {asked.length > 0 && <Sec title="Needs your yes" count={asked.length} className="needs"><ul className="asks">{asked.map((e) => <Ask key={e.id} title={e.name} meta={`${sizeName(e)} from ${S.spaces[e.space_id]?.name || 'a team'}${e.date ? ' · ' + dayMon(e.date) : ''}`} onOpen={() => go(`/events/${e.id}`)} onYes={() => act({ op: 'decide', id: e.id, yes: true }, { glide: true, ok: `${e.name} is on the calendar` })} />)}</ul></Sec>}
     <EventsView list={S.events} canAdd={can} /></>;
 }
 
@@ -42,7 +42,7 @@ export function EventPage({ id }) {
   const shared = [e.space_id, ...e.shared].map((x) => S.spaces[x]?.name).filter(Boolean), steps = pick ? e.steps.filter((s) => s === pick) : e.steps, n = e.date ? daysTo(e.date) : null;
   const other = ts.filter((t) => !e.steps.includes(t.step)), of = sofar(S, e);
   return <><A to="/events" className="backlink"><Icon n="back" s={16} />Events</A>
-    <section className="hero big"><div className="hero-a"><div className="hero-t"><p>{e.date ? long(e.date) : 'Date not fixed'}{e.place && ` · ${e.place}`}</p><h1>{e.name}</h1><p className="led">{e.lead_id ? <>Led by <b>{S.person[e.lead_id]?.name}</b></> : 'Nobody is leading this yet'}{e.space_id && ` · ${S.spaces[e.space_id]?.name}`}</p></div>
+    <section className="hero big"><div className="hero-a"><div className="hero-t"><p className="sized"><Icon n={e.size} s={22} />{sizeName(e)}</p><p>{e.date ? long(e.date) : 'Date not fixed'}{e.place && ` · ${e.place}`}</p><h1>{e.name}</h1><p className="led">{e.lead_id ? <>Led by <b>{S.person[e.lead_id]?.name}</b></> : 'Nobody is leading this yet'}{e.space_id && ` · ${S.spaces[e.space_id]?.name}`}</p></div>
       {n !== null && e.status !== 'done' && <div className="count"><b>{n === 0 ? 'Now' : Math.abs(n)}</b><span>{n === 0 ? 'It’s today' : n > 0 ? `day${n > 1 ? 's' : ''} to go` : `day${n < -1 ? 's' : ''} ago`}</span></div>}</div>
       {e.steps.length > 1 ? <Path items={path} onPick={(x) => smooth('tab', () => setPick(pick === x.name ? null : x.name))} /> : of[1] > 0 && <div className="hero-p"><Prog of={of} /><span>{of[0]} of {of[1]} done</span></div>}</section>
     {e.status === 'asked' && <div className="banner"><div><b>{S.can.events ? 'This needs your yes' : 'Waiting for approval'}</b><p>{S.can.events ? `${S.person[e.created_by]?.first || 'Someone'} from ${S.spaces[e.space_id]?.name} proposed this.` : 'It goes on the calendar once the Head of Events says yes.'}</p></div>{S.can.events && (note === null ? <span><Btn kind="line" onClick={() => setNote('')}>Say no</Btn><Btn kind="dark" onClick={() => act({ op: 'decide', id, yes: true }, { glide: true, ok: `${e.name} is on the calendar` })}>Approve</Btn></span> : <span className="why"><input autoFocus value={note} onChange={(x) => setNote(x.target.value)} placeholder="Why not? (they’ll see this)" aria-label="Reason" /><Btn kind="quiet" onClick={() => setNote(null)}>Cancel</Btn><Btn kind="dark" onClick={() => act({ op: 'decide', id, yes: false, note })}>Send</Btn></span>)}</div>}

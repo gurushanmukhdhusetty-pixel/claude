@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
-import { useStore, daysTo, long, today, dayMon, ago, plural, smooth, sortTasks } from './lib';
-import { A, AddBtn, Btn, Empty, Face, Icon, Prog, Sec, Task, Tile } from './ui';
+import { useStore, daysTo, long, today, dayMon, ago, plural, sizeName, smooth, sortTasks } from './lib';
+import { A, AddBtn, Btn, Empty, Face, Icon, Prog, Sec, Task, Tile, When } from './ui';
 
 // Comments that concern you: you were tagged, or they are on something you're part of.
 export function news(S) {
@@ -18,8 +18,8 @@ const More = ({ g, max }) => g.to && g.show.length > max && <A to={g.to} classNa
 // One event or space, with the tasks that belong to it.
 export function Group({ g, max, order }) {
   const { S } = useStore(), H = g.to ? A : 'div', sub = [g.sub, g.mine && g.show.length ? `${g.show.length} for you` : g.total > 0 && (g.done ? `${g.done} of ${g.total} done` : `${g.total} to do`)].filter(Boolean).join(' · ');
-  return <section className="grp" style={{ order }}><H {...(g.to ? { to: g.to } : {})} className="grp-h"><Tile date={g.e?.date} icon={g.icon} name={g.name} />
-    <span><h2>{g.name}</h2><small>{sub}</small></span>{g.to && <Icon n="next" s={17} />}</H>
+  return <section className="grp" style={{ order }}><H {...(g.to ? { to: g.to } : {})} className="grp-h"><Tile icon={g.icon} size={g.e?.size} />
+    <span><h2>{g.name}</h2><small>{sub}</small></span><When date={g.e?.date} />{g.to && <Icon n="next" s={17} />}</H>
     {g.total > 0 && <Prog of={[g.done, g.total]} />}
     {g.posts ? <ul className="rows">{g.posts.map((p) => <li key={p.id}><A to={`/content/${p.id}`}><span><b>{p.title}</b><small>{p.approval === 'changes' ? `Change asked: ${p.reply}` : [p.kind, p.date && dayMon(p.date)].filter(Boolean).join(' · ')}</small></span><em className={p.approval === 'changes' ? 'red' : ''}>{p.stage}</em></A></li>)}</ul> : <Rows g={g} max={max} />}<More g={g} max={max} /></section>;
 }
@@ -35,11 +35,11 @@ export default function Today() {
 
   // Every task sits under the event or space it belongs to. Dated events come first, then the rest.
   const group = (field, id, x) => { const all = S.tasks.filter((t) => t[field] === id); return { ...x, key: id, mine: at === 'me', show: sortTasks(S, list[at].filter((t) => t[field] === id)), total: all.length, done: all.filter((t) => t.done_at).length }; };
-  const evs = [...S.events].sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999')).map((e) => group('event_id', e.id, { e, name: e.name, to: `/events/${e.id}`, icon: 'events', sub: e.date ? togo(e.date) : 'Date not fixed' }));
+  const evs = [...S.events].sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999')).map((e) => group('event_id', e.id, { e, name: e.name, to: `/events/${e.id}`, sub: e.date ? togo(e.date) : 'Date not fixed' }));
   const hidden = [...new Set(todo.filter((t) => t.event_id && !S.event[t.event_id]).map((t) => t.event_id))].map((id) => ({ ...group('event_id', id, { name: 'Cinematy event', icon: 'events' }), total: 0 }));
   const loose = [...new Set(todo.filter((t) => !t.event_id && !S.spaces[t.space_id]?.open).map((t) => t.space_id))].map((id) => ({ ...group('space_id', id, { name: 'Given to you', icon: 'today' }), total: 0 }));
   const boss = (s) => S.people.find((p) => p.space_id === s.id && ['head', 'campus_head'].includes(p.pos));
-  const sps = S.spaceList.map((s) => group('space_id', s.id, { name: s.name, to: S.spaceTo(s), icon: s.kind === 'founders' ? 'lock' : null, sub: s.kind === 'core' ? 'Founders and heads' : s.kind === 'founders' ? 'Private to the founders' : boss(s) ? `${boss(s).first}’s team` : '' }));
+  const sps = S.spaceList.map((s) => group('space_id', s.id, { name: s.name, to: S.spaceTo(s), icon: s.icon, sub: s.kind === 'core' ? 'Founders and heads' : s.kind === 'founders' ? 'Private to the founders' : boss(s) ? `${boss(s).first}’s team` : '' }));
   const rest = [...evs, ...hidden, ...loose, ...sps].filter((g) => g.show.length);
   if (at === 'me' && posts.length) rest.unshift({ key: 'posts', name: 'Your posts', to: '/content', icon: 'content', sub: plural(posts.length, 'post') + ' in the works', show: [], posts, total: 0 });
 
@@ -55,7 +55,7 @@ export default function Today() {
 
   return <div className="home"><header className="hello"><p>{long(t0)}</p><h1>{h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'}, <i>{S.me.first}.</i></h1><p className="sub">{line}</p></header><AddBtn head={false} label="Add" onClick={() => open({ add: {} })} />
     {(yesP.length > 0 || yesE.length > 0) && <Sec title="Needs your yes" count={yesP.length + yesE.length} className="needs"><ul className="asks">
-      {yesE.map((e) => <Ask key={e.id} title={e.name} meta={`Event from ${S.spaces[e.space_id]?.name || 'a team'}${e.date ? ' · ' + dayMon(e.date) : ''}`} onOpen={() => go(`/events/${e.id}`)} onYes={() => act({ op: 'decide', id: e.id, yes: true }, { glide: true, ok: `${e.name} is on the calendar` })} />)}
+      {yesE.map((e) => <Ask key={e.id} title={e.name} meta={`${sizeName(e)} from ${S.spaces[e.space_id]?.name || 'a team'}${e.date ? ' · ' + dayMon(e.date) : ''}`} onOpen={() => go(`/events/${e.id}`)} onYes={() => act({ op: 'decide', id: e.id, yes: true }, { glide: true, ok: `${e.name} is on the calendar` })} />)}
       {yesP.map((p) => <Ask key={p.id} title={p.title} meta={`${p.kind}${p.space_id ? ' from ' + S.spaces[p.space_id].name : ''}${p.date ? ' · ' + dayMon(p.date) : ''}`} onOpen={() => go(`/content/${p.id}`)} onYes={() => act({ op: 'review', id: p.id, yes: true }, { glide: true, ok: 'Approved. It’s ready to schedule.' })} />)}</ul></Sec>}
     {todo.length > 0 && <div className="views" role="tablist" aria-label="Whose tasks">{views.map(([k, t]) => <button key={k} type="button" role="tab" aria-selected={k === at} onClick={() => k !== at && smooth('tab', () => setView(k))}>{t}{list[k].length > 0 && <span>{list[k].length}</span>}</button>)}</div>}
     {at === 'me' && !list.me.length && !posts.length && <Empty act={list.none.length > 0 && <Btn kind="line" onClick={() => smooth('tab', () => setView('none'))}>See what needs someone</Btn>}>All clear. Enjoy it.</Empty>}

@@ -8,3 +8,6 @@ sponsorship/
 
 # Letters with contact and launch details stay local
 letters/
+
+# The team manual has real names and screenshots; kept local only
+manual/

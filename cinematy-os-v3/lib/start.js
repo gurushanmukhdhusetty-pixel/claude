@@ -51,7 +51,7 @@ export async function start(q) {
     [id(), ref, t.step || '', t.text, t.about || '', await who(t.who), await Promise.all((t.help || []).map(who)), t.wait || '', t.done ? new Date() : null, JSON.stringify((t.subs || []).map((text) => ({ id: id(), text, done: false })))]);
   for (const e of plan.events) {
     const eid = id();
-    await q('INSERT INTO v3_events (id, name, date, about, lead_id, steps) VALUES ($1,$2,$3,$4,$5,$6)', [eid, e.name, e.date, e.about || '', await who(e.lead), e.steps]);
+    await q('INSERT INTO v3_events (id, name, date, about, lead_id, steps, size) VALUES ($1,$2,$3,$4,$5,$6,$7)', [eid, e.name, e.date, e.about || '', await who(e.lead), e.steps, e.size || 'minor']);
     for (const t of e.tasks) await task('event_id', eid, t);
     for (const n of e.notes || []) await q('INSERT INTO v3_pins (id, event_id, title, body) VALUES ($1,$2,$3,$4)', [id(), eid, n.title, n.body]);
   }

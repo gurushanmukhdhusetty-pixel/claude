@@ -17,6 +17,22 @@ const I = {
   link: 'M10 14a4 4 0 006 .4l3-3a4 4 0 00-5.700-5.700l-1 1M14 10a4 4 0 00-6-.4l-3 3a4 4 0 005.700 5.700l1-1', note: 'M6 4h8l4 4v12H6zM14 4v4h4M9 13h6M9 16.500h4',
   chat: 'M4 6a2 2 0 012-2h12a2 2 0 012 2v8a2 2 0 01-2 2h-7l-5 4v-4a2 2 0 01-2-2z', copy: 'M9 9h10v11H9zM5 15V4h10', trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', edit: 'M4 20l1-4L16 5l3 3L8 19z',
   heart: 'M12 20s-7.500-4.600-7.500-10A4.300 4.300 0 0112 7.300 4.300 4.300 0 0119.500 10c0 5.400-7.500 10-7.500 10z', clock: 'M12 20a8 8 0 100-16 8 8 0 000 16zM12 8v4.500l3 1.500', pin: 'M12 21s-6.500-5.700-6.500-11a6.500 6.500 0 0113 0c0 5.300-6.500 11-6.500 11zM12 12.200a2.200 2.200 0 100-4.400 2.200 2.200 0 000 4.400', eye: 'M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 14.800a2.800 2.800 0 100-5.600 2.800 2.800 0 000 5.600',
+  // spaces
+  chair: 'M6 4.5h12v4.2H6zM7 8.700v4.300M17 8.700v4.300M4.500 13h15M6.500 13l11 7.500M17.500 13l-11 7.500',
+  reel: 'M12 20.500a8.500 8.500 0 100-17 8.500 8.500 0 000 17zM12 12.400v-.01M12 8.700a1.600 1.600 0 100-3.200 1.600 1.600 0 000 3.200zM16.660 12.090a1.600 1.600 0 100-3.200 1.600 1.600 0 000 3.200zM14.880 17.560a1.600 1.600 0 100-3.200 1.600 1.600 0 000 3.200zM9.120 17.560a1.600 1.600 0 100-3.200 1.600 1.600 0 000 3.200zM7.340 12.090a1.600 1.600 0 100-3.200 1.600 1.600 0 000 3.200z',
+  reels: 'M9 3h6a2.500 2.500 0 012.500 2.500v13A2.500 2.500 0 0115 21H9a2.500 2.500 0 01-2.500-2.500v-13A2.500 2.500 0 019 3zM10.500 9.200v5.600l4.400-2.800z',
+  ticket: 'M3.500 8.500A1.500 1.500 0 015 7h14a1.500 1.500 0 011.500 1.500V10a2 2 0 000 4v1.500A1.500 1.500 0 0119 17H5a1.500 1.500 0 01-1.500-1.500V14a2 2 0 000-4zM14.500 7.200v1.300M14.500 11.300v1.400M14.500 15.500v1.300',
+  laptop: 'M6 5h12a1.500 1.500 0 011.500 1.500V16h-15V6.500A1.500 1.500 0 016 5zM2.500 19h19M10 8.500L8 10.500l2 2M14 8.500l2 2-2 2',
+  pass: 'M8.500 2.500L12 7l3.500-4.500M8 7h8a2 2 0 012 2v10a2 2 0 01-2 2H8a2 2 0 01-2-2V9a2 2 0 012-2zM12 14a1.900 1.900 0 100-3.800 1.900 1.900 0 000 3.800zM8.800 18.200c.3-1.500 1.600-2.300 3.200-2.300s2.900.8 3.200 2.300',
+  horn: 'M3.500 10v4.200H7l9 4.300V5.700L7 10zM7.500 14.400l1.200 5.100h2.600l-.9-3.600M19 9.300a4 4 0 010 5.600',
+  cap: 'M12 5L2.500 9.700 12 14.400l9.500-4.700zM6.500 11.800v4.400c0 1.500 2.500 2.800 5.500 2.800s5.500-1.300 5.500-2.800v-4.400M21.500 9.700v5.100',
+  college: 'M3.500 9.500L12 4l8.500 5.500zM5.500 9.500V17M10 9.500V17M14 9.500V17M18.500 9.500V17M3.500 20h17M4.500 17h15',
+  book: 'M12 7c-1.800-1.500-4.500-2-8.500-2v12.500c4 0 6.700.5 8.500 2 1.800-1.500 4.500-2 8.500-2V5c-4 0-6.700.5-8.500 2zM12 7v12.500',
+  flag: 'M6 21V4M6 5c4-2 7 2 12 0v9c-5 2-8-2-12 0',
+  // events, by size
+  major: 'M9 20.500C5.400 18.900 3.300 15.900 3.300 11.800M15 20.500c3.600-1.600 5.700-4.600 5.700-8.700M3.300 11.800C2 10.300 2.100 8.200 3.600 6.700c1.200 1.600 1.100 3.700-.3 5.100zM4.500 16.500c-1.900-.4-3-1.800-3-3.900 2 .3 3.200 1.800 3 3.900zM20.700 11.800c1.300-1.500 1.200-3.600-.3-5.100-1.200 1.600-1.100 3.700.3 5.100zM19.500 16.500c1.900-.4 3-1.800 3-3.900-2 .3-3.200 1.800-3 3.900zM12 6l1.700 3.500 3.800.5-2.800 2.700.7 3.800L12 14.700l-3.400 1.800.7-3.800L6.500 10l3.800-.5z',
+  minor: 'M4 10.500h16V18a2 2 0 01-2 2H6a2 2 0 01-2-2zM4 10.500L3.300 7.700a1.200 1.200 0 01.9-1.500l13-3.100a1.200 1.200 0 011.500.9l.7 2.900zM8 5.300l2.600 3.600M12.700 4.200l2.600 3.500',
+  micro: 'M6.500 11h11l-1.300 8.700a1 1 0 01-1 .8H8.800a1 1 0 01-1-.8zM10.300 11l.5 9.500M13.700 11l-.5 9.500M6.500 11a2.400 2.400 0 01.8-4.600 2.700 2.700 0 014.700-1.900 2.700 2.700 0 014.700 1.900 2.400 2.400 0 01.8 4.600',
 };
 export const Icon = ({ n, s = 20 }) => <svg className="icon" width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={I[n]} /></svg>;
 export const Logo = ({ w = 132, grow }) => <svg className={`logo ${grow ? 'grow' : ''}`} width={w} height={Math.round(w / 1.82)} viewBox="0 0 924.7 507.8" fill="currentColor" role="img" aria-label="Cinematy Hyderabad">
@@ -50,12 +66,13 @@ export function Who({ id }) {
   return p ? <span className="who"><Face id={id} s={20} />{p.id === S.me.id ? 'You' : p.first}{p.away && <em>away</em>}</span> : <span className="nobody">Nobody yet</span>;
 }
 
-export const Head = ({ title, sub, children, back }) => <header className="head">{back && <A to={back[0]} className="backlink"><Icon n="back" s={16} />{back[1]}</A>}<div className="head-row"><div><h1>{title}</h1>{sub && <p className="sub">{sub}</p>}</div>{children && <div className="acts">{children}</div>}</div></header>;
+export const Head = ({ title, sub, children, back, icon }) => <header className="head">{back && <A to={back[0]} className="backlink"><Icon n="back" s={16} />{back[1]}</A>}<div className="head-row"><div className={icon ? 'signed' : ''}>{icon && <Tile icon={icon} />}<div><h1>{title}</h1>{sub && <p className="sub">{sub}</p>}</div></div>{children && <div className="acts">{children}</div>}</div></header>;
 // of: [done, all] draws the same thin line of progress as the cards on Today.
 export const Sec = ({ title, count, children, act, of, className = '' }) => <section className={`sec ${className}`}><div className="sec-h"><h2>{title}{count > 0 && <span className="n">{count}</span>}</h2>{act}</div>{of?.[1] > 0 && <Prog of={of} />}{children}</section>;
 export const Prog = ({ of: [done, all] }) => <div className="prog" aria-hidden="true"><i style={{ width: `${(done / all) * 100}%` }} /></div>;
-// The square at the start of a card: a date, an icon, or the first letter of its name.
-export const Tile = ({ date, icon, name }) => (date ? <time className="tile"><b>{D(date).getDate()}</b>{mon(date)}</time> : <span className="tile" aria-hidden="true">{icon ? <Icon n={icon} s={20} /> : <i>{name[0]}</i>}</span>);
+// The square at the start of a card. An event's shows how big it is: solid, soft or just an outline.
+export const Tile = ({ icon, size }) => <span className={`tile ${size || ''}`} aria-hidden="true"><Icon n={size || icon} s={26} /></span>;
+export const When = ({ date }) => date && <time className="when"><b>{D(date).getDate()}</b>{mon(date)}</time>;
 export const Empty = ({ children, act }) => <div className="empty"><p>{children}</p>{act}</div>;
 export const Tabs = ({ items, value, onChange, label }) => <div className="tabs" role="tablist" aria-label={label}>{items.map(([k, t, n]) => <button key={k} type="button" role="tab" aria-selected={k === value} onClick={() => k !== value && smooth('tab', () => onChange(k))}>{t}{n > 0 && <span className="n">{n}</span>}</button>)}</div>;
 export const Switch = ({ on, onChange, children }) => <button type="button" className="switch" role="switch" aria-checked={on} onClick={() => onChange(!on)}><i />{children}</button>;
@@ -221,8 +238,8 @@ export function Calendar({ items, onAdd, empty }) {
     <div className="cal-w" aria-hidden="true">{['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => <span key={d}>{d}</span>)}</div>
     <div className="cal-g">{days.map((d) => { const a = map[d] || [], off = !d.startsWith(m); return <div key={d} className={`day ${off ? 'off' : ''} ${d === today() ? 'is' : ''} ${pickd === d ? 'pick' : ''} ${a.some((x) => x.tone === 'taken') ? 'taken' : ''}`}>
       <button type="button" className="day-n" aria-label={`${dayMon(d)}, ${a.length ? plural(a.length, 'thing') : 'nothing on'}`} onClick={() => (matchMedia('(max-width: 699px)').matches ? setPick(pickd === d ? null : d) : onAdd?.(d))}><b>{+d.slice(8)}</b>{onAdd && <Icon n="plus" s={14} />}</button>
-      {a.slice(0, 3).map((x) => (x.to ? <A key={x.id} to={x.to} className={`pill ${x.tone}`} title={x.label}>{x.label}</A> : <span key={x.id} className={`pill ${x.tone}`}>{x.label}</span>))}{a.length > 3 && <small>{a.length - 3} more</small>}
+      {a.slice(0, 3).map((x) => (x.to ? <A key={x.id} to={x.to} className={`pill ${x.tone}`} title={x.label}>{x.icon && <Icon n={x.icon} s={14} />}{x.label}</A> : <span key={x.id} className={`pill ${x.tone}`}>{x.label}</span>))}{a.length > 3 && <small>{a.length - 3} more</small>}
       <span className="dots" aria-hidden="true">{a.slice(0, 4).map((x) => <i key={x.id} className={x.tone} />)}</span></div>; })}</div>
-    <div className="agenda"><h4>{pickd ? dayMon(pickd) : 'This month'}</h4>{inMonth.length ? <ul>{inMonth.map((x) => <li key={x.id}><button type="button" disabled={!x.to} onClick={() => go(x.to)}><time>{dayMon(x.date)}</time><span className={x.tone}>{x.label}</span></button></li>)}</ul> : <p className="quiet">{pickd ? 'Nothing on this day.' : empty || 'Nothing this month yet.'}</p>}{!pickd && jump && next('line')}{pickd && onAdd && <Btn kind="line" icon="plus" onClick={() => onAdd(pickd)}>Add something here</Btn>}</div></div>;
+    <div className="agenda"><h4>{pickd ? dayMon(pickd) : 'This month'}</h4>{inMonth.length ? <ul>{inMonth.map((x) => <li key={x.id}><button type="button" disabled={!x.to} onClick={() => go(x.to)}><time>{dayMon(x.date)}</time><span className={x.tone}>{x.icon && <Icon n={x.icon} s={17} />}{x.label}</span></button></li>)}</ul> : <p className="quiet">{pickd ? 'Nothing on this day.' : empty || 'Nothing this month yet.'}</p>}{!pickd && jump && next('line')}{pickd && onAdd && <Btn kind="line" icon="plus" onClick={() => onAdd(pickd)}>Add something here</Btn>}</div></div>;
 }
 export { by, left };

@@ -3,6 +3,8 @@
 //
 // The four spaces: founders (founders only), core (founders and department heads),
 // dept (a head's own team, plus the core team), campus (that campus, plus the core team).
+// How big an event is: a film fest or 150+ people, a workshop, a small activity.
+export const SIZES = ['major', 'minor', 'micro'];
 export const isTeam = (u) => u.is_founder || u.space_kind === 'dept';
 export const isCore = (u) => u.is_founder || (u.space_kind === 'dept' && u.pos === 'head');
 const headOf = (u, slug) => u.is_founder || (u.space_slug === slug && u.pos === 'head');

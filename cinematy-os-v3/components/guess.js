@@ -5,7 +5,7 @@ import * as R from '@/lib/rules';
 export const uid = () => crypto.randomUUID?.() ?? '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16));
 const LIST = { event: 'events', task: 'tasks', post: 'posts', pin: 'pins', person: 'people', space: 'spaces', comment: 'comments' };
 const NEW = {
-  event: { date: null, place: '', about: '', space_id: null, lead_id: null, steps: ['Plan'], shared: [], status: 'on', reply: '' },
+  event: { date: null, place: '', about: '', space_id: null, lead_id: null, steps: ['Plan'], shared: [], size: 'minor', status: 'on', reply: '' },
   task: { event_id: null, space_id: null, step: '', about: '', subs: [], who: null, helpers: [], due: null, wait: '', done_at: null },
   post: { kind: 'Reel', space_id: null, event_id: null, stage: 'Idea', who: null, date: null, idea: '', script: '', shoot_date: null, shoot_place: '', crew: '', editor: null, drive: '', caption: '', approval: '', reply: '', live_url: '', posted_at: null, backs: [] },
   pin: { event_id: null, space_id: null, title: '', body: '', url: '' },

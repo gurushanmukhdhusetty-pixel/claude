@@ -16,6 +16,7 @@
    "name": "Sample meet-up",
    "date": "2027-01-10",
    "lead": "Ravi",
+   "size": "minor",
    "steps": [
     "Plan",
     "Promote"

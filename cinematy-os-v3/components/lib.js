@@ -46,10 +46,15 @@ export const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, 
 export const POS = { head: 'Head', member: 'Member', campus_head: 'Campus Head', events_head: 'Events Head', content_head: 'Content Head' };
 export const CAMPUS_POS = ['campus_head', 'events_head', 'content_head'];
 
+// Every space has its own sign, taken from a film set. A new campus gets one of the last three and keeps it.
+const SIGN = { founders: 'chair', core: 'reel', content: 'reels', events: 'ticket', tech: 'laptop', people: 'pass', outreach: 'horn', mu: 'cap' };
+const iconOf = (s) => SIGN[s.slug] || (s.kind === 'campus' ? ['college', 'book', 'flag'][[...s.id].reduce((n, c) => n + c.charCodeAt(0), 0) % 3] : 'spaces');
+export const SIZES = [['major', 'Major', 'Film fest, or 150+ people'], ['minor', 'Minor', 'Workshops and meet-ups'], ['micro', 'Micro', 'Small activities']];
+export const sizeName = (e) => `${SIZES.find(([k]) => k === e.size)?.[1] || 'Minor'} event`;
 // Turns the plain server state into something the screens can ask questions of.
 // just: tasks ticked a moment ago. Their rows stay where they are until the ticking stops, so the list never moves under a finger.
 export function shape(s, just = new Set()) {
-  const spaces = Object.fromEntries(s.spaces.map((x) => [x.id, x]));
+  const all = s.spaces.map((x) => ({ ...x, icon: iconOf(x) })), spaces = Object.fromEntries(all.map((x) => [x.id, x]));
   const people = s.people.map((p) => ({ ...p }));
   const person = Object.fromEntries(people.map((p) => [p.id, p]));
   const firsts = {};
@@ -80,7 +85,7 @@ export function shape(s, just = new Set()) {
     return true;
   };
   const comments_list = (since) => s.comments.filter((c) => new Date(c.at) > new Date(since));
-  return { ...s, comments_list, allStages: ['Idea', ...s.stages, 'Posted'], spaceList: s.spaces.filter((x) => x.open), spaces, people, person, me, comments, event, post, task, title, late, live, from, spaceTo, canOpen,
+  return { ...s, comments_list, allStages: ['Idea', ...s.stages, 'Posted'], spaceList: all.filter((x) => x.open), spaces, people, person, me, comments, event, post, task, title, late, live, from, spaceTo, canOpen,
     can: { core: R.isCore(me), team: R.isTeam(me), posts: R.canApprovePosts(me), events: R.canApproveEvents(me), manageAll: R.canManageAll(me), propose: R.canPropose(me), add: R.canManageAll(me) || R.isCampusHead(me) || R.isDeptHead(me), pick: (p) => R.picksIdeas(me, p), manage: (p) => R.manages(me, p) } };
 }
 const rank = (S) => (t) => (!S.live(t) ? 9e9 : S.late(t) ? -1e6 + daysTo(t.due) : t.due ? daysTo(t.due) : 1e6);
