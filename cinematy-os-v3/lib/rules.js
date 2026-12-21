@@ -18,6 +18,9 @@ export const inSpace = (u, s) => u.is_founder || (s.kind !== 'founders' && (isCo
 export const seesEvent = (u, e) => isCore(u) || e.lead_id === u.id || home(u, e.space_id) || (e.shared || []).some((id) => home(u, id));
 export const seesPost = (u, p) => isCore(u) || (p.space_id ? home(u, p.space_id) || u.space_slug === 'content' : isTeam(u));
 export const picksIdeas = (u, p) => canApprovePosts(u) || (!!p.space_id && home(u, p.space_id) && ['campus_head', 'content_head'].includes(u.pos));
+// Who you are shown. Founders and heads see everyone. Everyone else sees their own team, the founders,
+// and the two heads who say yes to their posts and events. (People already on something shared with you are added in state.js.)
+export const seesPerson = (u, p) => isCore(u) || p.id === u.id || p.is_founder || (!!u.space_id && (home(u, p.space_id) || canApprovePosts(p) || canApproveEvents(p)));
 export const onTask = (u, t) => t.who === u.id || (t.helpers || []).includes(u.id);
 // Founders and People Operations look after everyone. Other heads look after their own team.
 export const manages = (u, p) => u.is_founder || (!p.is_founder && (canManageAll(u)

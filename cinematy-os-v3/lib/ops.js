@@ -14,6 +14,9 @@ const Us = (v) => [...new Set((Array.isArray(v) ? v : []).filter(isId))].slice(0
 const D = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v)) ? v : null);
 const Url = (v) => { let s = S(1000)(v); if (!s) return ''; if (!/^[a-z][a-z0-9+.-]*:/i.test(s)) s = 'https://' + s; let x; try { x = new URL(s); } catch { no('That link doesn’t look right.'); } if (!/^https?:$/.test(x.protocol)) no('Links must start with https://'); return s; };
 const Steps = (v) => { const a = [...new Set((Array.isArray(v) ? v : String(v || '').split(',')).map(S(24)).filter(Boolean))].slice(0, 6); return a.length ? a : ['Plan']; };
+// A task's sub-tasks: a short list of lines, each with its own tick.
+// The screen may send its own ids, so a line can be ticked before the server has answered.
+const Lines = (v) => { const seen = new Set(); return (Array.isArray(v) ? v : []).map((x) => ({ id: isId(x?.id) && !seen.has(x.id) && seen.add(x.id) ? x.id : randomUUID(), text: S(200)(typeof x === 'object' ? x?.text : x), done: false })).filter((x) => x.text).slice(0, 30); };
 export const KINDS = ['Reel', 'Post', 'Carousel', 'Story', 'Podcast', 'Other'];
 const POS = { dept: ['head', 'member'], campus: ['campus_head', 'events_head', 'content_head', 'member'] };
 
@@ -76,9 +79,9 @@ const update = (table, id, o) => { const k = Object.keys(o); return k.length ? q
 const stages = async () => (await q("SELECT value FROM v3_settings WHERE key = 'stages'"))[0].value;
 
 const OPS = {
-  async add(u, { kind, data = {}, comment }) {
+  async add(u, { kind, id: want, data = {} }) {
     if (!T[kind] || kind === 'comment') no('Unknown item.');
-    const [table, , need] = T[kind], o = pick(kind, data), id = randomUUID();
+    const [table, , need] = T[kind], o = pick(kind, data), id = isId(want) ? want : randomUUID();
     if (need && !o[need]) no('Give it a name first.');
     if (kind === 'event') {
       o.space_id = R.isCore(u) ? U(data.space_id) : u.space_id;
@@ -93,6 +96,7 @@ const OPS = {
     } else if (kind === 'task' || kind === 'pin') {
       o.event_id = U(data.event_id); o.space_id = o.event_id ? null : U(data.space_id);
       if (!(await parentOk(u, o))) no(DENY);
+      if (kind === 'task') o.subs = JSON.stringify(Lines(data.subs));
       if (kind === 'pin' && !o.title && !o.body && !o.url) no('Write something first.');
     } else if (kind === 'person') {
       if (!R.canManageAll(u) && !R.isCampusHead(u) && !R.isDeptHead(u)) no(DENY);
@@ -151,6 +155,22 @@ const OPS = {
     await update('v3_tasks', id, done ? { done_at: new Date(), wait: '' } : { done_at: null });
   },
 
+  // Each change is a single statement on the latest list, so two people ticking at once never undo each other.
+  async sub(u, { id, sub, add, text, done, remove }) {
+    const x = await row('v3_tasks', id);
+    if (x.gone) no('That task was deleted. Undo the delete first.');
+    if (!(await mayEdit(u, 'task', x))) no(DENY);
+    if (add) {
+      const n = Lines(add); if (!n.length) no('Write the sub-task first.');
+      if (!(await q("UPDATE v3_tasks SET subs = subs || $2::jsonb WHERE id = $1 AND jsonb_array_length(subs) + $3 <= 30 AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(subs) s WHERE s->>'id' = ANY($4::text[])) RETURNING id", [id, JSON.stringify(n), n.length, n.map((y) => y.id)])).length) no('A task can have up to 30 sub-tasks. Split this one into two.');
+      return;
+    }
+    const o = { ...(typeof done === 'boolean' ? { done } : {}), ...(text === undefined ? {} : { text: S(200)(text) }) };
+    if (!isId(sub) || (!remove && !Object.keys(o).length)) no('Unknown item.');
+    if (!remove && o.text === '') no('Write the sub-task first.');
+    await q(`UPDATE v3_tasks SET subs = coalesce((SELECT jsonb_agg(${remove ? 's' : "CASE WHEN s->>'id' = $2 THEN s || $3::jsonb ELSE s END"} ORDER BY i) FROM jsonb_array_elements(subs) WITH ORDINALITY a(s, i)${remove ? " WHERE s->>'id' <> $2" : ''}), '[]') WHERE id = $1`, remove ? [id, sub] : [id, sub, JSON.stringify(o)]);
+  },
+
   async back(u, { id }) {
     const x = await row('v3_posts', id);
     if (!R.seesPost(u, x)) no(DENY);
@@ -189,12 +209,12 @@ const OPS = {
     await update('v3_events', id, { status: done ? 'done' : 'on' });
   },
 
-  async comment(u, { on_kind, on_id, text, tags }) {
+  async comment(u, { id, on_kind, on_id, text, tags }) {
     const x = ['event', 'post', 'task', 'space'].includes(on_kind) ? await row(`v3_${on_kind}s`, on_id) : no('Unknown item.');
     const ok = on_kind === 'event' ? R.seesEvent(u, x) : on_kind === 'post' ? R.seesPost(u, x) : on_kind === 'space' ? R.inSpace(u, x) : await mayEdit(u, 'task', x);
     if (!ok) no(DENY);
     const t = S(2000)(text); if (!t) no('Write something first.');
-    await insert('v3_comments', { id: randomUUID(), on_kind, on_id, who: u.id, text: t, tags: Us(tags) });
+    await insert('v3_comments', { id: isId(id) ? id : randomUUID(), on_kind, on_id, who: u.id, text: t, tags: Us(tags) });
   },
   async read(u) { await update('v3_people', u.id, { read_at: new Date() }); },
 

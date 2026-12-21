@@ -1,8 +1,9 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Store, shape, useStore } from './lib';
-import { A, Btn, Face, Field, Icon, Logo, Mark } from './ui';
+import { Store, shape, smooth, useStore } from './lib';
+import { A, Btn, Face, Field, Icon, Logo, Mark, Splash } from './ui';
 import { Add, More, EventForm, MeDialog, NoteDialog, PersonDialog, Search, StageDialog, TaskDialog } from './dialogs';
+import { guess, prep } from './guess';
 import Today, { news } from './Today';
 import { EventPage, Events } from './Events';
 import { ContentSpace, PostPage } from './Content';
@@ -12,46 +13,66 @@ import People from './People';
 const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: JSON.stringify(body).length < 60000 });
 
 export default function App() {
-  const [raw, setRaw] = useState(null), [auth, setAuth] = useState('wait'), [path, setPath] = useState('/'), [toast, setToast] = useState(null), [dlg, setDlg] = useState(null);
-  const chain = useRef(Promise.resolve()), at = useRef(0), tt = useRef();
-  const say = useCallback((text, undo) => { clearTimeout(tt.current); setToast({ text, undo }); tt.current = setTimeout(() => setToast(null), undo ? 8000 : 4000); }, []);
-  const take = (d) => { at.current = Date.now(); setRaw(d); };
+  const [show, setShow] = useState('on'), [ready, setReady] = useState(false), done = useCallback(() => setReady(true), []);
+  // The opening plays in full once per tab. After that, a reload opens the moment the page is ready.
+  useEffect(() => {
+    if (!ready) return;
+    const root = document.documentElement, first = performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? performance.now();
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return setShow(null);
+    let b; const a = setTimeout(() => { setShow('out'); b = setTimeout(() => { setShow(null); root.dataset.seen = ''; try { sessionStorage.setItem('cos-seen', '1'); } catch {} }, 800); }, 'seen' in root.dataset ? 0 : Math.max(0, first + 1250 - performance.now()));
+    return () => { clearTimeout(a); clearTimeout(b); };
+  }, [ready]);
+  return <><Main onReady={done} opened={!show} />{show && <Splash out={show === 'out'} />}</>;
+}
+function Main({ onReady, opened }) {
+  const [raw, setRaw] = useState(null), [auth, setAuth] = useState('wait'), [path, setPath] = useState('/'), [toast, setToast] = useState(null), [dlg, putDlg] = useState(null), [bye, setBye] = useState(false), bt = useRef(), up = useRef(false), swap = useRef(false);
+  // A pop-up slides away before it goes. Opening another one in the meantime wins.
+  const setDlg = useCallback((d) => { if (!d && !up.current) return; swap.current = !!d && up.current; up.current = !!d; clearTimeout(bt.current); setBye(!d); if (d) putDlg(d); else bt.current = setTimeout(() => { putDlg(null); setBye(false); }, 180); }, []);
+  const chain = useRef(Promise.resolve()), at = useRef(0), tt = useRef(), pend = useRef([]), [just, setJust] = useState(() => new Set()), jt = useRef();
+  const linger = useCallback((id) => { setJust((s) => new Set(s).add(id)); clearTimeout(jt.current); jt.current = setTimeout(() => smooth('tab', () => setJust(new Set())), 750); }, []);
+  const say = useCallback((text, undo) => { clearTimeout(tt.current); setToast({ text, undo, id: Math.random() }); tt.current = setTimeout(() => { setToast((t) => t && { ...t, bye: true }); tt.current = setTimeout(() => setToast(null), 200); }, undo ? 8000 : 4000); }, []);
+  // What the server says, plus any later changes it hasn't heard about yet.
+  const take = (d) => { at.current = Date.now(); for (const p of pend.current) if (p.on) p.now(d); setRaw(d); };
   const load = useCallback(() => (chain.current = chain.current.then(async () => {
-    try { const r = await fetch('/api/state'); if (r.status === 401) return setAuth('out'); if (!r.ok) throw 0; take(await r.json()); setAuth('in'); } catch { setAuth((a) => (a === 'in' ? a : 'down')); }
+    try { const r = await fetch('/api/state'); if (r.status === 401) return setAuth('out'); if (!r.ok) throw 0; const d = await r.json(), on = () => { take(d); setAuth('in'); }; document.querySelector('.gate.login') ? smooth('page', on) : on(); } catch { setAuth((a) => (a === 'in' ? a : 'down')); }
   })), []);
-  // One change at a time, in order. Every reply brings the latest of everything, so nothing has to keep asking.
-  const act = useCallback((body, { ok, undo, now } = {}) => {
-    if (now) setRaw((s) => { const c = structuredClone(s); now(c); return c; });
+  // Every change shows at once and is saved behind it, one at a time and in order. Every reply brings the latest of everything.
+  // glide: fade from the old list to the new one.
+  const act = useCallback((b, { ok, undo, now, glide } = {}) => {
+    const body = prep(b), p = { now: now === undefined ? guess(body) : now, on: false };
+    const put = () => { p.on = true; setRaw((s) => { if (!s) return s; const c = structuredClone(s); p.now(c); return c; }); }, show = () => pend.current.includes(p) && (glide ? smooth('tab', put) : put()), end = () => { pend.current = pend.current.filter((x) => x !== p); };
+    if (p.now) { pend.current.push(p); show(); }
     return (chain.current = chain.current.then(async () => {
       try {
         const r = await post('/api/do', body), d = await r.json().catch(() => ({}));
-        if (r.status === 401) { setAuth('out'); return null; }
-        if (!r.ok) { say(d.error || 'That didn’t save. Try again.'); if (now) load(); return null; }
-        take(d.state); if (ok) say(ok, undo); return d;
-      } catch { say('No connection. That didn’t save.'); if (now) load(); return null; }
+        if (r.status === 401) { end(); setAuth('out'); return null; }
+        if (!r.ok) { end(); say(d.error || 'That didn’t save. Try again.'); if (p.now) load(); return null; }
+        end(); take(d.state); if (ok) say(ok, undo); return d;
+      } catch { end(); say('No connection. That didn’t save.'); if (p.now) load(); return null; }
     }));
   }, [say, load]);
-  const go = useCallback((to) => { setDlg(null); if (to !== location.pathname) { history.pushState(null, '', to); setPath(to); scrollTo(0, 0); } }, []);
+  const go = useCallback((to) => { setDlg(null); const from = location.pathname; if (to === from) return; history.pushState(null, '', to); const n = (x) => x.split('/').filter(Boolean).length; smooth(n(to) > n(from) && n(from) ? 'deeper' : n(to) < n(from) && n(to) ? 'back' : 'page', () => { setPath(to); scrollTo(0, 0); }); }, [setDlg]);
   useEffect(() => {
     setPath(location.pathname); load();
     const back = () => { setDlg(null); setPath(location.pathname); }, see = () => { if (document.visibilityState === 'visible' && at.current && Date.now() - at.current > 60000) load(); };
     addEventListener('popstate', back); addEventListener('focus', see); document.addEventListener('visibilitychange', see);
     return () => { removeEventListener('popstate', back); removeEventListener('focus', see); document.removeEventListener('visibilitychange', see); };
-  }, [load]);
-  const S = useMemo(() => raw && shape(raw), [raw]);
-  if (auth === 'wait') return <main className="gate"><Logo w={190} /></main>;
-  if (auth === 'down') return <main className="gate"><Logo w={190} /><p>Can’t reach Cinematy OS right now.</p><Btn kind="light" onClick={() => { setAuth('wait'); load(); }}>Try again</Btn></main>;
+  }, [load, setDlg]);
+  const S = useMemo(() => raw && shape(raw, just), [raw, just]);
+  useEffect(() => { if (auth !== 'wait') onReady(); }, [auth, onReady]);
+  if (auth === 'wait') return opened ? <main className="gate"><Logo w={230} /><span className="beam" /></main> : null;
+  if (auth === 'down') return <main className="gate"><Logo w={230} /><p>Can’t reach Cinematy OS right now.</p><Btn kind="light" onClick={() => { setAuth('wait'); load(); }}>Try again</Btn></main>;
   if (auth === 'out') return <Login onIn={load} />;
   if (S.must_change) return <FirstPassword name={S.me.first} onDone={load} />;
-  const store = { S, act, go, say, load, path, open: setDlg, signOut: async () => { await post('/api/auth', { action: 'out' }); setRaw(null); setDlg(null); history.replaceState(null, '', '/'); setPath('/'); setAuth('out'); } };
+  const store = { S, linger, bye, swap: swap.current, act, go, say, load, path, open: setDlg, signOut: async () => { await post('/api/auth', { action: 'out' }); setRaw(null); setDlg(null); history.replaceState(null, '', '/'); setPath('/'); setAuth('out'); } };
   return <Store.Provider value={store}><Shell path={path}><Screen path={path} /></Shell>
     {dlg && <Dialogs d={dlg} close={() => setDlg(null)} />}
-    <div className="toast-w" aria-live="polite">{toast && <div className="toast"><span>{toast.text}</span>{toast.undo && <button type="button" onClick={() => { act(toast.undo, { ok: 'Brought back' }); }}>Undo</button>}</div>}</div></Store.Provider>;
+    <div className="toast-w" aria-live="polite">{toast && <div key={toast.id} className={`toast ${toast.bye ? 'bye' : ''}`}><span>{toast.text}</span>{toast.undo && <button type="button" onClick={() => { act(toast.undo, { ok: 'Brought back' }); }}>Undo</button>}</div>}</div></Store.Provider>;
 }
 
 function Dialogs({ d, close }) {
   const p = { onClose: close };
-  return d.add ? <Add key="add" {...p} at={d.add} /> : d.task ? <TaskDialog key={d.task} {...p} id={d.task} /> : d.note ? <NoteDialog key={d.note} {...p} id={d.note} /> : d.person ? <PersonDialog key={d.person} {...p} id={d.person} preset={d.preset} /> : d.event ? <EventForm {...p} id={d.event} /> : d.me ? <MeDialog {...p} /> : d.more ? <More {...p} /> : d.search ? <Search {...p} /> : d.stages ? <StageDialog {...p} /> : null;
+  return d.add ? <Add key="add" {...p} at={d.add} /> : d.task ? <TaskDialog key={d.task} {...p} id={d.task} /> : d.note ? <NoteDialog key={d.note} {...p} id={d.note} /> : d.person ? <PersonDialog key={d.person} {...p} id={d.person} preset={d.preset} keep={d.keep} /> : d.event ? <EventForm {...p} id={d.event} keep={d.keep} /> : d.me ? <MeDialog {...p} /> : d.more ? <More {...p} /> : d.search ? <Search {...p} /> : d.stages ? <StageDialog {...p} /> : null;
 }
 
 function Screen({ path }) {
@@ -68,7 +89,7 @@ function Shell({ path, children }) {
   const { S, open, go } = useStore(), n = news(S).length + (S.can.posts ? S.posts.filter((p) => p.stage === 'Review').length : 0) + (S.can.events ? S.events.filter((e) => e.status === 'asked').length : 0);
   const on = (p) => (p === '/' ? path === '/' || path === '/today' : path === p || path.startsWith(p + '/'));
   const Nav = ({ to, n: icon, children: c, badge, cls = '' }) => <A to={to} className={`nav ${cls}`} aria-current={on(to) ? 'page' : undefined}><Icon n={icon} /><span>{c}</span>{badge > 0 && <b>{badge}</b>}</A>;
-  const mine = S.spaceList.filter((s) => s.open), sp = (k) => mine.filter((s) => s.kind === k);
+  const sp = (k) => S.spaceList.filter((s) => s.kind === k);
   useEffect(() => {
     const h = (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); open({ search: true }); } };
     addEventListener('keydown', h); return () => removeEventListener('keydown', h);
@@ -81,8 +102,8 @@ function Shell({ path, children }) {
       <nav aria-label="Spaces" className="rail-sp"><A to="/spaces" className="rail-h" aria-current={path === '/spaces' ? 'page' : undefined}>Spaces<Icon n="next" s={14} /></A>
         {sp('founders').map((s) => <A key={s.id} to={S.spaceTo(s)} className="nav top-n" aria-current={path === S.spaceTo(s) ? 'page' : undefined}><span>{s.name}</span><Icon n="lock" s={15} /></A>)}
         {sp('core').map((s) => <A key={s.id} to={S.spaceTo(s)} className="nav top-n" aria-current={path === S.spaceTo(s) ? 'page' : undefined}><span>{s.name}</span></A>)}
-        {sp('dept').length > 0 && <><p>Own teams</p>{sp('dept').map((s) => <Sub key={s.id} s={s} />)}</>}
-        {sp('campus').length > 0 && <><p>Campus teams</p>{sp('campus').map((s) => <Sub key={s.id} s={s} />)}</>}</nav>
+        {sp('dept').length > 0 && <><p>{S.can.core ? 'Own teams' : 'Your team'}</p>{sp('dept').map((s) => <Sub key={s.id} s={s} />)}</>}
+        {sp('campus').length > 0 && <><p>{S.can.core ? 'Campus teams' : 'Your campus'}</p>{sp('campus').map((s) => <Sub key={s.id} s={s} />)}</>}</nav>
       <button type="button" className="rail-me" onClick={() => open({ me: true })}><Face id={S.me.id} s={34} /><span><b>{S.me.name}</b><small>{S.title(S.me)}</small></span></button>
     </aside>
     <header className="top"><A to="/"><Mark />Cinematy OS</A><span><button type="button" onClick={() => open({ search: true })} aria-label="Search"><Icon n="search" s={21} /></button><button type="button" onClick={() => open({ me: true })} aria-label="You"><Face id={S.me.id} s={30} /></button></span></header>

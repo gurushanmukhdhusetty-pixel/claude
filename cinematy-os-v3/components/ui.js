@@ -1,7 +1,9 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useStore, by, ago, dayMon, daysTo, host, iso, today, D, sortTasks, plural, updateText, left } from './lib';
+import { useStore, by, ago, dayMon, daysTo, host, iso, today, D, mon, sortTasks, plural, updateText, left, smooth } from './lib';
+import { uid } from './guess';
+import { LEAVES, LETTERS, STEMS } from './logo';
 
 const I = {
   more: 'M5 7h14M5 12h14M5 17h9', out: 'M14 5H6v14h8M10 12h10M17 8.500l3.500 3.500-3.500 3.500',
@@ -17,7 +19,10 @@ const I = {
   heart: 'M12 20s-7.500-4.600-7.500-10A4.300 4.300 0 0112 7.300 4.300 4.300 0 0119.500 10c0 5.400-7.500 10-7.500 10z', clock: 'M12 20a8 8 0 100-16 8 8 0 000 16zM12 8v4.500l3 1.500', pin: 'M12 21s-6.500-5.700-6.500-11a6.500 6.500 0 0113 0c0 5.300-6.500 11-6.500 11zM12 12.200a2.200 2.200 0 100-4.400 2.200 2.200 0 000 4.400', eye: 'M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 14.800a2.800 2.800 0 100-5.600 2.800 2.800 0 000 5.600',
 };
 export const Icon = ({ n, s = 20 }) => <svg className="icon" width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={I[n]} /></svg>;
-export const Logo = ({ w = 132 }) => <span className="logo" style={{ width: w, height: Math.round(w / 1.82) }} role="img" aria-label="Cinematy Hyderabad" />;
+export const Logo = ({ w = 132, grow }) => <svg className={`logo ${grow ? 'grow' : ''}`} width={w} height={Math.round(w / 1.82)} viewBox="0 0 924.7 507.8" fill="currentColor" role="img" aria-label="Cinematy Hyderabad">
+  {STEMS.map((d, i) => <path key={i} className="stem" d={d} />)}{LEAVES.map(([a, x, y, d], i) => <path key={i} className="leaf" d={d} style={grow && { '--a': a, transformOrigin: `${x}px ${y}px` }} />)}{LETTERS.map((d, i) => <path key={i} className="ltr" d={d} style={grow && { '--a': i < 8 ? i : i + 4 }} />)}</svg>;
+// The opening: the laurel grows, then the black parts like cinema bars. The line of light only shows if the wait is long.
+export const Splash = ({ out }) => <div className={`splash ${out ? 'out' : ''}`} role="status" aria-label="Opening Cinematy OS"><i /><i /><div><Logo w={230} grow /><span className="beam" /></div></div>;
 
 export const Mark = () => <span className="mark" aria-hidden="true">C<i /></span>;
 
@@ -39,27 +44,34 @@ export function Face({ id, s = 26 }) {
   if (!p) return <span className="face none" style={{ width: s, height: s }} aria-hidden="true">?</span>;
   return <span className={`face ${p.is_founder ? 'f' : p.pos !== 'member' ? 'h' : ''} ${p.away ? 'away' : ''}`} style={{ width: s, height: s, fontSize: s * 0.38 }} title={p.name + (p.away ? ' (away)' : '')} aria-hidden="true">{p.code}</span>;
 }
-export const Faces = ({ ids, s = 26, max = 5 }) => <span className="faces">{ids.slice(0, max).map((i) => <Face key={i} id={i} s={s} />)}{ids.length > max && <span className="face more" style={{ width: s, height: s, fontSize: s * 0.36 }}>+{ids.length - max}</span>}</span>;
+export const Faces = ({ ids, s = 26, max = 5 }) => <span className="faces">{ids.slice(0, max).map((i) => <Face key={i} id={i} s={s} />)}{ids.length > max && <span className="face extra" style={{ width: s, height: s, fontSize: s * 0.36 }}>+{ids.length - max}</span>}</span>;
 export function Who({ id }) {
   const { S } = useStore(), p = S.person[id];
   return p ? <span className="who"><Face id={id} s={20} />{p.id === S.me.id ? 'You' : p.first}{p.away && <em>away</em>}</span> : <span className="nobody">Nobody yet</span>;
 }
 
 export const Head = ({ title, sub, children, back }) => <header className="head">{back && <A to={back[0]} className="backlink"><Icon n="back" s={16} />{back[1]}</A>}<div className="head-row"><div><h1>{title}</h1>{sub && <p className="sub">{sub}</p>}</div>{children && <div className="acts">{children}</div>}</div></header>;
-export const Sec = ({ title, count, children, act, className = '' }) => <section className={`sec ${className}`}><div className="sec-h"><h2>{title}{count > 0 && <span className="n">{count}</span>}</h2>{act}</div>{children}</section>;
+// of: [done, all] draws the same thin line of progress as the cards on Today.
+export const Sec = ({ title, count, children, act, of, className = '' }) => <section className={`sec ${className}`}><div className="sec-h"><h2>{title}{count > 0 && <span className="n">{count}</span>}</h2>{act}</div>{of?.[1] > 0 && <Prog of={of} />}{children}</section>;
+export const Prog = ({ of: [done, all] }) => <div className="prog" aria-hidden="true"><i style={{ width: `${(done / all) * 100}%` }} /></div>;
+// The square at the start of a card: a date, an icon, or the first letter of its name.
+export const Tile = ({ date, icon, name }) => (date ? <time className="tile"><b>{D(date).getDate()}</b>{mon(date)}</time> : <span className="tile" aria-hidden="true">{icon ? <Icon n={icon} s={20} /> : <i>{name[0]}</i>}</span>);
 export const Empty = ({ children, act }) => <div className="empty"><p>{children}</p>{act}</div>;
-export const Tabs = ({ items, value, onChange, label }) => <div className="tabs" role="tablist" aria-label={label}>{items.map(([k, t, n]) => <button key={k} type="button" role="tab" aria-selected={k === value} onClick={() => onChange(k)}>{t}{n > 0 && <span className="n">{n}</span>}</button>)}</div>;
+export const Tabs = ({ items, value, onChange, label }) => <div className="tabs" role="tablist" aria-label={label}>{items.map(([k, t, n]) => <button key={k} type="button" role="tab" aria-selected={k === value} onClick={() => k !== value && smooth('tab', () => onChange(k))}>{t}{n > 0 && <span className="n">{n}</span>}</button>)}</div>;
 export const Switch = ({ on, onChange, children }) => <button type="button" className="switch" role="switch" aria-checked={on} onClick={() => onChange(!on)}><i />{children}</button>;
 
-export function Dialog({ onClose, title, children, wide, foot }) {
-  const r = useRef();
+export function Dialog({ onClose, title, label, children, wide, foot }) {
+  const r = useRef(), { bye, swap } = useStore(), [into] = useState(swap);
   useEffect(() => { const d = r.current; if (!d.open) d.showModal(); const h = document.documentElement; h.style.setProperty('--sb', innerWidth - h.clientWidth + 'px'); h.classList.add('held'); return () => { document.documentElement.classList.remove('held'); }; }, []);
-  return <dialog ref={r} className={wide ? 'wide' : ''} onCancel={(e) => { e.preventDefault(); onClose(); }} onMouseDown={(e) => { if (e.target === r.current) onClose(); }} aria-label={typeof title === 'string' ? title : undefined}>
-    <div className="dlg"><div className="dlg-h"><h2>{title}</h2><IconBtn n="x" label="Close" onClick={onClose} /></div><div className="dlg-b">{children}</div>{foot && <div className="dlg-f">{foot}</div>}</div>
+  return <dialog ref={r} className={`${wide ? 'wide' : ''} ${bye ? 'bye' : ''} ${into ? 'swap' : ''}`} onCancel={(e) => { e.preventDefault(); onClose(); }} onMouseDown={(e) => { if (e.target === r.current) onClose(); }} aria-label={label || title}>
+    <div className="dlg"><div className="dlg-h">{typeof title === 'string' ? <h2>{title}</h2> : title}<IconBtn n="x" label="Close" onClick={onClose} /></div><div className="dlg-b">{children}</div>{foot && <div className="dlg-f">{foot}</div>}</div>
   </dialog>;
 }
 // group: for a row of buttons, where a real label would press the first one.
-export const Field = ({ label, hint, group, children }) => { const T = group ? 'div' : 'label'; return <T className="field" {...(group ? { role: 'group', 'aria-label': label } : {})}><span>{label}</span>{children}{hint && <small>{hint}</small>}</T>; };
+export const Field = ({ label, hint, note, group, children }) => { const T = group ? 'div' : 'label'; return <T className="field" {...(group ? { role: 'group', 'aria-label': label } : {})}><span>{label}{note && <em>{note}</em>}</span>{children}{hint && <small>{hint}</small>}</T>; };
+
+// Boxes grow with their text. Older browsers need a hand.
+const fit = (e) => { if (!e || CSS.supports('field-sizing', 'content')) return; e.style.height = 'auto'; e.style.height = e.scrollHeight + 2 + 'px'; };
 
 // A box that saves itself: a moment after you stop typing, and when you leave it.
 const LIST = { person: 'people' };
@@ -71,12 +83,12 @@ export function Auto({ kind, id, field, line, rows = 3, type = 'text', placehold
   const dirty = () => cur.current.trim() !== base.current.trim();
   const put = (x) => { cur.current = x; setV(x); };
   useEffect(() => { if (!dirty() && value !== base.current) { base.current = value; put(value); } }, [value]);
-  useEffect(() => { const e = el.current; if (line || !e || CSS.supports('field-sizing', 'content')) return; e.style.height = 'auto'; e.style.height = e.scrollHeight + 2 + 'px'; }, [v, line]);
+  useEffect(() => { if (!line) fit(el.current); }, [v, line]);
   const save = saveRef.current = async () => {
     clearTimeout(t.current);
     if (busy.current || !dirty()) return;
     busy.current = true; const sent = cur.current; setSt('Saving…');
-    const r = await act({ op: 'set', kind, id, data: { [field]: sent }, was: { [field]: base.current } });
+    const r = await act({ op: 'set', kind, id, data: { [field]: sent }, was: { [field]: base.current } }, { now: null });
     busy.current = false;
     if (!r) { setSt('Not saved'); if (line) { put(base.current); setSt(''); } return; }
     const now = r.state[LIST[kind] || kind + 's'].find((x) => x.id === id)?.[field] ?? sent;
@@ -91,7 +103,7 @@ export function Auto({ kind, id, field, line, rows = 3, type = 'text', placehold
 export function PersonSelect({ value, onChange, on = {}, none = 'Nobody yet', ...p }) {
   const { S } = useStore();
   const ok = S.people.filter((x) => S.canOpen(x, on) || x.id === value);
-  const groups = [['Founders', ok.filter((x) => x.is_founder)], ...S.spaceList.filter((s) => ['dept', 'campus'].includes(s.kind)).map((s) => [s.name, ok.filter((x) => !x.is_founder && x.space_id === s.id)])].filter(([, a]) => a.length);
+  const groups = [['Founders', ok.filter((x) => x.is_founder)], ...S.spaceList.filter((s) => ['dept', 'campus'].includes(s.kind)).map((s) => [s.name, ok.filter((x) => !x.is_founder && x.space_id === s.id)]), ['Others', ok.filter((x) => !x.is_founder && !S.spaces[x.space_id]?.open)]].filter(([, a]) => a.length);
   return <select value={value || ''} onChange={(e) => onChange(e.target.value || null)} {...p}><option value="">{none}</option>{groups.map(([g, a]) => <optgroup key={g} label={g}>{a.map((x) => <option key={x.id} value={x.id}>{x.id === S.me.id ? `${x.first} (you)` : x.first}{x.away ? ' (away)' : ''}</option>)}</optgroup>)}</select>;
 }
 export function PeoplePick({ value, onChange, on = {}, skip }) {
@@ -102,58 +114,86 @@ export function PeoplePick({ value, onChange, on = {}, skip }) {
 
 export function Due({ t }) {
   const { S } = useStore();
-  if (!t.due || t.done_at) return null;
+  if (!t.due || !S.live(t)) return null;
   return <span className={`due ${S.late(t) ? 'late' : daysTo(t.due) <= 1 ? 'soon' : ''}`}>{S.late(t) || daysTo(t.due) >= 0 ? by(t.due) : `Was due ${dayMon(t.due)}`}</span>;
 }
 export function Tick({ t }) {
-  const { act } = useStore(), done = !!t.done_at;
-  return <button type="button" className={`tick ${done ? 'on' : ''}`} role="checkbox" aria-checked={done} aria-label={`${t.text}, done`} onClick={() => act({ op: 'done', id: t.id, done: !done }, { now: (s) => { const x = s.tasks.find((y) => y.id === t.id); if (x) x.done_at = done ? null : new Date().toISOString(); } })}><Icon n="check" s={14} /></button>;
+  const { act, linger } = useStore(), done = !!t.done_at;
+  return <button type="button" className={`tick ${done ? 'on' : ''}`} role="checkbox" aria-checked={done} aria-label={`${t.text}, done`} onClick={() => { if (!done) linger(t.id); act({ op: 'done', id: t.id, done: !done }); }}><Icon n="check" s={14} /></button>;
 }
 // Who may be given a task: people who can already open the place it lives in.
 export const taskOn = (S, t) => (S.event[t.event_id] ? { event: S.event[t.event_id] } : t.space_id && S.spaces[t.space_id]?.open ? { space: S.spaces[t.space_id] } : { task: t });
 export function Give({ t }) {
   const { S, act } = useStore();
   return <span className="give"><span aria-hidden="true">Give to someone<Icon n="next" s={13} /></span><PersonSelect value={null} none="Give to" on={taskOn(S, t)} aria-label={`Give to someone: ${t.text}`}
-    onChange={(who) => who && act({ op: 'set', kind: 'task', id: t.id, data: { who } }, { ok: who === S.me.id ? 'It’s on your list' : `Given to ${S.person[who]?.first}`, undo: { op: 'set', kind: 'task', id: t.id, data: { who: null } } })} /></span>;
+    onChange={(who) => who && act({ op: 'set', kind: 'task', id: t.id, data: { who } }, { glide: true, ok: who === S.me.id ? 'It’s on your list' : `Given to ${S.person[who]?.first}`, undo: { op: 'set', kind: 'task', id: t.id, data: { who: null } } })} /></span>;
 }
+const tickSub = (act, t, s) => act({ op: 'sub', id: t.id, sub: s.id, done: !s.done });
+const SubTick = ({ s, onClick }) => <button type="button" className={`stick ${s.done ? 'on' : ''}`} role="checkbox" aria-checked={s.done} aria-label={`${s.text}, done`} onClick={onClick}><Icon n="check" s={11} /></button>;
+// Sub-tasks under a task, ticked right where you see them. A long list shows what is left, and opens for the rest.
+function Subs({ t, short }) {
+  const { act, open } = useStore(), a = t.subs, show = short && a.length > 4 ? a.filter((s) => !s.done).slice(0, 3) : a;
+  return a.length > 0 && <ul className="subs">{show.map((s) => <li key={s.id}><SubTick s={s} onClick={() => tickSub(act, t, s)} /><span className={s.done ? 'off' : ''} onClick={() => tickSub(act, t, s)}>{s.text}</span></li>)}{show.length < a.length && <li><button type="button" className="subs-m" onClick={() => open({ task: t.id })}>{a.filter((s) => s.done).length} of {a.length} done. See all</button></li>}</ul>;
+}
+function SubText({ s, onSave }) {
+  const [v, setV] = useState(s.text), el = useRef(), save = useRef();
+  save.current = () => { const x = v.trim(); if (!x) setV(s.text); else if (x !== s.text) onSave(x); };
+  useEffect(() => setV(s.text), [s.text]); useEffect(() => fit(el.current), [v]); useEffect(() => () => save.current(), []);
+  return <textarea ref={el} rows={1} maxLength={200} value={v} aria-label="Sub-task" className={s.done ? 'off' : ''} onChange={(e) => setV(e.target.value.replace(/\n/g, ' '))} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }} onBlur={() => save.current()} />;
+}
+// The list you can edit. Enter adds the next one, and a pasted list becomes one sub-task per line.
+export function SubList({ items, onAdd, onTick, onText, onRemove, draft }) {
+  const [v, setV] = useState(''), cur = useRef(''), later = useRef(), add = useRef();
+  const put = (x) => { cur.current = x; if (draft) draft.current = x; setV(x); };
+  add.current = (text) => { clearTimeout(later.current); const a = text.split('\n').map((x) => x.replace(/^\s*(?:[-*•◦–]|\d+[.)])\s+/, '').trim()).filter(Boolean); put(''); if (a.length) onAdd(a); };
+  useEffect(() => () => { if (cur.current.trim()) add.current(cur.current); }, []);
+  return <ul className="subs edit">{items.map((s) => <li key={s.id}>{onTick ? <SubTick s={s} onClick={() => onTick(s)} /> : <span className="stick" />}<SubText s={s} onSave={(x) => onText(s, x)} /><button type="button" className="sub-x" aria-label={`Remove ${s.text}`} onClick={() => onRemove(s)}><Icon n="x" s={14} /></button></li>)}
+    <li className="new"><span className="stick"><Icon n="plus" s={11} /></span><input value={v} maxLength={200} placeholder={items.length ? 'Add another' : 'Add a sub-task'} aria-label="Add a sub-task" enterKeyHint="next" onChange={(e) => put(e.target.value)} onFocus={() => clearTimeout(later.current)} onBlur={() => { later.current = setTimeout(() => add.current(cur.current), 250); }}
+      onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); add.current(cur.current); } }} onPaste={(e) => { const x = e.clipboardData.getData('text'); if (x.trim().includes('\n')) { e.preventDefault(); add.current(cur.current + x); } }} /></li></ul>;
+}
+export function TaskSubs({ t }) {
+  const { act } = useStore();
+  return <SubList items={t.subs} onAdd={(add) => act({ op: 'sub', id: t.id, add })} onTick={(s) => tickSub(act, t, s)} onText={(s, text) => act({ op: 'sub', id: t.id, sub: s.id, text })} onRemove={(s) => act({ op: 'sub', id: t.id, sub: s.id, remove: true }, { ok: 'Sub-task removed', undo: { op: 'sub', id: t.id, add: [s.text] } })} />;
+}
+// Every task reads the same way: one headline, the context, its sub-tasks, then who has it.
 export function Task({ t, from, hideWho, give, short }) {
-  const { S, open } = useStore(), n = S.comments[t.id]?.length, free = give && !t.who && !t.done_at;
-  const main = <button type="button" className="task-b" onClick={() => open({ task: t.id })}><span className="task-t">{t.text}</span>{t.about && <span className={`task-d ${from || short ? 'short' : ''}`}>{t.about}</span>}
-    <span className="meta">{!free && (!hideWho || t.who !== S.me.id) && <Who id={t.who} />}{t.helpers.length > 0 && <span>with {t.helpers.map((h) => (h === S.me.id ? 'you' : S.person[h]?.first)).filter(Boolean).join(', ')}</span>}{from && <span>{S.from(t)}</span>}{t.wait && !t.done_at && <span className="wait">Waiting for {t.wait}</span>}{n > 0 && <span className="cn"><Icon n="chat" s={14} />{n}</span>}</span></button>;
-  return <li className={`task ${t.done_at ? 'done' : ''}`}><Tick t={t} />{free ? <div className="task-c">{main}<Give t={t} /></div> : main}<Due t={t} /></li>;
+  const { S, open } = useStore(), n = S.comments[t.id]?.length, free = give && !t.who && S.live(t), see = () => open({ task: t.id });
+  const main = <><button type="button" className="task-b" onClick={see}><span className="task-t">{t.text}</span>{t.about && <span className={`task-d ${from || short ? 'short' : ''}`}>{t.about}</span>}</button><Subs t={t} short={from || short} />
+    <span className="meta" onClick={see}>{!free && (!hideWho || t.who !== S.me.id) && <Who id={t.who} />}{t.helpers.length > 0 && <span>with {t.helpers.map((h) => (h === S.me.id ? 'you' : S.person[h]?.first)).filter(Boolean).join(', ')}</span>}{from && <span>{S.from(t)}</span>}{t.wait && !t.done_at && <span className="wait">Waiting for {t.wait}</span>}{n > 0 && <span className="cn"><Icon n="chat" s={14} />{n}</span>}</span></>;
+  return <li className={`task ${t.done_at ? 'done' : ''}`}><Tick t={t} /><div className="task-c">{main}{free && <Give t={t} />}</div><Due t={t} /></li>;
 }
 export function Tasks({ list, from, hideWho, empty }) {
   const { S } = useStore(), [all, setAll] = useState(false);
-  const a = sortTasks(S, list), open = a.filter((t) => !t.done_at), done = a.filter((t) => t.done_at);
+  const a = sortTasks(S, list), open = a.filter(S.live), done = a.filter((t) => !S.live(t));
   return <>{open.length ? <ul className="tasks">{open.map((t) => <Task key={t.id} t={t} from={from} hideWho={hideWho} />)}</ul> : empty}
     {done.length > 0 && <><button type="button" className="fold" aria-expanded={all} onClick={() => setAll(!all)}><Icon n="next" s={15} />{done.length} done</button>{all && <ul className="tasks">{done.map((t) => <Task key={t.id} t={t} from={from} hideWho={hideWho} />)}</ul>}</>}</>;
 }
 
 const rich = (S, t) => t.split(/(@[\p{L}.]+|https?:\/\/\S+)/u).map((x, i) => (/^https?:/.test(x) ? <a key={i} href={x} target="_blank" rel="noreferrer">{host(x)}</a> : x[0] === '@' && S.people.some((p) => '@' + p.first.split(' ')[0] === x) ? <b key={i}>{x}</b> : x));
 export function Comments({ kind, id, on, empty = 'Nobody has said anything yet.' }) {
-  const { S, act } = useStore(), [v, setV] = useState(''), [busy, setBusy] = useState(false), ta = useRef();
+  const { S, act } = useStore(), [v, setV] = useState(''), ta = useRef();
   const list = S.comments[id] || [], who = S.people.filter((p) => p.id !== S.me.id && S.canOpen(p, on));
   const m = v.match(/@([\p{L}]*)$/u), hits = m ? who.filter((p) => p.first.toLowerCase().startsWith(m[1].toLowerCase())).slice(0, 6) : [];
-  const send = async () => {
-    if (!v.trim() || busy) return; setBusy(true);
-    const tags = who.filter((p) => new RegExp('@' + p.first.split(' ')[0] + '(?![\\p{L}])', 'iu').test(v)).map((p) => p.id);
-    if (await act({ op: 'comment', on_kind: kind, on_id: id, text: v, tags })) setV(''); setBusy(false);
+  const send = () => {
+    if (!v.trim()) return; const text = v;
+    const tags = who.filter((p) => new RegExp('@' + p.first.split(' ')[0] + '(?![\\p{L}])', 'iu').test(text)).map((p) => p.id);
+    setV(''); act({ op: 'comment', on_kind: kind, on_id: id, text, tags }).then((r) => { if (!r) setV((x) => (x ? `${text}\n${x}` : text)); });
   };
   return <div className="talk">{list.length ? <ul>{list.map((c) => <li key={c.id}><Face id={c.who} s={28} /><div><p className="by"><b>{S.person[c.who]?.first || 'Someone who left'}</b><time>{ago(c.at)}</time>{(c.who === S.me.id || S.me.is_founder) && <button type="button" onClick={() => act({ op: 'remove', kind: 'comment', id: c.id }, { ok: 'Comment deleted', undo: { op: 'remove', kind: 'comment', id: c.id, undo: true } })}>Delete</button>}</p><p>{rich(S, c.text)}</p></div></li>)}</ul> : <p className="quiet">{empty}</p>}
     {hits.length > 0 && <div className="chips tagline">{hits.map((p) => <button key={p.id} type="button" className="chip" onClick={() => { setV(v.replace(/@[\p{L}]*$/u, '@' + p.first.split(' ')[0] + ' ')); ta.current.focus(); }}>{p.first}</button>)}</div>}
-    <div className="say"><textarea ref={ta} rows={1} value={v} onChange={(e) => setV(e.target.value)} placeholder="Say something. Type @ to tag someone." aria-label="Write a comment" onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); hits.length === 1 && m[1] && m[1].toLowerCase() !== hits[0].first.toLowerCase() ? setV(v.replace(/@[\p{L}]*$/u, '@' + hits[0].first.split(' ')[0] + ' ')) : send(); } }} /><button type="button" className="send" disabled={!v.trim() || busy} onClick={send} aria-label="Send"><Icon n="go" s={18} /></button></div></div>;
+    <div className="say"><textarea ref={ta} rows={1} value={v} onChange={(e) => setV(e.target.value)} placeholder="Say something. Type @ to tag someone." aria-label="Write a comment" onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); hits.length === 1 && m[1] && m[1].toLowerCase() !== hits[0].first.toLowerCase() ? setV(v.replace(/@[\p{L}]*$/u, '@' + hits[0].first.split(' ')[0] + ' ')) : send(); } }} /><button type="button" className="send" disabled={!v.trim()} onClick={send} aria-label="Send"><Icon n="go" s={18} /></button></div></div>;
 }
 
 export function Notes({ event_id, space_id }) {
   const { S, open, act } = useStore();
   const list = S.pins.filter((p) => (event_id ? p.event_id === event_id : p.space_id === space_id));
-  const add = async () => { const r = await act({ op: 'add', kind: 'pin', data: { event_id, space_id, title: 'New note' } }); if (r) open({ note: r.id }); };
+  const add = () => { const id = uid(); act({ op: 'add', kind: 'pin', id, data: { event_id, space_id, title: 'New note' } }); open({ note: id }); };
   return <Sec title="Notes and links" act={<Btn kind="quiet" icon="plus" onClick={add}>Add</Btn>}>{list.length ? <ul className="notes">{list.map((p) => <li key={p.id}><button type="button" onClick={() => open({ note: p.id })}><Icon n={p.url && !p.body ? 'link' : 'note'} s={18} /><span><b>{p.title || (p.url ? host(p.url) : 'Untitled')}</b>{p.body && <small>{p.body}</small>}</span></button>{p.url && <a href={p.url} target="_blank" rel="noreferrer">Open</a>}</li>)}</ul> : <p className="quiet">Keep plans, Drive links and phone numbers here.</p>}</Sec>;
 }
 
-export function CopyUpdate({ name, date, tasks }) {
+export function CopyUpdate({ name, date, tasks, events }) {
   const { S, say } = useStore();
-  return <Btn kind="line" icon="copy" onClick={async () => { try { await navigator.clipboard.writeText(updateText(S, name, date, tasks)); say('Copied. Paste it in WhatsApp.'); } catch { say('Your browser blocked copying.'); } }}>Copy update</Btn>;
+  return <Btn kind="line" icon="copy" onClick={async () => { try { await navigator.clipboard.writeText(updateText(S, name, date, tasks, events)); say('Copied. Paste it in WhatsApp.'); } catch { say('Your browser blocked copying.'); } }}>Copy update</Btn>;
 }
 
 // The steps of an event or a post, drawn as a path. Red is where things are now.
@@ -176,12 +216,13 @@ export function Calendar({ items, onAdd, empty }) {
   const days = Array.from({ length: weeks * 7 }, (_, i) => { const d = new Date(start); d.setDate(d.getDate() + i); return iso(d); });
   const inMonth = items.filter((i) => i.date.startsWith(m) && (!pickd || i.date === pickd)).sort((a, b) => a.date.localeCompare(b.date));
   const upcoming = items.filter((i) => i.date >= today() && i.tone !== 'taken' && i.tone !== 'faint').sort((a, b) => a.date.localeCompare(b.date))[0], jump = m === today().slice(0, 7) && upcoming && !upcoming.date.startsWith(m) ? upcoming : null;
-  return <div className="cal"><div className="cal-h"><h3>{first.toLocaleDateString('en-GB', { month: 'long' })} <i>{first.getFullYear()}</i></h3><span>{jump && <Btn kind="quiet" onClick={() => { setM(jump.date.slice(0, 7)); setPick(null); }}>Next: {dayMon(jump.date)}</Btn>}{m !== today().slice(0, 7) && <Btn kind="quiet" onClick={() => { setM(today().slice(0, 7)); setPick(null); }}>Today</Btn>}<IconBtn n="prev" label="Previous month" onClick={() => move(-1)} /><IconBtn n="next" label="Next month" onClick={() => move(1)} /></span></div>
+  const next = (kind) => <Btn kind={kind} onClick={() => { setM(jump.date.slice(0, 7)); setPick(null); }}>Next: {dayMon(jump.date)}</Btn>;
+  return <div className="cal"><div className="cal-h"><h3>{first.toLocaleDateString('en-GB', { month: 'long' })} <i>{first.getFullYear()}</i></h3><span>{jump && <span className="big-only">{next('quiet')}</span>}{m !== today().slice(0, 7) && <Btn kind="quiet" onClick={() => { setM(today().slice(0, 7)); setPick(null); }}>Today</Btn>}<IconBtn n="prev" label="Previous month" onClick={() => move(-1)} /><IconBtn n="next" label="Next month" onClick={() => move(1)} /></span></div>
     <div className="cal-w" aria-hidden="true">{['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => <span key={d}>{d}</span>)}</div>
     <div className="cal-g">{days.map((d) => { const a = map[d] || [], off = !d.startsWith(m); return <div key={d} className={`day ${off ? 'off' : ''} ${d === today() ? 'is' : ''} ${pickd === d ? 'pick' : ''} ${a.some((x) => x.tone === 'taken') ? 'taken' : ''}`}>
       <button type="button" className="day-n" aria-label={`${dayMon(d)}, ${a.length ? plural(a.length, 'thing') : 'nothing on'}`} onClick={() => (matchMedia('(max-width: 699px)').matches ? setPick(pickd === d ? null : d) : onAdd?.(d))}><b>{+d.slice(8)}</b>{onAdd && <Icon n="plus" s={14} />}</button>
       {a.slice(0, 3).map((x) => (x.to ? <A key={x.id} to={x.to} className={`pill ${x.tone}`} title={x.label}>{x.label}</A> : <span key={x.id} className={`pill ${x.tone}`}>{x.label}</span>))}{a.length > 3 && <small>{a.length - 3} more</small>}
       <span className="dots" aria-hidden="true">{a.slice(0, 4).map((x) => <i key={x.id} className={x.tone} />)}</span></div>; })}</div>
-    <div className="agenda"><h4>{pickd ? dayMon(pickd) : 'This month'}</h4>{inMonth.length ? <ul>{inMonth.map((x) => <li key={x.id}><button type="button" disabled={!x.to} onClick={() => go(x.to)}><time>{dayMon(x.date)}</time><span className={x.tone}>{x.label}</span></button></li>)}</ul> : <p className="quiet">{pickd ? 'Nothing on this day.' : empty || 'Nothing this month yet.'}</p>}{pickd && onAdd && <Btn kind="line" icon="plus" onClick={() => onAdd(pickd)}>Add something here</Btn>}</div></div>;
+    <div className="agenda"><h4>{pickd ? dayMon(pickd) : 'This month'}</h4>{inMonth.length ? <ul>{inMonth.map((x) => <li key={x.id}><button type="button" disabled={!x.to} onClick={() => go(x.to)}><time>{dayMon(x.date)}</time><span className={x.tone}>{x.label}</span></button></li>)}</ul> : <p className="quiet">{pickd ? 'Nothing on this day.' : empty || 'Nothing this month yet.'}</p>}{!pickd && jump && next('line')}{pickd && onAdd && <Btn kind="line" icon="plus" onClick={() => onAdd(pickd)}>Add something here</Btn>}</div></div>;
 }
 export { by, left };

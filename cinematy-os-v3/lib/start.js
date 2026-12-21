@@ -47,8 +47,8 @@ export async function start(q) {
     await q("INSERT INTO v3_people (id, name, space_id) VALUES ($1, $2, $3)", [byCore[n], n, sp.events]);
     return byCore[n];
   };
-  const task = async (col, ref, t) => q(`INSERT INTO v3_tasks (id, ${col}, step, text, about, who, helpers, wait, done_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
-    [id(), ref, t.step || '', t.text, t.about || '', await who(t.who), await Promise.all((t.help || []).map(who)), t.wait || '', t.done ? new Date() : null]);
+  const task = async (col, ref, t) => q(`INSERT INTO v3_tasks (id, ${col}, step, text, about, who, helpers, wait, done_at, subs) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+    [id(), ref, t.step || '', t.text, t.about || '', await who(t.who), await Promise.all((t.help || []).map(who)), t.wait || '', t.done ? new Date() : null, JSON.stringify((t.subs || []).map((text) => ({ id: id(), text, done: false })))]);
   for (const e of plan.events) {
     const eid = id();
     await q('INSERT INTO v3_events (id, name, date, about, lead_id, steps) VALUES ($1,$2,$3,$4,$5,$6)', [eid, e.name, e.date, e.about || '', await who(e.lead), e.steps]);

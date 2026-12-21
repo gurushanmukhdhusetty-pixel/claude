@@ -4,7 +4,7 @@ import { start } from './start.js';
 
 pg.types.setTypeParser(1082, (v) => v); // dates stay as plain YYYY-MM-DD
 let pool, ready;
-const getPool = () => (pool ??= new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 3, idleTimeoutMillis: 10000, connectionTimeoutMillis: 10000 }));
+const getPool = () => (pool ??= new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 3, idleTimeoutMillis: 60000, keepAlive: true, connectionTimeoutMillis: 10000 }));
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS v3_settings (key text PRIMARY KEY, value jsonb NOT NULL);
@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS v3_posts (
   posted_at timestamptz, backs uuid[] NOT NULL DEFAULT '{}', created_by uuid, created_at timestamptz NOT NULL DEFAULT now(), gone boolean NOT NULL DEFAULT false);
 CREATE TABLE IF NOT EXISTS v3_tasks (
   id uuid PRIMARY KEY, event_id uuid REFERENCES v3_events(id), space_id uuid REFERENCES v3_spaces(id), step text NOT NULL DEFAULT '',
-  text text NOT NULL, about text NOT NULL DEFAULT '', who uuid, helpers uuid[] NOT NULL DEFAULT '{}', due date, wait text NOT NULL DEFAULT '', done_at timestamptz,
+  text text NOT NULL, about text NOT NULL DEFAULT '', subs jsonb NOT NULL DEFAULT '[]', who uuid, helpers uuid[] NOT NULL DEFAULT '{}', due date, wait text NOT NULL DEFAULT '', done_at timestamptz,
   created_by uuid, created_at timestamptz NOT NULL DEFAULT clock_timestamp(), gone boolean NOT NULL DEFAULT false,
   CHECK (num_nonnulls(event_id, space_id) = 1));
 CREATE TABLE IF NOT EXISTS v3_pins (
@@ -42,7 +42,7 @@ CREATE TABLE IF NOT EXISTS v3_comments (
 CREATE INDEX IF NOT EXISTS v3_comments_on ON v3_comments(on_id);`;
 
 // Changes to tables that already exist. Raise VERSION when you add one.
-const VERSION = 2, UPGRADE = "ALTER TABLE v3_tasks ADD COLUMN IF NOT EXISTS about text NOT NULL DEFAULT ''";
+const VERSION = 3, UPGRADE = `ALTER TABLE v3_tasks ADD COLUMN IF NOT EXISTS about text NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS subs jsonb NOT NULL DEFAULT '[]'`;
 async function setup() {
   const c = await getPool().connect();
   try {

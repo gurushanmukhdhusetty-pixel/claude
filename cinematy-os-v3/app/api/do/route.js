@@ -7,8 +7,9 @@ export async function POST(req) {
   const u = await me();
   if (!u) return json({ error: 'Please sign in.' }, 401);
   try {
-    const r = await run(u, await req.json().catch(() => ({})));
-    return json({ ...r, state: await state(await me()) });
+    const b = await req.json().catch(() => ({})), r = await run(u, b);
+    // Only these can change who is asking, so only these look them up again.
+    return json({ ...r, state: await state(b.op === 'read' || b.kind === 'person' ? await me() : u) });
   } catch (e) {
     if (e instanceof Oops) return json({ error: e.message }, 400);
     console.error(e); return json({ error: 'That didn’t save. Try again.' }, 500);
