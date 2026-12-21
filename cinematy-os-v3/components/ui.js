@@ -119,7 +119,7 @@ export function Give({ t }) {
 export function Task({ t, from, hideWho, give }) {
   const { S, open } = useStore(), n = S.comments[t.id]?.length;
   return <li className={`task ${t.done_at ? 'done' : ''}`}><Tick t={t} />
-    <button type="button" className="task-b" onClick={() => open({ task: t.id })}><span className="task-t">{t.text}</span>
+    <button type="button" className="task-b" onClick={() => open({ task: t.id })}><span className="task-t">{t.text}</span>{t.about && <span className={`task-d ${from ? 'short' : ''}`}>{t.about}</span>}
       <span className="meta">{!give && (!hideWho || t.who !== S.me.id) && <Who id={t.who} />}{t.helpers.length > 0 && <span>with {t.helpers.map((h) => (h === S.me.id ? 'you' : S.person[h]?.first)).filter(Boolean).join(', ')}</span>}{from && <span>{S.from(t)}</span>}{t.wait && !t.done_at && <span className="wait">Waiting for {t.wait}</span>}{n > 0 && <span className="cn"><Icon n="chat" s={14} />{n}</span>}</span></button>
     <Due t={t} />{give && <Give t={t} />}</li>;
 }

@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS v3_posts (
   posted_at timestamptz, backs uuid[] NOT NULL DEFAULT '{}', created_by uuid, created_at timestamptz NOT NULL DEFAULT now(), gone boolean NOT NULL DEFAULT false);
 CREATE TABLE IF NOT EXISTS v3_tasks (
   id uuid PRIMARY KEY, event_id uuid REFERENCES v3_events(id), space_id uuid REFERENCES v3_spaces(id), step text NOT NULL DEFAULT '',
-  text text NOT NULL, who uuid, helpers uuid[] NOT NULL DEFAULT '{}', due date, wait text NOT NULL DEFAULT '', done_at timestamptz,
+  text text NOT NULL, about text NOT NULL DEFAULT '', who uuid, helpers uuid[] NOT NULL DEFAULT '{}', due date, wait text NOT NULL DEFAULT '', done_at timestamptz,
   created_by uuid, created_at timestamptz NOT NULL DEFAULT clock_timestamp(), gone boolean NOT NULL DEFAULT false,
   CHECK (num_nonnulls(event_id, space_id) = 1));
 CREATE TABLE IF NOT EXISTS v3_pins (
@@ -41,15 +41,19 @@ CREATE TABLE IF NOT EXISTS v3_comments (
   at timestamptz NOT NULL DEFAULT clock_timestamp(), gone boolean NOT NULL DEFAULT false);
 CREATE INDEX IF NOT EXISTS v3_comments_on ON v3_comments(on_id);`;
 
+// Changes to tables that already exist. Raise VERSION when you add one.
+const VERSION = 2, UPGRADE = "ALTER TABLE v3_tasks ADD COLUMN IF NOT EXISTS about text NOT NULL DEFAULT ''";
 async function setup() {
   const c = await getPool().connect();
   try {
     const done = await c.query("SELECT to_regclass('v3_settings') t");
-    if (done.rows[0].t && (await c.query("SELECT 1 FROM v3_settings WHERE key = 'started'")).rows.length) return;
+    if (done.rows[0].t && (await c.query("SELECT 1 FROM v3_settings WHERE key = 'version' AND value = $1", [String(VERSION)])).rows.length) return;
     await c.query('BEGIN');
     await c.query('SELECT pg_advisory_xact_lock(730003)');
     await c.query(SCHEMA);
+    await c.query(UPGRADE);
     if (!(await c.query("SELECT 1 FROM v3_settings WHERE key = 'started'")).rows.length) await start((t, p) => c.query(t, p).then((r) => r.rows));
+    await c.query("INSERT INTO v3_settings (key, value) VALUES ('version', $1) ON CONFLICT (key) DO UPDATE SET value = $1", [String(VERSION)]);
     await c.query('COMMIT');
   } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
 }

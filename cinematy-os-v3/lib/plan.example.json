@@ -24,6 +24,7 @@
     {
      "step": "Plan",
      "text": "Book the venue",
+     "about": "Ask for a hall that seats 60, with a projector.",
      "who": "Ravi"
     }
    ]

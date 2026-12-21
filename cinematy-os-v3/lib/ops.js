@@ -19,7 +19,7 @@ const POS = { dept: ['head', 'member'], campus: ['campus_head', 'events_head', '
 
 const T = {
   event: ['v3_events', { name: S(120), date: D, place: S(160), about: S(4000), lead_id: U, steps: Steps, shared: Us }, 'name'],
-  task: ['v3_tasks', { step: S(24), text: S(300), who: U, helpers: Us, due: D, wait: S(160) }, 'text'],
+  task: ['v3_tasks', { step: S(24), text: S(300), about: S(4000), who: U, helpers: Us, due: D, wait: S(160) }, 'text'],
   post: ['v3_posts', { title: S(140), kind: (v) => (KINDS.includes(v) ? v : 'Reel'), event_id: U, who: U, date: D, idea: S(6000), script: S(30000), shoot_date: D, shoot_place: S(160), crew: S(600), editor: U, drive: Url, caption: S(4000), live_url: Url }, 'title'],
   pin: ['v3_pins', { title: S(140), body: S(20000), url: Url }, null],
   person: ['v3_people', { name: S(80), title: S(80), space_id: U, pos: S(20), phone: S(30), email: S(120), away: (v) => v === true }, 'name'],
