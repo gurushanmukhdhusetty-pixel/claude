@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore, CAMPUS_POS, POS, dayMon, iso, today, by } from './lib';
-import { Auto, Btn, Comments, Dialog, Face, Field, Icon, IconBtn, PeoplePick, PersonSelect, Switch, Tabs } from './ui';
+import { Auto, Btn, Comments, Dialog, Face, Field, Icon, IconBtn, PeoplePick, PersonSelect, Switch, Tabs, taskOn } from './ui';
 
 const KINDS = ['Reel', 'Post', 'Carousel', 'Story', 'Podcast', 'Other'];
 const plus = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
@@ -45,7 +45,7 @@ export function Add({ onClose, at }) {
 
 export function TaskDialog({ id, onClose }) {
   const { S, act } = useStore(), t = S.task[id]; if (!t) return null;
-  const set = (data) => act({ op: 'set', kind: 'task', id, data }), e = S.event[t.event_id], on = e ? { event: e } : t.space_id && S.spaces[t.space_id]?.open ? { space: S.spaces[t.space_id] } : { task: t };
+  const set = (data) => act({ op: 'set', kind: 'task', id, data }), e = S.event[t.event_id], on = taskOn(S, t);
   return <Dialog title={S.from(t)} onClose={onClose} foot={<><Btn kind="quiet" icon="trash" onClick={() => { act({ op: 'remove', kind: 'task', id }, { ok: 'Task deleted', undo: { op: 'remove', kind: 'task', id, undo: true } }); onClose(); }}>Delete</Btn><Btn kind={t.done_at ? 'line' : 'dark'} icon={t.done_at ? undefined : 'check'} onClick={() => { act({ op: 'done', id, done: !t.done_at }); if (!t.done_at) onClose(); }}>{t.done_at ? 'Not done after all' : 'Mark as done'}</Btn></>}>
     <Auto kind="task" id={id} field="text" rows={1} className="title" label="Task" />
     <div className="form"><div className="grid2"><Field label="Who’s on it"><PersonSelect value={t.who} on={on} onChange={(who) => set({ who })} /></Field><Field label="By when"><Auto kind="task" id={id} field="due" line type="date" label="By when" /></Field></div>

@@ -39,7 +39,7 @@ export default function Today() {
     </div><div>
       {next.length > 1 && <Sec title="After that"><ul className="rows dates">{next.slice(1, 4).map((e) => <li key={e.id}><A to={`/events/${e.id}`}><time><b>{D(e.date).getDate()}</b>{mon(e.date)}</time><span><b>{e.name}</b><small>{plural(daysTo(e.date), 'day')} to go</small></span></A></li>)}</ul></Sec>}
       {fresh.length > 0 && <Sec title="New for you" count={fresh.length} act={<Btn kind="quiet" onClick={() => act({ op: 'read' })}>Clear</Btn>}><ul className="fresh">{fresh.slice(0, 8).map((c) => <li key={c.id}><button type="button" onClick={() => goC(c)}><Face id={c.who} s={28} /><span><b>{S.person[c.who]?.first}</b> on {where(c)}<small>{c.text}</small></span><time>{ago(c.at)}</time></button></li>)}</ul></Sec>}
-      {none.length > 0 && <Sec title="Needs someone" count={none.length}><Tasks list={none.slice(0, 6)} from hideWho /></Sec>}
+      {none.length > 0 && <Sec title="Needs someone" count={none.length}><Tasks list={none.slice(0, 6)} from give /></Sec>}
       {late.length > 0 && <Sec title="Running late" count={late.length}><Tasks list={late.slice(0, 6)} from /></Sec>}
       {wait.length > 0 && <Sec title="Waiting on something" count={wait.length}><Tasks list={wait.slice(0, 6)} from /></Sec>}
       {!next.length && !fresh.length && !none.length && !late.length && !wait.length && <Sec title="Nothing stuck"><p className="quiet">No late tasks, nothing waiting, and everything has someone on it.</p></Sec>}
