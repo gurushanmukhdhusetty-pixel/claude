@@ -95,7 +95,7 @@ function Login({ onIn }) {
   const [err, setErr] = useState(''), [busy, setBusy] = useState(false), [see, setSee] = useState(false);
   const go = async (e) => { e.preventDefault(); const f = new FormData(e.currentTarget); setBusy(true); setErr('');
     try { const r = await post('/api/auth', { action: 'in', username: f.get('username'), password: f.get('password') }), d = await r.json(); if (r.ok) return onIn(); setErr(d.error); } catch { setErr('No connection. Try again.'); } setBusy(false); };
-  return <main className="gate login"><div className="gate-l"><Logo w={210} /><h1>Find your <i>crew.</i></h1></div>
+  return <main className="gate login"><div className="gate-l solo"><Logo w={210} /></div>
     <form onSubmit={go}><h2>Sign in</h2><Field label="Username"><input name="username" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck="false" required autoFocus /></Field>
       <Field label="Password"><span className="pw"><input name="password" type={see ? 'text' : 'password'} autoComplete="current-password" required /><button type="button" onClick={() => setSee(!see)}>{see ? 'Hide' : 'Show'}</button></span></Field>
       {err && <p className="err" role="alert">{err}</p>}<button className="btn red big" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button><p className="fine">No login yet, or forgot it? Ask a founder or your head.</p></form></main>;
