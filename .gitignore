@@ -5,3 +5,6 @@ reels/bts/seg_h/
 
 # sponsor proposals carry contact and launch details; kept local only
 sponsorship/
+
+# Letters with contact and launch details stay local
+letters/
