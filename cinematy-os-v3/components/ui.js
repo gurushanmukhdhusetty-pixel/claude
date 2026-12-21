@@ -113,20 +113,19 @@ export function Tick({ t }) {
 export const taskOn = (S, t) => (S.event[t.event_id] ? { event: S.event[t.event_id] } : t.space_id && S.spaces[t.space_id]?.open ? { space: S.spaces[t.space_id] } : { task: t });
 export function Give({ t }) {
   const { S, act } = useStore();
-  return <span className="give"><span aria-hidden="true">Give to<Icon n="next" s={13} /></span><PersonSelect value={null} none="Give to" on={taskOn(S, t)} aria-label={`Give to someone: ${t.text}`}
+  return <span className="give"><span aria-hidden="true">Give to someone<Icon n="next" s={13} /></span><PersonSelect value={null} none="Give to" on={taskOn(S, t)} aria-label={`Give to someone: ${t.text}`}
     onChange={(who) => who && act({ op: 'set', kind: 'task', id: t.id, data: { who } }, { ok: who === S.me.id ? 'It’s on your list' : `Given to ${S.person[who]?.first}`, undo: { op: 'set', kind: 'task', id: t.id, data: { who: null } } })} /></span>;
 }
-export function Task({ t, from, hideWho, give }) {
-  const { S, open } = useStore(), n = S.comments[t.id]?.length;
-  return <li className={`task ${t.done_at ? 'done' : ''}`}><Tick t={t} />
-    <button type="button" className="task-b" onClick={() => open({ task: t.id })}><span className="task-t">{t.text}</span>{t.about && <span className={`task-d ${from ? 'short' : ''}`}>{t.about}</span>}
-      <span className="meta">{!give && (!hideWho || t.who !== S.me.id) && <Who id={t.who} />}{t.helpers.length > 0 && <span>with {t.helpers.map((h) => (h === S.me.id ? 'you' : S.person[h]?.first)).filter(Boolean).join(', ')}</span>}{from && <span>{S.from(t)}</span>}{t.wait && !t.done_at && <span className="wait">Waiting for {t.wait}</span>}{n > 0 && <span className="cn"><Icon n="chat" s={14} />{n}</span>}</span></button>
-    <Due t={t} />{give && <Give t={t} />}</li>;
+export function Task({ t, from, hideWho, give, short }) {
+  const { S, open } = useStore(), n = S.comments[t.id]?.length, free = give && !t.who && !t.done_at;
+  const main = <button type="button" className="task-b" onClick={() => open({ task: t.id })}><span className="task-t">{t.text}</span>{t.about && <span className={`task-d ${from || short ? 'short' : ''}`}>{t.about}</span>}
+    <span className="meta">{!free && (!hideWho || t.who !== S.me.id) && <Who id={t.who} />}{t.helpers.length > 0 && <span>with {t.helpers.map((h) => (h === S.me.id ? 'you' : S.person[h]?.first)).filter(Boolean).join(', ')}</span>}{from && <span>{S.from(t)}</span>}{t.wait && !t.done_at && <span className="wait">Waiting for {t.wait}</span>}{n > 0 && <span className="cn"><Icon n="chat" s={14} />{n}</span>}</span></button>;
+  return <li className={`task ${t.done_at ? 'done' : ''}`}><Tick t={t} />{free ? <div className="task-c">{main}<Give t={t} /></div> : main}<Due t={t} /></li>;
 }
-export function Tasks({ list, from, hideWho, give, empty }) {
+export function Tasks({ list, from, hideWho, empty }) {
   const { S } = useStore(), [all, setAll] = useState(false);
   const a = sortTasks(S, list), open = a.filter((t) => !t.done_at), done = a.filter((t) => t.done_at);
-  return <>{open.length ? <ul className="tasks">{open.map((t) => <Task key={t.id} t={t} from={from} hideWho={hideWho} give={give} />)}</ul> : empty}
+  return <>{open.length ? <ul className="tasks">{open.map((t) => <Task key={t.id} t={t} from={from} hideWho={hideWho} />)}</ul> : empty}
     {done.length > 0 && <><button type="button" className="fold" aria-expanded={all} onClick={() => setAll(!all)}><Icon n="next" s={15} />{done.length} done</button>{all && <ul className="tasks">{done.map((t) => <Task key={t.id} t={t} from={from} hideWho={hideWho} />)}</ul>}</>}</>;
 }
 
