@@ -1,0 +1,181 @@
+'use client';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useStore, by, ago, dayMon, daysTo, host, iso, today, D, sortTasks, plural, updateText, left } from './lib';
+
+const I = {
+  more: 'M5 7h14M5 12h14M5 17h9', out: 'M14 5H6v14h8M10 12h10M17 8.500l3.500 3.500-3.500 3.500',
+  today: 'M12 3v2M12 19v2M5 5l1.5 1.5M17.5 17.5L19 19M3 12h2M19 12h2M5 19l1.5-1.5M17.5 6.5L19 5M12 8a4 4 0 100 8 4 4 0 000-8',
+  events: 'M4 7a2 2 0 012-2h12a2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2zM4 10h16M8 3v4M16 3v4',
+  content: 'M4 7a2 2 0 012-2h12a2 2 0 012 2v10a2 2 0 01-2 2H6a2 2 0 01-2-2zM10.5 9.2v5.6l4.6-2.8z',
+  spaces: 'M4 5.5A1.5 1.5 0 015.500 4h3A1.5 1.500 0 0110 5.500v3A1.500 1.500 0 018.500 10h-3A1.500 1.500 0 014 8.500zM14 5.500A1.500 1.500 0 0115.500 4h3A1.500 1.500 0 0120 5.500v3a1.500 1.500 0 01-1.500 1.500h-3A1.500 1.500 0 0114 8.500zM4 15.500A1.500 1.500 0 015.500 14h3a1.500 1.500 0 011.500 1.500v3A1.500 1.500 0 018.500 20h-3A1.500 1.500 0 014 18.500zM14 15.500a1.500 1.500 0 011.500-1.500h3a1.500 1.500 0 011.500 1.500v3a1.500 1.500 0 01-1.500 1.500h-3a1.500 1.500 0 01-1.500-1.500z',
+  people: 'M9 11a3.500 3.500 0 100-7 3.500 3.500 0 000 7zM2.500 20c0-3.300 2.900-5.500 6.500-5.500s6.500 2.200 6.500 5.500M16 4.300a3.500 3.500 0 010 6.400M18 14.900c2.100.8 3.500 2.600 3.500 5.100',
+  search: 'M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4', plus: 'M12 5v14M5 12h14', x: 'M6 6l12 12M18 6L6 18', check: 'M5 12.500l4.500 4.500L19 7.500',
+  lock: 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 017 0v3', back: 'M19 12H5M11 6l-6 6 6 6', next: 'M9 6l6 6-6 6', prev: 'M15 6l-6 6 6 6', go: 'M5 12h14M13 6l6 6-6 6',
+  link: 'M10 14a4 4 0 006 .4l3-3a4 4 0 00-5.700-5.700l-1 1M14 10a4 4 0 00-6-.4l-3 3a4 4 0 005.700 5.700l1-1', note: 'M6 4h8l4 4v12H6zM14 4v4h4M9 13h6M9 16.500h4',
+  chat: 'M4 6a2 2 0 012-2h12a2 2 0 012 2v8a2 2 0 01-2 2h-7l-5 4v-4a2 2 0 01-2-2z', copy: 'M9 9h10v11H9zM5 15V4h10', trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', edit: 'M4 20l1-4L16 5l3 3L8 19z',
+  heart: 'M12 20s-7.500-4.600-7.500-10A4.300 4.300 0 0112 7.300 4.300 4.300 0 0119.500 10c0 5.400-7.500 10-7.500 10z', clock: 'M12 20a8 8 0 100-16 8 8 0 000 16zM12 8v4.500l3 1.500', pin: 'M12 21s-6.500-5.700-6.500-11a6.500 6.500 0 0113 0c0 5.300-6.500 11-6.500 11zM12 12.200a2.200 2.200 0 100-4.400 2.200 2.200 0 000 4.400', eye: 'M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 14.800a2.800 2.800 0 100-5.600 2.800 2.800 0 000 5.600',
+};
+export const Icon = ({ n, s = 20 }) => <svg className="icon" width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={I[n]} /></svg>;
+export const Logo = ({ w = 132 }) => <span className="logo" style={{ width: w, height: Math.round(w / 1.82) }} role="img" aria-label="Cinematy Hyderabad" />;
+
+export const Mark = () => <span className="mark" aria-hidden="true">C<i /></span>;
+
+export function A({ to, children, onClick, ...p }) {
+  const { go } = useStore();
+  return <a href={to} {...p} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); onClick?.(e); go(to); }}>{children}</a>;
+}
+export const Btn = ({ kind = '', icon, children, ...p }) => <button type="button" className={`btn ${kind}`} {...p}>{icon && <Icon n={icon} s={17} />}{children && <span>{children}</span>}</button>;
+// The page's main action: a button in the heading on big screens, a floating one within thumb reach on phones.
+export function AddBtn({ label, onClick, head = true }) {
+  const [on, setOn] = useState(false);
+  useEffect(() => setOn(true), []);
+  return <>{head && <span className="big-only"><Btn kind="red" icon="plus" onClick={onClick}>{label}</Btn></span>}{on && createPortal(<button type="button" className="fab" onClick={onClick}><Icon n="plus" s={21} />{label}</button>, document.body)}</>;
+}
+export const IconBtn = ({ n, label, s = 19, ...p }) => <button type="button" className="ib" aria-label={label} title={label} {...p}><Icon n={n} s={s} /></button>;
+
+export function Face({ id, s = 26 }) {
+  const { S } = useStore(), p = S.person[id];
+  if (!p) return <span className="face none" style={{ width: s, height: s }} aria-hidden="true">?</span>;
+  return <span className={`face ${p.is_founder ? 'f' : p.pos !== 'member' ? 'h' : ''} ${p.away ? 'away' : ''}`} style={{ width: s, height: s, fontSize: s * 0.38 }} title={p.name + (p.away ? ' (away)' : '')} aria-hidden="true">{p.code}</span>;
+}
+export const Faces = ({ ids, s = 26, max = 5 }) => <span className="faces">{ids.slice(0, max).map((i) => <Face key={i} id={i} s={s} />)}{ids.length > max && <span className="face more" style={{ width: s, height: s, fontSize: s * 0.36 }}>+{ids.length - max}</span>}</span>;
+export function Who({ id }) {
+  const { S } = useStore(), p = S.person[id];
+  return p ? <span className="who"><Face id={id} s={20} />{p.id === S.me.id ? 'You' : p.first}{p.away && <em>away</em>}</span> : <span className="nobody">Nobody yet</span>;
+}
+
+export const Head = ({ title, sub, children, back }) => <header className="head">{back && <A to={back[0]} className="backlink"><Icon n="back" s={16} />{back[1]}</A>}<div className="head-row"><div><h1>{title}</h1>{sub && <p className="sub">{sub}</p>}</div>{children && <div className="acts">{children}</div>}</div></header>;
+export const Sec = ({ title, count, children, act, className = '' }) => <section className={`sec ${className}`}><div className="sec-h"><h2>{title}{count > 0 && <span className="n">{count}</span>}</h2>{act}</div>{children}</section>;
+export const Empty = ({ children, act }) => <div className="empty"><p>{children}</p>{act}</div>;
+export const Tabs = ({ items, value, onChange, label }) => <div className="tabs" role="tablist" aria-label={label}>{items.map(([k, t, n]) => <button key={k} type="button" role="tab" aria-selected={k === value} onClick={() => onChange(k)}>{t}{n > 0 && <span className="n">{n}</span>}</button>)}</div>;
+export const Switch = ({ on, onChange, children }) => <button type="button" className="switch" role="switch" aria-checked={on} onClick={() => onChange(!on)}><i />{children}</button>;
+
+export function Dialog({ onClose, title, children, wide, foot }) {
+  const r = useRef();
+  useEffect(() => { const d = r.current; if (!d.open) d.showModal(); const h = document.documentElement; h.style.setProperty('--sb', innerWidth - h.clientWidth + 'px'); h.classList.add('held'); return () => { document.documentElement.classList.remove('held'); }; }, []);
+  return <dialog ref={r} className={wide ? 'wide' : ''} onCancel={(e) => { e.preventDefault(); onClose(); }} onMouseDown={(e) => { if (e.target === r.current) onClose(); }} aria-label={typeof title === 'string' ? title : undefined}>
+    <div className="dlg"><div className="dlg-h"><h2>{title}</h2><IconBtn n="x" label="Close" onClick={onClose} /></div><div className="dlg-b">{children}</div>{foot && <div className="dlg-f">{foot}</div>}</div>
+  </dialog>;
+}
+// group: for a row of buttons, where a real label would press the first one.
+export const Field = ({ label, hint, group, children }) => { const T = group ? 'div' : 'label'; return <T className="field" {...(group ? { role: 'group', 'aria-label': label } : {})}><span>{label}</span>{children}{hint && <small>{hint}</small>}</T>; };
+
+// A box that saves itself: a moment after you stop typing, and when you leave it.
+const LIST = { person: 'people' };
+export function Auto({ kind, id, field, line, rows = 3, type = 'text', placeholder, className = '', label, readOnly }) {
+  const { S, act, say } = useStore();
+  const value = (S[LIST[kind] || kind + 's'] instanceof Array ? S[LIST[kind] || kind + 's'] : Object.values(S[LIST[kind] || kind + 's'])).find((x) => x.id === id)?.[field] ?? '';
+  const [v, setV] = useState(value), [st, setSt] = useState('');
+  const base = useRef(value), cur = useRef(value), t = useRef(), busy = useRef(false), el = useRef(), saveRef = useRef();
+  const dirty = () => cur.current.trim() !== base.current.trim();
+  const put = (x) => { cur.current = x; setV(x); };
+  useEffect(() => { if (!dirty() && value !== base.current) { base.current = value; put(value); } }, [value]);
+  useEffect(() => { const e = el.current; if (line || !e || CSS.supports('field-sizing', 'content')) return; e.style.height = 'auto'; e.style.height = e.scrollHeight + 2 + 'px'; }, [v, line]);
+  const save = saveRef.current = async () => {
+    clearTimeout(t.current);
+    if (busy.current || !dirty()) return;
+    busy.current = true; const sent = cur.current; setSt('Saving…');
+    const r = await act({ op: 'set', kind, id, data: { [field]: sent }, was: { [field]: base.current } });
+    busy.current = false;
+    if (!r) { setSt('Not saved'); if (line) { put(base.current); setSt(''); } return; }
+    const now = r.state[LIST[kind] || kind + 's'].find((x) => x.id === id)?.[field] ?? sent;
+    if (now !== sent.trim() && !line) { put(now + cur.current.slice(sent.length)); say('Someone else changed this too. Both versions are kept.'); } else if (now !== sent.trim() && cur.current === sent) put(now);
+    base.current = now; setSt('Saved'); if (dirty()) t.current = setTimeout(() => saveRef.current(), 1500);
+  };
+  useEffect(() => { const h = () => { if (document.visibilityState === 'hidden') saveRef.current(); }; document.addEventListener('visibilitychange', h); return () => { document.removeEventListener('visibilitychange', h); saveRef.current(); }; }, []);
+  const p = { ref: el, value: v, placeholder, 'aria-label': label || placeholder, readOnly, onBlur: save, onChange: (e) => { put(e.target.value); setSt(''); clearTimeout(t.current); if (type !== 'date') t.current = setTimeout(() => saveRef.current(), 2500); else save(); } };
+  return <span className={`auto ${className}`}>{line ? <input type={type} {...p} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} /> : <textarea rows={rows} {...p} />}<i className="saved" aria-live="polite">{st}</i></span>;
+}
+
+export function PersonSelect({ value, onChange, on = {}, none = 'Nobody yet', ...p }) {
+  const { S } = useStore();
+  const ok = S.people.filter((x) => S.canOpen(x, on) || x.id === value);
+  const groups = [['Founders', ok.filter((x) => x.is_founder)], ...S.spaceList.filter((s) => ['dept', 'campus'].includes(s.kind)).map((s) => [s.name, ok.filter((x) => !x.is_founder && x.space_id === s.id)])].filter(([, a]) => a.length);
+  return <select value={value || ''} onChange={(e) => onChange(e.target.value || null)} {...p}><option value="">{none}</option>{groups.map(([g, a]) => <optgroup key={g} label={g}>{a.map((x) => <option key={x.id} value={x.id}>{x.id === S.me.id ? `${x.first} (you)` : x.first}{x.away ? ' (away)' : ''}</option>)}</optgroup>)}</select>;
+}
+export function PeoplePick({ value, onChange, on = {}, skip }) {
+  const { S } = useStore(), list = S.people.filter((p) => p.id !== skip && (value.includes(p.id) || S.canOpen(p, on)));
+  return <div className="chips">{value.map((i) => <button key={i} type="button" className="chip on" onClick={() => onChange(value.filter((x) => x !== i))} aria-label={`Remove ${S.person[i]?.first}`}>{S.person[i]?.first}<Icon n="x" s={13} /></button>)}
+    <select className="chip pick-p" value="" aria-label="Add a helper" onChange={(e) => onChange([...value, e.target.value])}><option value="">Add someone</option>{list.filter((p) => !value.includes(p.id)).map((p) => <option key={p.id} value={p.id}>{p.first}</option>)}</select></div>;
+}
+
+export function Due({ t }) {
+  const { S } = useStore();
+  if (!t.due || t.done_at) return null;
+  return <span className={`due ${S.late(t) ? 'late' : daysTo(t.due) <= 1 ? 'soon' : ''}`}>{S.late(t) || daysTo(t.due) >= 0 ? by(t.due) : `Was due ${dayMon(t.due)}`}</span>;
+}
+export function Tick({ t }) {
+  const { act } = useStore(), done = !!t.done_at;
+  return <button type="button" className={`tick ${done ? 'on' : ''}`} role="checkbox" aria-checked={done} aria-label={`${t.text}, done`} onClick={() => act({ op: 'done', id: t.id, done: !done }, { now: (s) => { const x = s.tasks.find((y) => y.id === t.id); if (x) x.done_at = done ? null : new Date().toISOString(); } })}><Icon n="check" s={14} /></button>;
+}
+export function Task({ t, from, hideWho }) {
+  const { S, open } = useStore(), n = S.comments[t.id]?.length;
+  return <li className={`task ${t.done_at ? 'done' : ''}`}><Tick t={t} />
+    <button type="button" className="task-b" onClick={() => open({ task: t.id })}><span className="task-t">{t.text}</span>
+      <span className="meta">{(!hideWho || t.who !== S.me.id) && <Who id={t.who} />}{t.helpers.length > 0 && <span>with {t.helpers.map((h) => (h === S.me.id ? 'you' : S.person[h]?.first)).filter(Boolean).join(', ')}</span>}{from && <span>{S.from(t)}</span>}{t.wait && !t.done_at && <span className="wait">Waiting for {t.wait}</span>}{n > 0 && <span className="cn"><Icon n="chat" s={14} />{n}</span>}</span></button>
+    <Due t={t} /></li>;
+}
+export function Tasks({ list, from, hideWho, empty }) {
+  const { S } = useStore(), [all, setAll] = useState(false);
+  const a = sortTasks(S, list), open = a.filter((t) => !t.done_at), done = a.filter((t) => t.done_at);
+  return <>{open.length ? <ul className="tasks">{open.map((t) => <Task key={t.id} t={t} from={from} hideWho={hideWho} />)}</ul> : empty}
+    {done.length > 0 && <><button type="button" className="fold" aria-expanded={all} onClick={() => setAll(!all)}><Icon n="next" s={15} />{done.length} done</button>{all && <ul className="tasks">{done.map((t) => <Task key={t.id} t={t} from={from} hideWho={hideWho} />)}</ul>}</>}</>;
+}
+
+const rich = (S, t) => t.split(/(@[\p{L}.]+|https?:\/\/\S+)/u).map((x, i) => (/^https?:/.test(x) ? <a key={i} href={x} target="_blank" rel="noreferrer">{host(x)}</a> : x[0] === '@' && S.people.some((p) => '@' + p.first.split(' ')[0] === x) ? <b key={i}>{x}</b> : x));
+export function Comments({ kind, id, on, empty = 'Nobody has said anything yet.' }) {
+  const { S, act } = useStore(), [v, setV] = useState(''), [busy, setBusy] = useState(false), ta = useRef();
+  const list = S.comments[id] || [], who = S.people.filter((p) => p.id !== S.me.id && S.canOpen(p, on));
+  const m = v.match(/@([\p{L}]*)$/u), hits = m ? who.filter((p) => p.first.toLowerCase().startsWith(m[1].toLowerCase())).slice(0, 6) : [];
+  const send = async () => {
+    if (!v.trim() || busy) return; setBusy(true);
+    const tags = who.filter((p) => new RegExp('@' + p.first.split(' ')[0] + '(?![\\p{L}])', 'iu').test(v)).map((p) => p.id);
+    if (await act({ op: 'comment', on_kind: kind, on_id: id, text: v, tags })) setV(''); setBusy(false);
+  };
+  return <div className="talk">{list.length ? <ul>{list.map((c) => <li key={c.id}><Face id={c.who} s={28} /><div><p className="by"><b>{S.person[c.who]?.first || 'Someone who left'}</b><time>{ago(c.at)}</time>{(c.who === S.me.id || S.me.is_founder) && <button type="button" onClick={() => act({ op: 'remove', kind: 'comment', id: c.id }, { ok: 'Comment deleted', undo: { op: 'remove', kind: 'comment', id: c.id, undo: true } })}>Delete</button>}</p><p>{rich(S, c.text)}</p></div></li>)}</ul> : <p className="quiet">{empty}</p>}
+    {hits.length > 0 && <div className="chips tagline">{hits.map((p) => <button key={p.id} type="button" className="chip" onClick={() => { setV(v.replace(/@[\p{L}]*$/u, '@' + p.first.split(' ')[0] + ' ')); ta.current.focus(); }}>{p.first}</button>)}</div>}
+    <div className="say"><textarea ref={ta} rows={1} value={v} onChange={(e) => setV(e.target.value)} placeholder="Say something. Type @ to tag someone." aria-label="Write a comment" onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); hits.length === 1 && m[1] && m[1].toLowerCase() !== hits[0].first.toLowerCase() ? setV(v.replace(/@[\p{L}]*$/u, '@' + hits[0].first.split(' ')[0] + ' ')) : send(); } }} /><button type="button" className="send" disabled={!v.trim() || busy} onClick={send} aria-label="Send"><Icon n="go" s={18} /></button></div></div>;
+}
+
+export function Notes({ event_id, space_id }) {
+  const { S, open, act } = useStore();
+  const list = S.pins.filter((p) => (event_id ? p.event_id === event_id : p.space_id === space_id));
+  const add = async () => { const r = await act({ op: 'add', kind: 'pin', data: { event_id, space_id, title: 'New note' } }); if (r) open({ note: r.id }); };
+  return <Sec title="Notes and links" act={<Btn kind="quiet" icon="plus" onClick={add}>Add</Btn>}>{list.length ? <ul className="notes">{list.map((p) => <li key={p.id}><button type="button" onClick={() => open({ note: p.id })}><Icon n={p.url && !p.body ? 'link' : 'note'} s={18} /><span><b>{p.title || (p.url ? host(p.url) : 'Untitled')}</b>{p.body && <small>{p.body}</small>}</span></button>{p.url && <a href={p.url} target="_blank" rel="noreferrer">Open</a>}</li>)}</ul> : <p className="quiet">Keep plans, Drive links and phone numbers here.</p>}</Sec>;
+}
+
+export function CopyUpdate({ name, date, tasks }) {
+  const { S, say } = useStore();
+  return <Btn kind="line" icon="copy" onClick={async () => { try { await navigator.clipboard.writeText(updateText(S, name, date, tasks)); say('Copied. Paste it in WhatsApp.'); } catch { say('Your browser blocked copying.'); } }}>Copy update</Btn>;
+}
+
+// The steps of an event or a post, drawn as a path. Red is where things are now.
+export function Path({ items, onPick }) {
+  const r = useRef();
+  useEffect(() => { const o = r.current, n = o.querySelector('.now'); if (n) o.scrollLeft = n.offsetLeft - o.clientWidth / 2 + n.clientWidth / 2; }, [items.findIndex((x) => x.at === 'now')]);
+  return <ol className="path" ref={r}>{items.map((x) => <li key={x.name} className={x.at}><button type="button" disabled={!onPick} onClick={() => onPick?.(x)} aria-current={x.at === 'now' ? 'step' : undefined}><i>{x.at === 'done' ? <Icon n="check" s={14} /> : x.n ?? ''}</i><span>{x.name}</span></button></li>)}</ol>;
+}
+export function eventPath(S, e) {
+  const ts = S.tasks.filter((t) => t.event_id === e.id); let now = false;
+  return e.steps.map((name) => { const a = ts.filter((t) => t.step === name), n = a.filter((t) => !t.done_at).length; const done = a.length > 0 && !n; const at = done ? 'done' : now ? 'later' : ((now = true), 'now'); return { name, n: n || '', at, total: a.length }; });
+}
+
+export function Calendar({ items, onAdd, empty }) {
+  const { go } = useStore(), [m, setM] = useState(() => today().slice(0, 7)), [pickd, setPick] = useState(null);
+  const first = D(m + '-01'), start = new Date(first); start.setDate(1 - ((first.getDay() + 6) % 7));
+  const map = useMemo(() => { const o = {}; for (const i of items) (o[i.date] ??= []).push(i); return o; }, [items]);
+  const move = (n) => { const d = new Date(first); d.setMonth(d.getMonth() + n); setM(iso(d).slice(0, 7)); setPick(null); };
+  const weeks = Math.ceil((((first.getDay() + 6) % 7) + new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()) / 7);
+  const days = Array.from({ length: weeks * 7 }, (_, i) => { const d = new Date(start); d.setDate(d.getDate() + i); return iso(d); });
+  const inMonth = items.filter((i) => i.date.startsWith(m) && (!pickd || i.date === pickd)).sort((a, b) => a.date.localeCompare(b.date));
+  const upcoming = items.filter((i) => i.date >= today() && i.tone !== 'taken' && i.tone !== 'faint').sort((a, b) => a.date.localeCompare(b.date))[0], jump = m === today().slice(0, 7) && upcoming && !upcoming.date.startsWith(m) ? upcoming : null;
+  return <div className="cal"><div className="cal-h"><h3>{first.toLocaleDateString('en-GB', { month: 'long' })} <i>{first.getFullYear()}</i></h3><span>{jump && <Btn kind="quiet" onClick={() => { setM(jump.date.slice(0, 7)); setPick(null); }}>Next: {dayMon(jump.date)}</Btn>}{m !== today().slice(0, 7) && <Btn kind="quiet" onClick={() => { setM(today().slice(0, 7)); setPick(null); }}>Today</Btn>}<IconBtn n="prev" label="Previous month" onClick={() => move(-1)} /><IconBtn n="next" label="Next month" onClick={() => move(1)} /></span></div>
+    <div className="cal-w" aria-hidden="true">{['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => <span key={d}>{d}</span>)}</div>
+    <div className="cal-g">{days.map((d) => { const a = map[d] || [], off = !d.startsWith(m); return <div key={d} className={`day ${off ? 'off' : ''} ${d === today() ? 'is' : ''} ${pickd === d ? 'pick' : ''} ${a.some((x) => x.tone === 'taken') ? 'taken' : ''}`}>
+      <button type="button" className="day-n" aria-label={`${dayMon(d)}, ${a.length ? plural(a.length, 'thing') : 'nothing on'}`} onClick={() => (matchMedia('(max-width: 699px)').matches ? setPick(pickd === d ? null : d) : onAdd?.(d))}><b>{+d.slice(8)}</b>{onAdd && <Icon n="plus" s={14} />}</button>
+      {a.slice(0, 3).map((x) => (x.to ? <A key={x.id} to={x.to} className={`pill ${x.tone}`} title={x.label}>{x.label}</A> : <span key={x.id} className={`pill ${x.tone}`}>{x.label}</span>))}{a.length > 3 && <small>{a.length - 3} more</small>}
+      <span className="dots" aria-hidden="true">{a.slice(0, 4).map((x) => <i key={x.id} className={x.tone} />)}</span></div>; })}</div>
+    <div className="agenda"><h4>{pickd ? dayMon(pickd) : 'This month'}</h4>{inMonth.length ? <ul>{inMonth.map((x) => <li key={x.id}><button type="button" disabled={!x.to} onClick={() => go(x.to)}><time>{dayMon(x.date)}</time><span className={x.tone}>{x.label}</span></button></li>)}</ul> : <p className="quiet">{pickd ? 'Nothing on this day.' : empty || 'Nothing this month yet.'}</p>}{pickd && onAdd && <Btn kind="line" icon="plus" onClick={() => onAdd(pickd)}>Add something here</Btn>}</div></div>;
+}
+export { by, left };

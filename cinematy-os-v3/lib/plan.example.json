@@ -1,0 +1,33 @@
+{
+ "core": [
+  [
+   "Asha",
+   "Founder",
+   null
+  ],
+  [
+   "Ravi",
+   "Head of Events",
+   "events"
+  ]
+ ],
+ "events": [
+  {
+   "name": "Sample meet-up",
+   "date": "2027-01-10",
+   "lead": "Ravi",
+   "steps": [
+    "Plan",
+    "Promote"
+   ],
+   "tasks": [
+    {
+     "step": "Plan",
+     "text": "Book the venue",
+     "who": "Ravi"
+    }
+   ]
+  }
+ ],
+ "departments": {}
+}
