@@ -3,13 +3,14 @@
 import * as R from '@/lib/rules';
 
 export const uid = () => crypto.randomUUID?.() ?? '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16));
-const LIST = { event: 'events', task: 'tasks', post: 'posts', pin: 'pins', person: 'people', space: 'spaces', comment: 'comments' };
+const LIST = { event: 'events', task: 'tasks', post: 'posts', pin: 'pins', person: 'people', space: 'spaces', file: 'files', comment: 'comments' };
 const NEW = {
   event: { date: null, place: '', about: '', space_id: null, lead_id: null, steps: ['Plan'], shared: [], size: 'minor', status: 'on', reply: '' },
   task: { event_id: null, space_id: null, step: '', about: '', subs: [], who: null, helpers: [], due: null, wait: '', done_at: null },
   post: { kind: 'Reel', space_id: null, event_id: null, stage: 'Idea', who: null, date: null, idea: '', script: '', shoot_date: null, shoot_place: '', crew: '', editor: null, drive: '', caption: '', approval: '', reply: '', live_url: '', posted_at: null, backs: [] },
   pin: { event_id: null, space_id: null, title: '', body: '', url: '' },
-  person: { title: '', space_id: null, pos: 'member', phone: '', email: '', away: false, is_founder: false },
+  file: { kind: 'doc', event_id: null, space_id: null, title: '', tagged: null },
+  person: { also: [], title: '', space_id: null, pos: 'member', phone: '', email: '', away: false, is_founder: false },
   space: { kind: 'campus', slug: null, about: '', sort: 30, open: true },
 };
 const now = () => new Date().toISOString(), bin = new Map();
@@ -19,6 +20,7 @@ const lines = (a) => a.map((x) => ({ id: x.id || uid(), text: String(x.text ?? x
 export const prep = (b) => (b.op === 'sub' && b.add ? { ...b, add: lines(b.add) } : b.op === 'add' ? { id: uid(), ...b, data: b.data?.subs ? { ...b.data, subs: lines(b.data.subs) } : b.data } : b.op === 'comment' ? { id: uid(), ...b } : b);
 const tidy = (s, kind, d) => {
   const o = { ...d };
+  for (const k of ['title', 'name', 'text']) if (typeof o[k] === 'string') o[k] = o[k].trim();
   if (typeof o.steps === 'string') o.steps = [...new Set(o.steps.split(',').map((x) => x.trim()).filter(Boolean))].slice(0, 6);
   if (kind === 'event' && 'steps' in o && !o.steps.length) o.steps = ['Plan'];
   if (kind === 'person' && 'space_id' in o) { const p = s.spaces.find((x) => x.id === o.space_id); Object.assign(o, { space_kind: p?.kind, space_slug: p?.slug }); }
@@ -30,7 +32,10 @@ const G = {
     if (find(s, kind, id)) return;
     const x = { ...NEW[kind], ...tidy(s, kind, data), id, created_by: s.me, created_at: now() };
     if (kind === 'event' && x.space_id && !R.canApproveEvents(mine(s))) x.status = 'asked';
-    if (kind === 'post' && !R.isCore(mine(s))) x.space_id = R.isTeam(mine(s)) ? null : mine(s).space_id;
+    const u = mine(s);
+    if (kind === 'event' && !R.isCore(u)) { x.space_id = R.proposeCampus(u, data.space_id); if (x.space_id && !R.canApproveEvents(u)) x.status = 'asked'; }
+    if (kind === 'post' && !R.isCore(u)) { x.space_id = R.isTeam(u) ? (R.home(u, data.space_id) ? data.space_id : null) : R.campusOf(u, data.space_id); if (s.spaces.find((y) => y.id === x.space_id)?.kind !== 'campus') x.space_id = null; }
+    if (kind === 'file') { delete x.start; x.updated_at = now(); x.updated_by = s.me; }
     s[LIST[kind]].push(x);
   },
   set(s, { kind, id, data }) {
@@ -39,6 +44,7 @@ const G = {
     if (kind === 'event' && o.steps) for (const t of s.tasks) if (t.event_id === id && x.steps.includes(t.step) && !o.steps.includes(t.step)) { const i = x.steps.indexOf(t.step); t.step = o.steps.length === x.steps.length && !x.steps.includes(o.steps[i]) ? o.steps[i] : o.steps[0]; }
     // Changing an approved post sends it back for another yes.
     if (kind === 'post' && x.approval === 'ok' && x.stage !== 'Posted' && !R.canApprovePosts(mine(s)) && ['title', 'caption', 'drive', 'script'].some((k) => k in o && o[k] !== x[k])) Object.assign(o, { approval: 'asked', stage: 'Review' });
+    if (kind === 'person' && 'space_id' in o) o.also = (x.also || []).filter((a) => a.space_id !== o.space_id);
     Object.assign(x, o);
   },
   remove(s, { kind, id, undo }) {
@@ -62,6 +68,9 @@ const G = {
   decide(s, { id, yes, note }) { const x = find(s, 'event', id); if (x) Object.assign(x, { status: yes ? 'on' : 'declined', reply: note?.trim() || '' }); },
   finish(s, { id, done }) { const x = find(s, 'event', id); if (x) x.status = done ? 'done' : 'on'; },
   comment(s, { id, on_kind, on_id, text, tags }) { if (!find(s, 'comment', id)) s.comments.push({ id, on_kind, on_id, who: s.me, text: text.trim(), tags: tags || [], at: now() }); },
+  role(s, { id, space_id, pos }) { const x = find(s, 'person', id), p = s.spaces.find((y) => y.id === space_id); if (x && p) x.also = [{ space_id, pos: R.POSTS[p.kind]?.includes(pos) ? pos : 'member', ok: !!mine(s).is_founder, by: s.me, space_kind: p.kind, space_slug: p.slug }]; },
+  roleAnswer(s, { id, yes }) { const x = find(s, 'person', id); if (x) x.also = yes ? x.also.map((a) => ({ ...a, ok: true })) : []; },
+  roleEnd(s, { id }) { const x = find(s, 'person', id); if (x) x.also = []; },
   read(s) { s.read_at = now(); },
 };
 export const guess = (b) => (G[b.op] ? (s) => G[b.op](s, b) : null);

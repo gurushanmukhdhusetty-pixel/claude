@@ -39,11 +39,21 @@ CREATE TABLE IF NOT EXISTS v3_pins (
 CREATE TABLE IF NOT EXISTS v3_comments (
   id uuid PRIMARY KEY, on_kind text NOT NULL, on_id uuid NOT NULL, who uuid NOT NULL, text text NOT NULL, tags uuid[] NOT NULL DEFAULT '{}',
   at timestamptz NOT NULL DEFAULT clock_timestamp(), gone boolean NOT NULL DEFAULT false);
-CREATE INDEX IF NOT EXISTS v3_comments_on ON v3_comments(on_id);`;
+CREATE INDEX IF NOT EXISTS v3_comments_on ON v3_comments(on_id);
+CREATE TABLE IF NOT EXISTS v3_files (
+  id uuid PRIMARY KEY, event_id uuid REFERENCES v3_events(id), space_id uuid REFERENCES v3_spaces(id), kind text NOT NULL DEFAULT 'doc', title text NOT NULL DEFAULT '',
+  body text NOT NULL DEFAULT '', data jsonb, rev int NOT NULL DEFAULT 1, tagged jsonb NOT NULL DEFAULT '{}', updated_at timestamptz NOT NULL DEFAULT clock_timestamp(), updated_by uuid,
+  created_by uuid, created_at timestamptz NOT NULL DEFAULT clock_timestamp(), gone boolean NOT NULL DEFAULT false,
+  CHECK (num_nonnulls(event_id, space_id) = 1));
+CREATE TABLE IF NOT EXISTS v3_versions (id bigserial PRIMARY KEY, file_id uuid NOT NULL REFERENCES v3_files(id), at timestamptz NOT NULL, by uuid, body text NOT NULL DEFAULT '', data jsonb);
+CREATE INDEX IF NOT EXISTS v3_versions_of ON v3_versions(file_id, id);`;
 
 // Changes to tables that already exist. Raise VERSION when you add one.
-const VERSION = 4, UPGRADE = `ALTER TABLE v3_tasks ADD COLUMN IF NOT EXISTS about text NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS subs jsonb NOT NULL DEFAULT '[]';
-  ALTER TABLE v3_events ADD COLUMN IF NOT EXISTS size text NOT NULL DEFAULT 'minor'`;
+const VERSION = 5, UPGRADE = `ALTER TABLE v3_tasks ADD COLUMN IF NOT EXISTS about text NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS subs jsonb NOT NULL DEFAULT '[]';
+  ALTER TABLE v3_events ADD COLUMN IF NOT EXISTS size text NOT NULL DEFAULT 'minor';
+  ALTER TABLE v3_people ADD COLUMN IF NOT EXISTS also jsonb NOT NULL DEFAULT '[]'`;
+// A full copy of everything, kept in the database from just before the tables last changed.
+const COPY = `INSERT INTO v3_settings (key, value) SELECT 'copy-before-${VERSION}', jsonb_build_object('at', now()${['spaces', 'people', 'events', 'posts', 'tasks', 'pins', 'comments'].map((t) => `, '${t}', (SELECT coalesce(jsonb_agg(to_jsonb(x)), '[]') FROM v3_${t} x)`).join('')}) ON CONFLICT (key) DO NOTHING`;
 async function setup() {
   const c = await getPool().connect();
   try {
@@ -51,6 +61,7 @@ async function setup() {
     if (done.rows[0].t && (await c.query("SELECT 1 FROM v3_settings WHERE key = 'version' AND value = $1", [String(VERSION)])).rows.length) return;
     await c.query('BEGIN');
     await c.query('SELECT pg_advisory_xact_lock(730003)');
+    if (done.rows[0].t) await c.query(COPY);
     await c.query(SCHEMA);
     await c.query(UPGRADE);
     if (!(await c.query("SELECT 1 FROM v3_settings WHERE key = 'started'")).rows.length) await start((t, p) => c.query(t, p).then((r) => r.rows));
@@ -63,3 +74,6 @@ export async function q(text, params = []) {
   await ready;
   return (await getPool().query(text, params)).rows;
 }
+// A person with the kind of each team they're on, first role and second.
+export const PERSON = `SELECT p.*, s.kind space_kind, s.slug space_slug, (SELECT coalesce(jsonb_agg(a || jsonb_build_object('space_kind', z.kind, 'space_slug', z.slug)), '[]') FROM jsonb_array_elements(p.also) a JOIN v3_spaces z ON z.id = (a->>'space_id')::uuid AND NOT z.gone) also
+  FROM v3_people p LEFT JOIN v3_spaces s ON s.id = p.space_id`;

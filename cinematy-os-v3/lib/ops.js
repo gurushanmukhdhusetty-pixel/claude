@@ -1,13 +1,14 @@
 // Every change goes through here. Each action checks who is asking before it touches anything.
 import { randomUUID } from 'node:crypto';
-import { q } from './db';
+import { q, PERSON } from './db';
 import { hash, okPass, okUser } from './auth';
 import * as R from './rules';
+import { starter } from './sheet';
 
 export class Oops extends Error {}
-const no = (m) => { throw new Oops(m); };
-const DENY = 'You don’t have access to do that.';
-const isId = (v) => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
+export const no = (m) => { throw new Oops(m); };
+export const DENY = 'You don’t have access to do that.';
+export const isId = (v) => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
 const S = (n) => (v) => String(v ?? '').trim().slice(0, n);
 const U = (v) => (isId(v) ? v : null);
 const Us = (v) => [...new Set((Array.isArray(v) ? v : []).filter(isId))].slice(0, 30);
@@ -18,31 +19,32 @@ const Steps = (v) => { const a = [...new Set((Array.isArray(v) ? v : String(v ||
 // The screen may send its own ids, so a line can be ticked before the server has answered.
 const Lines = (v) => { const seen = new Set(); return (Array.isArray(v) ? v : []).map((x) => ({ id: isId(x?.id) && !seen.has(x.id) && seen.add(x.id) ? x.id : randomUUID(), text: S(200)(typeof x === 'object' ? x?.text : x), done: false })).filter((x) => x.text).slice(0, 30); };
 export const KINDS = ['Reel', 'Post', 'Carousel', 'Story', 'Podcast', 'Other'];
-const POS = { dept: ['head', 'member'], campus: ['campus_head', 'events_head', 'content_head', 'member'] };
+const POS = R.POSTS;
 
 const T = {
-  event: ['v3_events', { name: S(120), date: D, place: S(160), about: S(4000), lead_id: U, steps: Steps, shared: Us, size: (v) => (R.SIZES.includes(v) ? v : 'minor') }, 'name'],
-  task: ['v3_tasks', { step: S(24), text: S(300), about: S(4000), who: U, helpers: Us, due: D, wait: S(160) }, 'text'],
-  post: ['v3_posts', { title: S(140), kind: (v) => (KINDS.includes(v) ? v : 'Reel'), event_id: U, who: U, date: D, idea: S(6000), script: S(30000), shoot_date: D, shoot_place: S(160), crew: S(600), editor: U, drive: Url, caption: S(4000), live_url: Url }, 'title'],
+  event: ['v3_events', { name: S(120), date: D, place: S(160), about: S(20000), lead_id: U, steps: Steps, shared: Us, size: (v) => (R.SIZES.includes(v) ? v : 'minor') }, 'name'],
+  task: ['v3_tasks', { step: S(24), text: S(300), about: S(20000), who: U, helpers: Us, due: D, wait: S(160) }, 'text'],
+  post: ['v3_posts', { title: S(140), kind: (v) => (KINDS.includes(v) ? v : 'Reel'), event_id: U, who: U, date: D, idea: S(20000), script: S(60000), shoot_date: D, shoot_place: S(160), crew: S(600), editor: U, drive: Url, caption: S(4000), live_url: Url }, 'title'],
   pin: ['v3_pins', { title: S(140), body: S(20000), url: Url }, null],
+  file: ['v3_files', { title: S(140) }, null],
   person: ['v3_people', { name: S(80), title: S(80), space_id: U, pos: S(20), phone: S(30), email: S(120), away: (v) => v === true }, 'name'],
   space: ['v3_spaces', { name: S(80), about: S(2000) }, 'name'],
   comment: ['v3_comments', {}, null],
 };
 const LONG = new Set(['about', 'idea', 'script', 'caption', 'body']);
-const row = async (table, id) => (isId(id) ? (await q(`SELECT * FROM ${table} WHERE id = $1`, [id]))[0] : null) || no('That item is no longer here. Refresh to see the latest.');
+export const row = async (table, id) => (isId(id) ? (await q(`SELECT * FROM ${table} WHERE id = $1`, [id]))[0] : null) || no('That item is no longer here. Refresh to see the latest.');
 const pick = (kind, data) => { const o = {}; for (const [k, f] of Object.entries(T[kind][1])) if (data && k in data) o[k] = f(data[k]); return o; };
 
 // Can u change things inside this parent (an event, or a department or campus)?
-async function parentOk(u, x) {
+export async function parentOk(u, x) {
   if (x.event_id) { const e = await row('v3_events', x.event_id); return !e.gone && R.seesEvent(u, e); }
   return !!x.space_id && R.inSpace(u, await row('v3_spaces', x.space_id));
 }
 async function mayEdit(u, kind, x) {
-  if (kind === 'event') return R.isCore(u) || x.lead_id === u.id || (R.canPropose(u) && x.space_id === u.space_id);
+  if (kind === 'event') return R.isCore(u) || x.lead_id === u.id || R.proposesFor(u, x.space_id);
   if (kind === 'post') return R.seesPost(u, x);
   if (kind === 'task') return R.onTask(u, x) || parentOk(u, x);
-  if (kind === 'pin') return parentOk(u, x);
+  if (kind === 'pin' || kind === 'file') return parentOk(u, x);
   if (kind === 'space') return R.inSpace(u, x) && (R.isCore(u) || R.isCampusHead(u));
   if (kind === 'person') return R.manages(u, x);
   if (kind === 'comment') return x.who === u.id || u.is_founder;
@@ -52,18 +54,21 @@ async function mayEdit(u, kind, x) {
 async function checkPlace(u, p, selfId) {
   const sp = p.space_id ? await row('v3_spaces', p.space_id) : null;
   if (sp && !POS[sp.kind]) no('Pick a team or a campus for them.');
-  if (!R.canManageAll(u) && p.space_id !== u.space_id) no('You can add people to your own team only.');
+  if (!R.canManageAll(u) && !R.leads(u, p.space_id)) no('You can add people to your own team only.');
   p.pos = sp && POS[sp.kind].includes(p.pos) ? p.pos : 'member';
   if (!R.canManageAll(u) && p.pos === 'head') no('Only the founders or People Operations can make someone a head.');
-  if (p.pos !== 'member') {
-    const [{ n }] = await q('SELECT count(*)::int n FROM v3_people WHERE space_id = $1 AND pos = $2 AND NOT gone AND id <> $3', [p.space_id, p.pos, selfId || randomUUID()]);
-    if (n >= 2) no('That position already has two people.');
-  }
+  await room(p.space_id, p.pos, selfId);
+}
+// Two people at most in each head's position, counting second roles.
+async function room(space_id, pos, selfId) {
+  if (pos === 'member') return;
+  const [{ n }] = await q('SELECT count(*)::int n FROM v3_people WHERE ((space_id = $1 AND pos = $2) OR also @> $4::jsonb) AND NOT gone AND id <> $3', [space_id, pos, selfId || randomUUID(), JSON.stringify([{ space_id, pos, ok: true }])]);
+  if (n >= 2) no('That position already has two people.');
 }
 async function refs(u, kind, o, x = {}) {
   const ids = [o.who, o.lead_id, o.editor, ...(o.helpers || [])].filter(Boolean);
   if (ids.length) {
-    const people = await q('SELECT p.*, s.kind space_kind, s.slug space_slug FROM v3_people p LEFT JOIN v3_spaces s ON s.id = p.space_id WHERE p.id = ANY($1::uuid[]) AND NOT p.gone', [ids]);
+    const people = await q(`${PERSON} WHERE p.id = ANY($1::uuid[]) AND NOT p.gone`, [ids]);
     if (people.length < new Set(ids).size) no('That person is no longer on the team.');
     const home = kind === 'task' && (o.space_id || x.space_id);
     if (home) { const sp = await row('v3_spaces', home), out = people.find((p) => !R.inSpace(p, sp)); if (out) no(`${out.name} can’t open this space, so they wouldn’t see the task.`); }
@@ -76,6 +81,7 @@ async function refs(u, kind, o, x = {}) {
 }
 const insert = (table, o) => { const k = Object.keys(o); return q(`INSERT INTO ${table} (${k.join(', ')}) VALUES (${k.map((_, i) => '$' + (i + 1)).join(', ')})`, Object.values(o)); };
 const update = (table, id, o) => { const k = Object.keys(o); return k.length ? q(`UPDATE ${table} SET ${k.map((c, i) => `${c} = $${i + 2}`).join(', ')} WHERE id = $1`, [id, ...Object.values(o)]) : null; };
+const one = async (id) => { const p = isId(id) && (await q(`${PERSON} WHERE p.id = $1 AND NOT p.gone`, [id]))[0]; return p || no('That person is no longer on the team.'); };
 const stages = async () => (await q("SELECT value FROM v3_settings WHERE key = 'stages'"))[0].value;
 
 const OPS = {
@@ -84,19 +90,20 @@ const OPS = {
     const [table, , need] = T[kind], o = pick(kind, data), id = isId(want) ? want : randomUUID();
     if (need && !o[need]) no('Give it a name first.');
     if (kind === 'event') {
-      o.space_id = R.isCore(u) ? U(data.space_id) : u.space_id;
+      o.space_id = R.isCore(u) ? U(data.space_id) : R.proposeCampus(u, data.space_id);
       if (!R.isCore(u) && !R.canPropose(u)) no('Only heads can add an event.');
       if (o.space_id && (await row('v3_spaces', o.space_id)).kind !== 'campus') o.space_id = null;
       o.status = o.space_id && !R.canApproveEvents(u) ? 'asked' : 'on';
     } else if (kind === 'post') {
-      o.space_id = R.isCore(u) ? U(data.space_id) : u.space_id;
-      if (R.isTeam(u) && !R.isCore(u)) o.space_id = null;
+      // Someone on a team and a campus says which one the post is for. Everyone else has only one answer.
+      o.space_id = R.isCore(u) || (R.isTeam(u) && R.home(u, data.space_id)) ? U(data.space_id) : R.isTeam(u) ? null : R.campusOf(u, data.space_id);
       if (!R.isTeam(u) && !o.space_id) no(DENY);
-      if (o.space_id && (await row('v3_spaces', o.space_id)).kind !== 'campus') no(DENY);
-    } else if (kind === 'task' || kind === 'pin') {
+      if (o.space_id && (await row('v3_spaces', o.space_id)).kind !== 'campus') { if (R.isCore(u)) no(DENY); o.space_id = null; }
+    } else if (kind === 'task' || kind === 'pin' || kind === 'file') {
       o.event_id = U(data.event_id); o.space_id = o.event_id ? null : U(data.space_id);
       if (!(await parentOk(u, o))) no(DENY);
       if (kind === 'task') o.subs = JSON.stringify(Lines(data.subs));
+      if (kind === 'file') { o.kind = data.kind === 'sheet' ? 'sheet' : 'doc'; o.updated_by = u.id; if (o.kind === 'sheet') o.data = JSON.stringify(starter(data.start, () => randomUUID().slice(0, 8))); }
       if (kind === 'pin' && !o.title && !o.body && !o.url) no('Write something first.');
     } else if (kind === 'person') {
       if (!R.canManageAll(u) && !R.isCampusHead(u) && !R.isDeptHead(u)) no(DENY);
@@ -125,6 +132,8 @@ const OPS = {
       const p = { space_id: 'space_id' in o ? o.space_id : x.space_id, pos: o.pos ?? x.pos };
       if (x.id === u.id && !u.is_founder && (p.space_id !== x.space_id || p.pos !== x.pos)) no('Someone else has to change your position.');
       await checkPlace(u, p, x.id); Object.assign(o, p);
+      // Moving into the team they already helped makes it their one role.
+      if (x.also.some((a) => a.space_id === p.space_id)) o.also = JSON.stringify(x.also.filter((a) => a.space_id !== p.space_id));
     }
     if (kind === 'event') {
       if (o.steps) {
@@ -145,7 +154,7 @@ const OPS = {
     if (kind === 'event' && !(u.is_founder || R.canApproveEvents(u) || (x.created_by === u.id && x.status !== 'on'))) no('Only the founders or the Head of Events can delete an event.');
     if (!(await mayEdit(u, kind, x))) no(DENY);
     if (kind === 'person' && x.id === u.id) no('You can’t remove yourself.');
-    if (kind === 'space' && !undo && (await q('SELECT 1 FROM v3_people WHERE space_id = $1 AND NOT gone LIMIT 1', [id])).length) no('Move its people first.');
+    if (kind === 'space' && !undo && (await q('SELECT 1 FROM v3_people WHERE (space_id = $1 OR also @> $2::jsonb) AND NOT gone LIMIT 1', [id, JSON.stringify([{ space_id: id }])])).length) no('Move its people first.');
     await update(table, id, { gone: undo !== true });
   },
 
@@ -210,8 +219,8 @@ const OPS = {
   },
 
   async comment(u, { id, on_kind, on_id, text, tags }) {
-    const x = ['event', 'post', 'task', 'space'].includes(on_kind) ? await row(`v3_${on_kind}s`, on_id) : no('Unknown item.');
-    const ok = on_kind === 'event' ? R.seesEvent(u, x) : on_kind === 'post' ? R.seesPost(u, x) : on_kind === 'space' ? R.inSpace(u, x) : await mayEdit(u, 'task', x);
+    const x = ['event', 'post', 'task', 'space', 'file'].includes(on_kind) ? await row(`v3_${on_kind}s`, on_id) : no('Unknown item.');
+    const ok = on_kind === 'event' ? R.seesEvent(u, x) : on_kind === 'post' ? R.seesPost(u, x) : on_kind === 'space' ? R.inSpace(u, x) : await mayEdit(u, on_kind, x);
     if (!ok) no(DENY);
     const t = S(2000)(text); if (!t) no('Write something first.');
     await insert('v3_comments', { id: isId(id) ? id : randomUUID(), on_kind, on_id, who: u.id, text: t, tags: Us(tags) });
@@ -234,6 +243,32 @@ const OPS = {
     if (i < 0) return;
     await q('UPDATE v3_posts SET stage = $2 WHERE stage = $1', [name, s[i - 1] || s[i + 1]]);
     await q("UPDATE v3_settings SET value = $1 WHERE key = 'stages'", [JSON.stringify(s.filter((x) => x !== name))]);
+  },
+
+  // A second role. A founder adds it straight away; anyone else's request waits for a founder.
+  async role(u, { id, space_id, pos }) {
+    const p = await one(id), sp = await row('v3_spaces', space_id);
+    if (!R.asksRole(u, sp.id) || !R.seesPerson(u, p)) no(DENY);
+    if (p.is_founder) no('Founders can already open everything.');
+    if (!POS[sp.kind] || sp.gone) no('Pick a team or a campus for them.');
+    if (p.space_id === sp.id) no(`${p.name} is already on this team.`);
+    if (!p.space_id) no('Give them a first team before a second one.');
+    if (p.also.length && !(p.also[0].by === u.id && !p.also[0].ok) && !u.is_founder) no('They already have a second role, or are waiting for one.');
+    const x = { space_id: sp.id, pos: POS[sp.kind].includes(pos) ? pos : 'member', ok: u.is_founder, by: u.id };
+    await room(sp.id, x.pos, p.id);
+    await update('v3_people', id, { also: JSON.stringify([x]) });
+  },
+  async roleAnswer(u, { id, yes }) {
+    if (!u.is_founder) no('Only a founder can say yes to a second role.');
+    const p = await one(id), x = p.also.find((a) => !a.ok);
+    if (!x) no('Someone has already answered this one.');
+    if (yes) await room(x.space_id, x.pos, p.id);
+    await update('v3_people', id, { also: JSON.stringify(yes ? [{ space_id: x.space_id, pos: x.pos, ok: true, by: x.by }] : []) });
+  },
+  async roleEnd(u, { id }) {
+    const p = await one(id);
+    if (!(R.canManageAll(u) || p.also.some((a) => !a.ok && a.by === u.id))) no(DENY);
+    await update('v3_people', id, { also: '[]' });
   },
 
   async login(u, { id, username, password }) {

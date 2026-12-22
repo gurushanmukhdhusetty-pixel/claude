@@ -1,5 +1,6 @@
 'use client';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Store, shape, smooth, useStore } from './lib';
 import { A, Btn, Face, Field, Icon, Logo, Mark, Splash } from './ui';
 import { Add, More, EventForm, MeDialog, NoteDialog, PersonDialog, Search, StageDialog, TaskDialog } from './dialogs';
@@ -9,8 +10,22 @@ import { EventPage, Events } from './Events';
 import { ContentSpace, PostPage } from './Content';
 import { SpacePage, Spaces } from './Spaces';
 import People from './People';
+import { FilePage, NewFile, Versions } from './Files';
+import { warm } from './Rich';
 
 const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: JSON.stringify(body).length < 60000 });
+
+// Short messages sit on top of everything. A pop-up blocks what's behind it, so while one is open the message moves inside it.
+function Toast({ children }) {
+  const [box, setBox] = useState(null), on = !!children;
+  useEffect(() => { const e = Object.assign(document.createElement('div'), { className: 'toast-w' }); e.setAttribute('aria-live', 'polite'); document.body.append(e); setBox(e); return () => e.remove(); }, []);
+  useLayoutEffect(() => {
+    if (!box || !on) return;
+    const put = () => { const up = [...document.querySelectorAll('dialog[open]:not(.bye)')].at(-1), to = up || document.body; if (box.parentNode === to) return; to.append(box); up ? box.setAttribute('popover', 'manual') : box.removeAttribute('popover'); try { if (up) box.showPopover(); } catch {} };
+    put(); const w = new MutationObserver(put); w.observe(document.body, { childList: true, subtree: true }); return () => { w.disconnect(); };
+  }, [box, on]);
+  return box && createPortal(children, box);
+}
 
 export default function App() {
   const [show, setShow] = useState('on'), [ready, setReady] = useState(false), done = useCallback(() => setReady(true), []);
@@ -51,6 +66,7 @@ function Main({ onReady, opened }) {
       } catch { end(); say('No connection. That didn’t save.'); if (p.now) load(); return null; }
     }));
   }, [say, load]);
+  const after = useCallback(() => chain.current, []), touch = useCallback((id, at) => at && setRaw((s) => s && { ...s, files: s.files.map((f) => (f.id === id ? { ...f, updated_at: at, updated_by: s.me } : f)) }), []);
   const go = useCallback((to) => { setDlg(null); const from = location.pathname; if (to === from) return; history.pushState(null, '', to); const n = (x) => x.split('/').filter(Boolean).length; smooth(n(to) > n(from) && n(from) ? 'deeper' : n(to) < n(from) && n(to) ? 'back' : 'page', () => { setPath(to); scrollTo(0, 0); }); }, [setDlg]);
   useEffect(() => {
     setPath(location.pathname); load();
@@ -59,20 +75,20 @@ function Main({ onReady, opened }) {
     return () => { removeEventListener('popstate', back); removeEventListener('focus', see); document.removeEventListener('visibilitychange', see); };
   }, [load, setDlg]);
   const S = useMemo(() => raw && shape(raw, just), [raw, just]);
-  useEffect(() => { if (auth !== 'wait') onReady(); }, [auth, onReady]);
+  useEffect(() => { if (auth !== 'wait') onReady(); if (auth !== 'in') return; const t = setTimeout(() => warm().catch(() => {}), 1500); return () => clearTimeout(t); }, [auth, onReady]);
   if (auth === 'wait') return opened ? <main className="gate"><Logo w={230} /><span className="beam" /></main> : null;
   if (auth === 'down') return <main className="gate"><Logo w={230} /><p>Can’t reach Cinematy OS right now.</p><Btn kind="light" onClick={() => { setAuth('wait'); load(); }}>Try again</Btn></main>;
   if (auth === 'out') return <Login onIn={load} />;
   if (S.must_change) return <FirstPassword name={S.me.first} onDone={load} />;
-  const store = { S, linger, bye, swap: swap.current, act, go, say, load, path, open: setDlg, signOut: async () => { await post('/api/auth', { action: 'out' }); setRaw(null); setDlg(null); history.replaceState(null, '', '/'); setPath('/'); setAuth('out'); } };
+  const store = { S, linger, bye, swap: swap.current, act, go, say, load, after, touch, path, open: setDlg, signOut: async () => { await post('/api/auth', { action: 'out' }); setRaw(null); setDlg(null); history.replaceState(null, '', '/'); setPath('/'); setAuth('out'); } };
   return <Store.Provider value={store}><Shell path={path}><Screen path={path} /></Shell>
     {dlg && <Dialogs d={dlg} close={() => setDlg(null)} />}
-    <div className="toast-w" aria-live="polite">{toast && <div key={toast.id} className={`toast ${toast.bye ? 'bye' : ''}`}><span>{toast.text}</span>{toast.undo && <button type="button" onClick={() => { act(toast.undo, { ok: 'Brought back' }); }}>Undo</button>}</div>}</div></Store.Provider>;
+    <Toast>{toast && <div key={toast.id} className={`toast ${toast.bye ? 'bye' : ''}`}><span>{toast.text}</span>{toast.undo && <button type="button" onClick={() => { act(toast.undo, { ok: 'Brought back' }); }}>Undo</button>}</div>}</Toast></Store.Provider>;
 }
 
 function Dialogs({ d, close }) {
   const p = { onClose: close };
-  return d.add ? <Add key="add" {...p} at={d.add} /> : d.task ? <TaskDialog key={d.task} {...p} id={d.task} /> : d.note ? <NoteDialog key={d.note} {...p} id={d.note} /> : d.person ? <PersonDialog key={d.person} {...p} id={d.person} preset={d.preset} keep={d.keep} /> : d.event ? <EventForm {...p} id={d.event} keep={d.keep} /> : d.me ? <MeDialog {...p} /> : d.more ? <More {...p} /> : d.search ? <Search {...p} /> : d.stages ? <StageDialog {...p} /> : null;
+  return d.add ? <Add key="add" {...p} at={d.add} /> : d.task ? <TaskDialog key={d.task} {...p} id={d.task} /> : d.note ? <NoteDialog key={d.note} {...p} id={d.note} /> : d.person ? <PersonDialog key={d.person} {...p} id={d.person} preset={d.preset} keep={d.keep} /> : d.event ? <EventForm {...p} id={d.event} keep={d.keep} /> : d.me ? <MeDialog {...p} /> : d.more ? <More {...p} /> : d.search ? <Search {...p} /> : d.stages ? <StageDialog {...p} /> : d.file ? <NewFile {...p} at={d.file} /> : d.versions ? <Versions {...p} id={d.versions} onBack={d.onBack} /> : null;
 }
 
 function Screen({ path }) {
@@ -81,12 +97,15 @@ function Screen({ path }) {
   if (a === 'events') return b ? <EventPage key={key} id={b} /> : <Events key={key} />;
   if (a === 'content') return b ? <PostPage key={key} id={b} /> : <ContentSpace key={key} space={null} />;
   if (a === 'spaces') return b ? <SpacePage key={key} slug={b} /> : <Spaces key={key} />;
+  if (a === 'files' && b) return <FilePage key={key} id={b} />;
   if (a === 'people') return <People key={key} />;
   return <Today key={key} />;
 }
 
-function Shell({ path, children }) {
-  const { S, open, go } = useStore(), n = news(S).length + (S.can.posts ? S.posts.filter((p) => p.stage === 'Review').length : 0) + (S.can.events ? S.events.filter((e) => e.status === 'asked').length : 0);
+function Shell({ path: at, children }) {
+  // A doc or sheet lights up the place it belongs to.
+  const { S, open } = useStore(), f = at.startsWith('/files/') && S.files.find((x) => x.id === at.slice(7)), path = !f ? at : f.event_id ? `/events/${f.event_id}` : S.spaceTo(S.spaces[f.space_id]);
+  const n = news(S).length + (S.me.is_founder ? S.people.filter((p) => p.also.some((a) => !a.ok)).length : 0) + (S.can.posts ? S.posts.filter((p) => p.stage === 'Review').length : 0) + (S.can.events ? S.events.filter((e) => e.status === 'asked').length : 0);
   const on = (p) => (p === '/' ? path === '/' || path === '/today' : path === p || path.startsWith(p + '/'));
   const Nav = ({ to, n: icon, children: c, badge, cls = '' }) => <A to={to} className={`nav ${cls}`} aria-current={on(to) ? 'page' : undefined}><Icon n={icon} /><span>{c}</span>{badge > 0 && <b>{badge}</b>}</A>;
   const sp = (k) => S.spaceList.filter((s) => s.kind === k);

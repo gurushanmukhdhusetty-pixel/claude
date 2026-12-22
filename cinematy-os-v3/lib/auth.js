@@ -1,7 +1,7 @@
 // Username and password logins. Hash format matches v2, so v2 passwords keep working.
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { cookies } from 'next/headers';
-import { q } from './db';
+import { q, PERSON } from './db';
 
 const COOKIE = 'cos3', DAYS = 14, N = { N: 16384, r: 8, p: 1 };
 export const json = (d, status = 200) => Response.json(d, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -26,7 +26,7 @@ export const signOut = async () => (await cookies()).delete(COOKIE);
 export async function me() {
   const [id, exp, sig] = ((await cookies()).get(COOKIE)?.value || '').split('.');
   if (!sig || !/^[0-9a-f-]{36}$/.test(id) || !(Number(exp) > Date.now() / 1000)) return null;
-  const [p] = await q('SELECT p.*, s.kind space_kind, s.slug space_slug FROM v3_people p LEFT JOIN v3_spaces s ON s.id = p.space_id WHERE p.id = $1 AND NOT p.gone AND p.pass_hash IS NOT NULL', [id]);
+  const [p] = await q(`${PERSON} WHERE p.id = $1 AND NOT p.gone AND p.pass_hash IS NOT NULL`, [id]);
   if (!p) return null;
   const a = Buffer.from(sign(id + '.' + exp, p.pass_hash)), b = Buffer.from(sig);
   return a.length === b.length && timingSafeEqual(a, b) ? p : null;

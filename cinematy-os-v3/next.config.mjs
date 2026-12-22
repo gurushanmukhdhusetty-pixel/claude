@@ -3,7 +3,7 @@ export default {
   poweredByHeader: false,
   devIndicators: false,
   // Every screen is one static page, so opening the app costs a single function call.
-  async rewrites() { return [{ source: '/:a(today|events|content|spaces|people)/:b*', destination: '/' }]; },
+  async rewrites() { return [{ source: '/:a(today|events|content|spaces|people|files)/:b*', destination: '/' }]; },
   // v2 addresses that people may have bookmarked.
   async redirects() {
     return [['/login', '/'], ['/account', '/'], ['/boards/:id*', '/'], ['/projects', '/events'], ['/teams', '/spaces'], ['/directory', '/people'], ['/accounts', '/people']]

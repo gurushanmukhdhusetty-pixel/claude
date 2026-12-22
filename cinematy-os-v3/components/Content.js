@@ -1,14 +1,15 @@
 'use client';
 import { useState } from 'react';
 import { useStore, dayMon, daysTo, plural, today, host } from './lib';
-import { A, AddBtn, Auto, Btn, Calendar, Comments, Empty, Face, Faces, Head, Icon, Path, PersonSelect, Sec, Tabs, Who } from './ui';
+import { A, AddBtn, Auto, RichAuto, Btn, Calendar, Comments, Empty, Face, Faces, Head, Icon, Path, PersonSelect, Sec, Tabs, Who } from './ui';
 import { Ask } from './Today';
+import { plain } from '@/lib/md';
 
 const KINDS = ['Reel', 'Post', 'Carousel', 'Story', 'Podcast', 'Other'];
 export function Ideas({ list, space }) {
   const { S, act, go, open } = useStore(), a = [...list].sort((x, y) => y.backs.length - x.backs.length || y.created_at.localeCompare(x.created_at));
   if (!a.length) return <Empty act={<Btn kind="dark" icon="plus" onClick={() => open({ add: { kind: 'post', space_id: space } })}>Add an idea</Btn>}>No ideas yet. Anyone can add one, even half an idea.</Empty>;
-  return <ul className="ideas">{a.map((p) => { const mine = p.backs.includes(S.me.id); return <li key={p.id}><A to={`/content/${p.id}`} className="idea"><small>{p.kind}</small><h3>{p.title}</h3>{p.idea && <p>{p.idea}</p>}<span>{S.person[p.created_by]?.first && `From ${S.person[p.created_by].first}`}</span></A>
+  return <ul className="ideas">{a.map((p) => { const mine = p.backs.includes(S.me.id); return <li key={p.id}><A to={`/content/${p.id}`} className="idea"><small>{p.kind}</small><h3>{p.title}</h3>{p.idea && <p>{plain(p.idea)}</p>}<span>{S.person[p.created_by]?.first && `From ${S.person[p.created_by].first}`}</span></A>
     <div><button type="button" className={`back ${mine ? 'on' : ''}`} aria-pressed={mine} onClick={() => act({ op: 'back', id: p.id })}><Icon n="heart" s={17} />{p.backs.length || ''}<span>{mine ? 'Backed' : 'Back it'}</span></button>{S.can.pick(p) && <Btn kind="dark" onClick={() => act({ op: 'stage', id: p.id, stage: S.stages[0] }, { glide: true, ok: `Moved to ${S.stages[0]}` })}>Make this</Btn>}</div></li>; })}</ul>;
 }
 export function Works({ list, space }) {
@@ -34,7 +35,7 @@ export function ContentView({ space }) {
 }
 export function ContentSpace({ space }) {
   const { S, open, act, go } = useStore(), wait = S.can.posts ? S.posts.filter((p) => p.stage === 'Review') : [];
-  if (!S.can.team) { const mine = S.spaces[S.me.space_id]; return mine ? <><Head title={<>Make <i>something</i></>} sub={`Content for ${mine.name}.`}><AddBtn label="Add idea" onClick={() => open({ add: { kind: 'post', space_id: mine.id } })} /></Head><ContentView space={mine.id} /></> : <><Head title="Content" /><Empty>You’ll see content here once you’re added to a team.</Empty></>; }
+  if (!S.can.team) { const mine = S.spaces[S.can.campus()]; return mine ? <><Head title={<>Make <i>something</i></>} sub={`Content for ${mine.name}.`}><AddBtn label="Add idea" onClick={() => open({ add: { kind: 'post', space_id: mine.id } })} /></Head><ContentView space={mine.id} /></> : <><Head title="Content" /><Empty>You’ll see content here once you’re added to a team.</Empty></>; }
   return <><Head title={<>Make <i>something</i></>} sub="From a first idea to a post on Cinematy’s Instagram."><AddBtn label="Add idea" onClick={() => open({ add: { kind: 'post' } })} /></Head>
     {wait.length > 0 && <Sec title="Needs your yes" count={wait.length} className="needs"><ul className="asks">{wait.map((p) => <Ask key={p.id} title={p.title} meta={`${p.kind}${p.space_id ? ' from ' + S.spaces[p.space_id].name : ''}${p.date ? ' · ' + dayMon(p.date) : ''}`} onOpen={() => go(`/content/${p.id}`)} onYes={() => act({ op: 'review', id: p.id, yes: true }, { glide: true, ok: 'Approved. It’s ready to schedule.' })} />)}</ul></Sec>}
     <ContentView space={null} /></>;
@@ -54,8 +55,8 @@ export function PostPage({ id }) {
     {p.approval === 'changes' && p.stage !== 'Review' && <div className="banner fix"><div><b>Change asked</b><p>{p.reply}</p></div></div>}
     {p.stage === 'Idea' && <div className="banner"><div><b>{p.backs.length ? `${plural(p.backs.length, 'person', 'people')} backed this` : 'This is an idea'}</b><p>{S.can.pick(p) ? 'Pick it if you want it made.' : 'The Head of Content picks what gets made. Back it if you like it.'}</p></div><span><Btn kind="line" icon="heart" onClick={() => act({ op: 'back', id })}>{p.backs.includes(S.me.id) ? 'Backed' : 'Back it'}</Btn>{S.can.pick(p) && <Btn kind="dark" onClick={() => to(S.stages[0])}>Make this</Btn>}</span></div>}
     <div className="two post"><div className="parts">
-      <Part title="Idea" hint="What is it, in a line or two?" now={p.stage === 'Idea'}><Auto {...a} field="idea" placeholder="The hook, the feeling, a reference link" /></Part>
-      <Part title="Script" hint="Lines, shots, on-screen text." now={p.stage === 'Script'}><Auto {...a} field="script" rows={6} placeholder="Write or paste the script" /></Part>
+      <Part title="Idea" hint="What is it, in a line or two?" now={p.stage === 'Idea'}><RichAuto {...a} field="idea" rows={3} label="Idea" placeholder="The hook, the feeling, a reference link" /></Part>
+      <Part title="Script" hint="Lines, shots, on-screen text." now={p.stage === 'Script'}><RichAuto {...a} field="script" rows={6} label="Script" placeholder="Write or paste the script" /></Part>
       <Part title="Shoot" hint="When, where and who’s there." now={p.stage === 'Shoot'}><div className="grid2"><label><span>Date</span><Auto {...a} field="shoot_date" line type="date" label="Shoot date" /></label><label><span>Place</span><Auto {...a} field="shoot_place" line placeholder="Where" /></label></div><label><span>Who’s needed</span><Auto {...a} field="crew" line placeholder="Camera, actors, sound" /></label></Part>
       <Part title="Edit" hint="Who’s cutting it, and the file." now={p.stage === 'Edit'}><div className="grid2"><label><span>Editor</span><PersonSelect value={p.editor} on={{ post: p }} onChange={(editor) => set({ editor })} aria-label="Editor" /></label><label><span>Drive link</span><Auto {...a} field="drive" line type="url" placeholder="Paste the link" /></label></div>{p.drive && <a className="out" href={p.drive} target="_blank" rel="noreferrer">Open the file</a>}</Part>
       <Part title="Caption" hint="Exactly what goes on Instagram." now={['Review', 'Scheduled'].includes(p.stage)}><Auto {...a} field="caption" rows={4} placeholder="Write the caption with hashtags" />{p.caption && <Btn kind="quiet" icon="copy" onClick={async () => { try { await navigator.clipboard.writeText(p.caption); say('Caption copied'); } catch { say('Your browser blocked copying.'); } }}>Copy caption</Btn>}</Part>

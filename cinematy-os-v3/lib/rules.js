@@ -5,25 +5,42 @@
 // dept (a head's own team, plus the core team), campus (that campus, plus the core team).
 // How big an event is: a film fest or 150+ people, a workshop, a small activity.
 export const SIZES = ['major', 'minor', 'micro'];
-export const isTeam = (u) => u.is_founder || u.space_kind === 'dept';
-export const isCore = (u) => u.is_founder || (u.space_kind === 'dept' && u.pos === 'head');
-const headOf = (u, slug) => u.is_founder || (u.space_slug === slug && u.pos === 'head');
+export const POSTS = { dept: ['head', 'member'], campus: ['campus_head', 'events_head', 'content_head', 'member'] };
+// Some people have two roles, like a head who is also on a campus. The second one (also) counts only after a founder says yes.
+export const second = (p) => (p.also || []).filter((a) => a.ok);
+export const roles = (p) => [p, ...second(p)];
+const any = (u, f) => u.is_founder || roles(u).some(f);
+export const isTeam = (u) => any(u, (r) => r.space_kind === 'dept');
+export const isCore = (u) => any(u, (r) => r.space_kind === 'dept' && r.pos === 'head');
+const headOf = (u, slug) => any(u, (r) => r.space_slug === slug && r.pos === 'head');
 export const canApprovePosts = (u) => headOf(u, 'content');
 export const canApproveEvents = (u) => headOf(u, 'events');
 export const canManageAll = (u) => headOf(u, 'people');
-export const isCampusHead = (u) => u.space_kind === 'campus' && u.pos === 'campus_head';
-export const isDeptHead = (u) => u.space_kind === 'dept' && u.pos === 'head';
-export const canPropose = (u) => u.space_kind === 'campus' && ['campus_head', 'events_head'].includes(u.pos);
-const home = (u, id) => !!u.space_id && u.space_id === id;
+const campusHead = (r) => r.space_kind === 'campus' && r.pos === 'campus_head', deptHead = (r) => r.space_kind === 'dept' && r.pos === 'head';
+const proposes = (r) => r.space_kind === 'campus' && ['campus_head', 'events_head'].includes(r.pos);
+export const isCampusHead = (u) => roles(u).some(campusHead);
+export const isDeptHead = (u) => roles(u).some(deptHead);
+export const canPropose = (u) => roles(u).some(proposes);
+export const proposesFor = (u, id) => !!id && roles(u).some((r) => proposes(r) && r.space_id === id);
+export const home = (u, id) => !!id && roles(u).some((r) => r.space_id === id);
+// The campus someone adds things to: the one they asked for if it's theirs, or else their own.
+export const campusOf = (u, want, f = () => true) => roles(u).filter((r) => r.space_kind === 'campus' && f(r)).map((r) => r.space_id).sort((a, b) => (b === want) - (a === want))[0] || null;
+export const proposeCampus = (u, want) => campusOf(u, want, proposes);
+// Teams whose head this person is, so they can add people there.
+export const leads = (u, id) => !!id && roles(u).some((r) => r.space_id === id && (campusHead(r) || deptHead(r)));
+export const shares = (u, p) => roles(p).some((r) => home(u, r.space_id));
 
 export const inSpace = (u, s) => u.is_founder || (s.kind !== 'founders' && (isCore(u) || (s.kind !== 'core' && home(u, s.id))));
 export const seesEvent = (u, e) => isCore(u) || e.lead_id === u.id || home(u, e.space_id) || (e.shared || []).some((id) => home(u, id));
-export const seesPost = (u, p) => isCore(u) || (p.space_id ? home(u, p.space_id) || u.space_slug === 'content' : isTeam(u));
-export const picksIdeas = (u, p) => canApprovePosts(u) || (!!p.space_id && home(u, p.space_id) && ['campus_head', 'content_head'].includes(u.pos));
+export const seesPost = (u, p) => isCore(u) || (p.space_id ? home(u, p.space_id) || roles(u).some((r) => r.space_slug === 'content') : isTeam(u));
+export const picksIdeas = (u, p) => canApprovePosts(u) || (!!p.space_id && roles(u).some((r) => r.space_id === p.space_id && ['campus_head', 'content_head'].includes(r.pos)));
 // Who you are shown. Founders and heads see everyone. Everyone else sees their own team, the founders,
 // and the two heads who say yes to their posts and events. (People already on something shared with you are added in state.js.)
-export const seesPerson = (u, p) => isCore(u) || p.id === u.id || p.is_founder || (!!u.space_id && (home(u, p.space_id) || canApprovePosts(p) || canApproveEvents(p)));
+export const seesPerson = (u, p) => isCore(u) || p.id === u.id || p.is_founder || (roles(u).some((r) => r.space_id) && (shares(u, p) || canApprovePosts(p) || canApproveEvents(p)));
 export const onTask = (u, t) => t.who === u.id || (t.helpers || []).includes(u.id);
-// Founders and People Operations look after everyone. Other heads look after their own team.
+// Founders and People Operations look after everyone. Other heads look after their own team,
+// but not someone who also works elsewhere: their login would open that place too.
 export const manages = (u, p) => u.is_founder || (!p.is_founder && (canManageAll(u)
-  || (home(u, p.space_id) && (isCampusHead(u) || (isDeptHead(u) && p.pos !== 'head')))));
+  || (!second(p).length && roles(u).some((r) => r.space_id && r.space_id === p.space_id && (campusHead(r) || (deptHead(r) && p.pos !== 'head'))))));
+// Who can ask for someone to get a second role: heads, and a campus head for their own campus. A founder says yes.
+export const asksRole = (u, space_id) => isCore(u) || leads(u, space_id);

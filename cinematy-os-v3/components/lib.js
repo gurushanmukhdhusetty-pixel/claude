@@ -76,6 +76,8 @@ export function shape(s, just = new Set()) {
   const post = Object.fromEntries(posts.map((p) => [p.id, p]));
   const task = Object.fromEntries(tasks.map((t) => [t.id, t]));
   const title = (p) => (p.pos !== 'member' && p.space_kind === 'campus' ? [POS[p.pos], spaces[p.space_id]?.name].filter(Boolean).join(', ') : p.title || (p.is_founder ? 'Founder' : p.pos === 'head' ? `Head of ${spaces[p.space_id]?.name || 'a team'}` : spaces[p.space_id]?.name || (p.space_kind ? 'Cinematy' : 'Not on a team yet')));
+  // Someone's second role, once a founder has said yes.
+  const seat = (a) => [POS[a.pos], spaces[a.space_id]?.name || 'another team'].join(', '), placeOf = (p) => R.roles(p).map((r) => r.space_id).find((id) => spaces[id]?.open);
   const live = (t) => !t.done_at || just.has(t.id);
   const late = (t) => live(t) && t.due && daysTo(t.due) < 0 && !person[t.who]?.away;
   const from = (t) => (t.event_id ? event[t.event_id]?.name || 'Cinematy event' : spaces[t.space_id]?.name || 'Given to you');
@@ -88,8 +90,8 @@ export function shape(s, just = new Set()) {
     return true;
   };
   const comments_list = (since) => s.comments.filter((c) => new Date(c.at) > new Date(since));
-  return { ...s, events, posts, tasks, comments_list, allStages: ['Idea', ...s.stages, 'Posted'], spaceList: all.filter((x) => x.open), spaces, people, person, me, comments, event, post, task, title, late, live, from, spaceTo, canOpen,
-    can: { core: R.isCore(me), team: R.isTeam(me), posts: R.canApprovePosts(me), events: R.canApproveEvents(me), manageAll: R.canManageAll(me), propose: R.canPropose(me), add: R.canManageAll(me) || R.isCampusHead(me) || R.isDeptHead(me), pick: (p) => R.picksIdeas(me, p), manage: (p) => R.manages(me, p) } };
+  return { ...s, events, posts, tasks, comments_list, allStages: ['Idea', ...s.stages, 'Posted'], spaceList: all.filter((x) => x.open), spaces, people, person, me, comments, event, post, task, title, seat, placeOf, late, live, from, spaceTo, canOpen, my: (id) => R.home(me, id),
+    can: { core: R.isCore(me), team: R.isTeam(me), posts: R.canApprovePosts(me), events: R.canApproveEvents(me), manageAll: R.canManageAll(me), propose: R.canPropose(me), add: R.canManageAll(me) || R.isCampusHead(me) || R.isDeptHead(me), addTo: (id) => R.canManageAll(me) || R.leads(me, id), asks: (id) => R.asksRole(me, id), proposeFor: (id) => R.proposesFor(me, id), campus: (want) => R.campusOf(me, want), proposeCampus: (want) => R.proposeCampus(me, want), pick: (p) => R.picksIdeas(me, p), manage: (p) => R.manages(me, p) } };
 }
 const rank = (S) => (t) => (!S.live(t) ? 9e9 : S.late(t) ? -1e6 + daysTo(t.due) : t.due ? daysTo(t.due) : 1e6);
 export const sortTasks = (S, a) => { const r = rank(S); return [...a].sort((x, y) => r(x) - r(y)); };

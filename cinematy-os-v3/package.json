@@ -1,7 +1,23 @@
 {
   "name": "cinematy-os-v3",
   "version": "3.0.0",
-  "private": true, "type": "module",
-  "scripts": { "dev": "next dev", "build": "node scripts/setup.mjs && next build", "start": "next start" },
-  "dependencies": { "next": "15.5.29", "pg": "8.16.3", "react": "19.3.1", "react-dom": "19.3.1" }
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "node scripts/setup.mjs && next build",
+    "start": "next start"
+  },
+  "dependencies": {
+    "@tiptap/core": "3.35.1",
+    "@tiptap/extension-list": "3.35.1",
+    "@tiptap/extensions": "3.35.1",
+    "@tiptap/pm": "3.35.1",
+    "@tiptap/react": "3.35.1",
+    "@tiptap/starter-kit": "3.35.1",
+    "next": "15.5.29",
+    "pg": "8.16.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
 }

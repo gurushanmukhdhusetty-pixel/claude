@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useStore, SIZES, dayMon, daysTo, left, long, today, wday, plural, sizeName, smooth } from './lib';
-import { A, AddBtn, Btn, Calendar, Comments, CopyUpdate, Empty, Faces, Head, Icon, Notes, Path, Prog, Sec, Switch, Tabs, Tasks, Tile, When, eventPath } from './ui';
+import { A, AddBtn, Btn, Calendar, Comments, CopyUpdate, Empty, Faces, Files, Head, Icon, Md, Notes, Path, Prog, Sec, Switch, Tabs, Tasks, Tile, When, eventPath } from './ui';
 import { Ask } from './Today';
 
 const remember = (k, d) => { try { return localStorage.getItem(k) || d; } catch { return d; } };
@@ -38,7 +38,7 @@ export function Events() {
 export function EventPage({ id }) {
   const { S, open, act, go } = useStore(), e = S.event[id], [note, setNote] = useState(null), [pick, setPick] = useState(null);
   if (!e) return <><Head title="Not here" back={['/events', 'Events']} /><Empty>This event was deleted, or it isn’t shared with you.</Empty></>;
-  const ts = S.tasks.filter((t) => t.event_id === id), path = eventPath(S, e), posts = S.posts.filter((p) => p.event_id === id), edit = S.can.core || e.lead_id === S.me.id || (S.can.propose && e.space_id === S.me.space_id);
+  const ts = S.tasks.filter((t) => t.event_id === id), path = eventPath(S, e), posts = S.posts.filter((p) => p.event_id === id), edit = S.can.core || e.lead_id === S.me.id || S.can.proposeFor(e.space_id);
   const shared = [e.space_id, ...e.shared].map((x) => S.spaces[x]?.name).filter(Boolean), steps = pick ? e.steps.filter((s) => s === pick) : e.steps, n = e.date ? daysTo(e.date) : null;
   const other = ts.filter((t) => !e.steps.includes(t.step)), of = sofar(S, e);
   return <><A to="/events" className="backlink"><Icon n="back" s={16} />Events</A>
@@ -52,9 +52,9 @@ export function EventPage({ id }) {
       {steps.map((s) => { const a = ts.filter((t) => t.step === s); return <Sec key={s} title={s} count={a.filter((t) => !t.done_at).length} of={[a.filter((t) => t.done_at).length, a.length]} act={<Btn kind="quiet" icon="plus" onClick={() => open({ add: { kind: 'task', event_id: id, step: s } })}>Add</Btn>}><Tasks list={a} empty={<p className="quiet">{a.length ? 'All done here.' : 'No tasks here yet.'}</p>} /></Sec>; })}
       {!pick && other.length > 0 && <Sec title="Other tasks"><Tasks list={other} /></Sec>}
     </div><div>
-      {e.about && <Sec title="About"><p className="body">{e.about}</p></Sec>}
+      {e.about && <Sec title="About"><Md text={e.about} /></Sec>}
       <Sec title="Content for this event" act={<Btn kind="quiet" icon="plus" onClick={() => open({ add: { kind: 'post', event_id: id, space_id: e.space_id } })}>Add</Btn>}>{posts.length ? <ul className="rows">{posts.map((p) => <li key={p.id}><A to={`/content/${p.id}`}><span><b>{p.title}</b><small>{p.kind}{p.date && ` · ${dayMon(p.date)}`}</small></span><em>{p.stage}</em></A></li>)}</ul> : <p className="quiet">Posters, teasers and reels for this event show up here.</p>}</Sec>
-      <Notes event_id={id} />
+      <Files event_id={id} /><Notes event_id={id} />
       <Sec title="Comments"><Comments kind="event" id={id} on={{ event: e }} /></Sec>
       <p className="seen"><Icon n="eye" s={16} />{!S.can.core ? 'The teams it’s shared with, the founders and the heads can see this.' : e.space_id ? `${S.spaces[e.space_id]?.name} and the core team can see this.` : e.shared.length ? `The core team and ${shared.join(', ')} can see this.` : 'Only the core team can see this.'}{S.can.core && <button type="button" onClick={() => open({ event: id })}>Change</button>}</p>
     </div></div></>;

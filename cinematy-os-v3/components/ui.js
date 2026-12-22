@@ -4,6 +4,8 @@ import { createPortal } from 'react-dom';
 import { useStore, by, ago, dayMon, daysTo, host, iso, today, D, mon, sortTasks, plural, updateText, left, smooth } from './lib';
 import { uid } from './guess';
 import { LEAVES, LETTERS, STEMS } from './logo';
+import { Md, Rich } from './Rich';
+import { asText, merge, plain } from '@/lib/md';
 
 const I = {
   more: 'M5 7h14M5 12h14M5 17h9', out: 'M14 5H6v14h8M10 12h10M17 8.500l3.500 3.500-3.500 3.500',
@@ -17,6 +19,8 @@ const I = {
   link: 'M10 14a4 4 0 006 .4l3-3a4 4 0 00-5.700-5.700l-1 1M14 10a4 4 0 00-6-.4l-3 3a4 4 0 005.700 5.700l1-1', note: 'M6 4h8l4 4v12H6zM14 4v4h4M9 13h6M9 16.500h4',
   chat: 'M4 6a2 2 0 012-2h12a2 2 0 012 2v8a2 2 0 01-2 2h-7l-5 4v-4a2 2 0 01-2-2z', copy: 'M9 9h10v11H9zM5 15V4h10', trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', edit: 'M4 20l1-4L16 5l3 3L8 19z',
   heart: 'M12 20s-7.500-4.600-7.500-10A4.300 4.300 0 0112 7.300 4.300 4.300 0 0119.500 10c0 5.400-7.500 10-7.500 10z', clock: 'M12 20a8 8 0 100-16 8 8 0 000 16zM12 8v4.500l3 1.500', pin: 'M12 21s-6.500-5.700-6.500-11a6.500 6.500 0 0113 0c0 5.300-6.500 11-6.500 11zM12 12.200a2.200 2.200 0 100-4.400 2.200 2.200 0 000 4.400', eye: 'M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 14.800a2.800 2.800 0 100-5.600 2.800 2.800 0 000 5.600',
+  up1: 'M12 19V5M7 10l5-5 5 5', down1: 'M12 5v14M7 14l5 5 5-5', doc: 'M6 4h8l4 4v12H6zM14 4v4h4M9 12h6M9 15h6M9 9h2', sheet: 'M4 6a1.500 1.500 0 011.500-1.500h13A1.500 1.500 0 0120 6v12a1.500 1.500 0 01-1.500 1.500h-13A1.500 1.500 0 014 18zM4 9.500h16M4 14.500h16M10 9.500v10', down: 'M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 19.500h14', print: 'M7 9V4h10v5M7 17H4.500V9h15v8H17M7 14h10v6H7z',
+  ul: 'M9 6.500h11M9 12h11M9 17.500h11M4.500 6.500v.01M4.500 12v.01M4.500 17.500v.01', ol: 'M10 6.500h10M10 12h10M10 17.500h10M4 5l1.500-.8v4.300M4 14.800c.2-1.200 2.400-1.300 2.400 0 0 .9-2.400 1.700-2.400 2.900h2.500', ck: 'M11 7h9M11 17h9M3.500 6.800L5.300 8.500l3-3.500M3.500 16.800l1.800 1.700 3-3.500', quote: 'M5 5v14M9.500 7h10M9.500 12h10M9.500 17h6', undo: 'M8 5L4 9l4 4M4 9h10a5.500 5.500 0 010 11h-3', redo: 'M16 5l4 4-4 4M20 9H10a5.500 5.500 0 000 11h3',
   // spaces
   chair: 'M6 4.5h12v4.2H6zM7 8.700v4.300M17 8.700v4.300M4.500 13h15M6.500 13l11 7.500M17.500 13l-11 7.500',
   reel: 'M12 20.500a8.500 8.500 0 100-17 8.500 8.500 0 000 17zM12 12.400v-.01M12 8.700a1.600 1.600 0 100-3.200 1.600 1.600 0 000 3.200zM16.660 12.090a1.600 1.600 0 100-3.200 1.600 1.600 0 000 3.200zM14.880 17.560a1.600 1.600 0 100-3.200 1.600 1.600 0 000 3.200zM9.120 17.560a1.600 1.600 0 100-3.200 1.600 1.600 0 000 3.200zM7.340 12.090a1.600 1.600 0 100-3.200 1.600 1.600 0 000 3.200z',
@@ -77,8 +81,8 @@ export const Empty = ({ children, act }) => <div className="empty"><p>{children}
 export const Tabs = ({ items, value, onChange, label }) => <div className="tabs" role="tablist" aria-label={label}>{items.map(([k, t, n]) => <button key={k} type="button" role="tab" aria-selected={k === value} onClick={() => k !== value && smooth('tab', () => onChange(k))}>{t}{n > 0 && <span className="n">{n}</span>}</button>)}</div>;
 export const Switch = ({ on, onChange, children }) => <button type="button" className="switch" role="switch" aria-checked={on} onClick={() => onChange(!on)}><i />{children}</button>;
 
-export function Dialog({ onClose, title, label, children, wide, foot }) {
-  const r = useRef(), { bye, swap } = useStore(), [into] = useState(swap);
+export function Dialog({ onClose, title, label, children, wide, foot, out }) {
+  const r = useRef(), { bye: all, swap } = useStore(), [into] = useState(swap), bye = out ?? all;
   useEffect(() => { const d = r.current; if (!d.open) d.showModal(); const h = document.documentElement; h.style.setProperty('--sb', innerWidth - h.clientWidth + 'px'); h.classList.add('held'); return () => { document.documentElement.classList.remove('held'); }; }, []);
   return <dialog ref={r} className={`${wide ? 'wide' : ''} ${bye ? 'bye' : ''} ${into ? 'swap' : ''}`} onCancel={(e) => { e.preventDefault(); onClose(); }} onMouseDown={(e) => { if (e.target === r.current) onClose(); }} aria-label={label || title}>
     <div className="dlg"><div className="dlg-h">{typeof title === 'string' ? <h2>{title}</h2> : title}<IconBtn n="x" label="Close" onClick={onClose} /></div><div className="dlg-b">{children}</div>{foot && <div className="dlg-f">{foot}</div>}</div>
@@ -92,15 +96,14 @@ const fit = (e) => { if (!e || CSS.supports('field-sizing', 'content')) return; 
 
 // A box that saves itself: a moment after you stop typing, and when you leave it.
 const LIST = { person: 'people' };
-export function Auto({ kind, id, field, line, rows = 3, type = 'text', placeholder, className = '', label, readOnly }) {
+function useAuto({ kind, id, field, line, instant }) {
   const { S, act, say } = useStore();
   const value = (S[LIST[kind] || kind + 's'] instanceof Array ? S[LIST[kind] || kind + 's'] : Object.values(S[LIST[kind] || kind + 's'])).find((x) => x.id === id)?.[field] ?? '';
   const [v, setV] = useState(value), [st, setSt] = useState('');
-  const base = useRef(value), cur = useRef(value), t = useRef(), busy = useRef(false), el = useRef(), saveRef = useRef();
+  const base = useRef(value), cur = useRef(value), t = useRef(), busy = useRef(false), saveRef = useRef();
   const dirty = () => cur.current.trim() !== base.current.trim();
   const put = (x) => { cur.current = x; setV(x); };
   useEffect(() => { if (!dirty() && value !== base.current) { base.current = value; put(value); } }, [value]);
-  useEffect(() => { if (!line) fit(el.current); }, [v, line]);
   const save = saveRef.current = async () => {
     clearTimeout(t.current);
     if (busy.current || !dirty()) return;
@@ -109,18 +112,28 @@ export function Auto({ kind, id, field, line, rows = 3, type = 'text', placehold
     busy.current = false;
     if (!r) { setSt('Not saved'); if (line) { put(base.current); setSt(''); } return; }
     const now = r.state[LIST[kind] || kind + 's'].find((x) => x.id === id)?.[field] ?? sent;
-    if (now !== sent.trim() && !line) { put(now + cur.current.slice(sent.length)); say('Someone else changed this too. Both versions are kept.'); } else if (now !== sent.trim() && cur.current === sent) put(now);
+    if (now !== sent.trim() && !line) { put(merge(sent, cur.current, now).text); say('Someone else changed this too. Both versions are kept.'); } else if (now !== sent.trim() && cur.current === sent) put(now);
     base.current = now; setSt('Saved'); if (dirty()) t.current = setTimeout(() => saveRef.current(), 1500);
   };
   useEffect(() => { const h = () => { if (document.visibilityState === 'hidden') saveRef.current(); }; document.addEventListener('visibilitychange', h); return () => { document.removeEventListener('visibilitychange', h); saveRef.current(); }; }, []);
-  const p = { ref: el, value: v, placeholder, 'aria-label': label || placeholder, readOnly, onBlur: save, onChange: (e) => { put(e.target.value); setSt(''); clearTimeout(t.current); if (type !== 'date') t.current = setTimeout(() => saveRef.current(), 2500); else save(); } };
+  return { v, st, save, edit: (x) => { put(x); setSt(''); clearTimeout(t.current); if (!instant) t.current = setTimeout(() => saveRef.current(), 2500); else save(); } };
+}
+export function Auto({ kind, id, field, line, rows = 3, type = 'text', placeholder, className = '', label, readOnly }) {
+  const { v, st, save, edit } = useAuto({ kind, id, field, line, instant: type === 'date' }), el = useRef();
+  useEffect(() => { if (!line) fit(el.current); }, [v, line]);
+  const p = { ref: el, value: v, placeholder, 'aria-label': label || placeholder, readOnly, onBlur: save, onChange: (e) => edit(e.target.value) };
   return <span className={`auto ${className}`}>{line ? <input type={type} {...p} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} /> : <textarea rows={rows} {...p} />}<i className="saved" aria-live="polite">{st}</i></span>;
+}
+// The same, with formatting.
+export function RichAuto({ kind, id, field, className = '', ...p }) {
+  const { v, st, save, edit } = useAuto({ kind, id, field });
+  return <div className={`auto ${className}`}><Rich value={v} onChange={edit} onBlur={save} {...p} /><i className="saved" aria-live="polite">{st}</i></div>;
 }
 
 export function PersonSelect({ value, onChange, on = {}, none = 'Nobody yet', ...p }) {
   const { S } = useStore();
   const ok = S.people.filter((x) => S.canOpen(x, on) || x.id === value);
-  const groups = [['Founders', ok.filter((x) => x.is_founder)], ...S.spaceList.filter((s) => ['dept', 'campus'].includes(s.kind)).map((s) => [s.name, ok.filter((x) => !x.is_founder && x.space_id === s.id)]), ['Others', ok.filter((x) => !x.is_founder && !S.spaces[x.space_id]?.open)]].filter(([, a]) => a.length);
+  const groups = [['Founders', ok.filter((x) => x.is_founder)], ...S.spaceList.filter((s) => ['dept', 'campus'].includes(s.kind)).map((s) => [s.name, ok.filter((x) => !x.is_founder && S.placeOf(x) === s.id)]), ['Others', ok.filter((x) => !x.is_founder && !S.placeOf(x))]].filter(([, a]) => a.length);
   return <select value={value || ''} onChange={(e) => onChange(e.target.value || null)} {...p}><option value="">{none}</option>{groups.map(([g, a]) => <optgroup key={g} label={g}>{a.map((x) => <option key={x.id} value={x.id}>{x.id === S.me.id ? `${x.first} (you)` : x.first}{x.away ? ' (away)' : ''}</option>)}</optgroup>)}</select>;
 }
 export function PeoplePick({ value, onChange, on = {}, skip }) {
@@ -175,7 +188,7 @@ export function TaskSubs({ t }) {
 // Every task reads the same way: one headline, the context, its sub-tasks, then who has it.
 export function Task({ t, from, hideWho, give, short }) {
   const { S, open } = useStore(), n = S.comments[t.id]?.length, free = give && !t.who && S.live(t), see = () => open({ task: t.id });
-  const main = <><button type="button" className="task-b" onClick={see}><span className="task-t">{t.text}</span>{t.about && <span className={`task-d ${from || short ? 'short' : ''}`}>{t.about}</span>}</button><Subs t={t} short={from || short} />
+  const main = <><button type="button" className="task-b" onClick={see}><span className="task-t">{t.text}</span></button>{t.about && (from || short ? <span className="task-d short" onClick={see}>{asText(t.about)}</span> : <div className="task-d" onClick={(e) => e.target.closest('a') || getSelection().toString() || see()}><Md text={t.about} /></div>)}<Subs t={t} short={from || short} />
     <span className="meta" onClick={see}>{!free && (!hideWho || t.who !== S.me.id) && <Who id={t.who} />}{t.helpers.length > 0 && <span>with {t.helpers.map((h) => (h === S.me.id ? 'you' : S.person[h]?.first)).filter(Boolean).join(', ')}</span>}{from && <span>{S.from(t)}</span>}{t.wait && !t.done_at && <span className="wait">Waiting for {t.wait}</span>}{n > 0 && <span className="cn"><Icon n="chat" s={14} />{n}</span>}</span></>;
   return <li className={`task ${t.done_at ? 'done' : ''}`}><Tick t={t} /><div className="task-c">{main}{free && <Give t={t} />}</div><Due t={t} /></li>;
 }
@@ -205,7 +218,7 @@ export function Notes({ event_id, space_id }) {
   const { S, open, act } = useStore();
   const list = S.pins.filter((p) => (event_id ? p.event_id === event_id : p.space_id === space_id));
   const add = () => { const id = uid(); act({ op: 'add', kind: 'pin', id, data: { event_id, space_id, title: 'New note' } }); open({ note: id }); };
-  return <Sec title="Notes and links" act={<Btn kind="quiet" icon="plus" onClick={add}>Add</Btn>}>{list.length ? <ul className="notes">{list.map((p) => <li key={p.id}><button type="button" onClick={() => open({ note: p.id })}><Icon n={p.url && !p.body ? 'link' : 'note'} s={18} /><span><b>{p.title || (p.url ? host(p.url) : 'Untitled')}</b>{p.body && <small>{p.body}</small>}</span></button>{p.url && <a href={p.url} target="_blank" rel="noreferrer">Open</a>}</li>)}</ul> : <p className="quiet">Keep plans, Drive links and phone numbers here.</p>}</Sec>;
+  return <Sec title="Notes and links" act={<Btn kind="quiet" icon="plus" onClick={add}>Add</Btn>}>{list.length ? <ul className="notes">{list.map((p) => <li key={p.id}><button type="button" onClick={() => open({ note: p.id })}><Icon n={p.url && !p.body ? 'link' : 'note'} s={18} /><span><b>{p.title || (p.url ? host(p.url) : 'Untitled')}</b>{p.body && <small>{plain(p.body)}</small>}</span></button>{p.url && <a href={p.url} target="_blank" rel="noreferrer">Open</a>}</li>)}</ul> : <p className="quiet">Keep plans, Drive links and phone numbers here.</p>}</Sec>;
 }
 
 export function CopyUpdate({ name, date, tasks, more }) {
@@ -242,4 +255,9 @@ export function Calendar({ items, onAdd, empty }) {
       <span className="dots" aria-hidden="true">{a.slice(0, 4).map((x) => <i key={x.id} className={x.tone} />)}</span></div>; })}</div>
     <div className="agenda"><h4>{pickd ? dayMon(pickd) : 'This month'}</h4>{inMonth.length ? <ul>{inMonth.map((x) => <li key={x.id}><button type="button" disabled={!x.to} onClick={() => go(x.to)}><time>{dayMon(x.date)}</time><span className={x.tone}>{x.icon && <Icon n={x.icon} s={17} />}{x.label}</span></button></li>)}</ul> : <p className="quiet">{pickd ? 'Nothing on this day.' : empty || 'Nothing this month yet.'}</p>}{!pickd && jump && next('line')}{pickd && onAdd && <Btn kind="line" icon="plus" onClick={() => onAdd(pickd)}>Add something here</Btn>}</div></div>;
 }
-export { by, left };
+// Docs and sheets that belong to an event or a space.
+export function Files({ event_id, space_id }) {
+  const { S, open } = useStore(), list = S.files.filter((f) => (event_id ? f.event_id === event_id : f.space_id === space_id)).sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+  return <Sec title="Docs and sheets" act={<Btn kind="quiet" icon="plus" onClick={() => open({ file: { event_id, space_id } })}>Add</Btn>}>{list.length ? <ul className="notes">{list.map((f) => <li key={f.id}><A to={`/files/${f.id}`}><Icon n={f.kind} s={18} /><span><b>{f.title || 'Untitled'}</b><small>Changed {ago(f.updated_at)}{S.person[f.updated_by] && ` by ${f.updated_by === S.me.id ? 'you' : S.person[f.updated_by].first}`}</small></span></A></li>)}</ul> : <p className="quiet">Write a plan together, or keep a budget or a list.</p>}</Sec>;
+}
+export { by, left, Md, Rich };
