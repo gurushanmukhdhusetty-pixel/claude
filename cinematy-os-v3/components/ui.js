@@ -208,9 +208,9 @@ export function Notes({ event_id, space_id }) {
   return <Sec title="Notes and links" act={<Btn kind="quiet" icon="plus" onClick={add}>Add</Btn>}>{list.length ? <ul className="notes">{list.map((p) => <li key={p.id}><button type="button" onClick={() => open({ note: p.id })}><Icon n={p.url && !p.body ? 'link' : 'note'} s={18} /><span><b>{p.title || (p.url ? host(p.url) : 'Untitled')}</b>{p.body && <small>{p.body}</small>}</span></button>{p.url && <a href={p.url} target="_blank" rel="noreferrer">Open</a>}</li>)}</ul> : <p className="quiet">Keep plans, Drive links and phone numbers here.</p>}</Sec>;
 }
 
-export function CopyUpdate({ name, date, tasks, events }) {
+export function CopyUpdate({ name, date, tasks, more }) {
   const { S, say } = useStore();
-  return <Btn kind="line" icon="copy" onClick={async () => { try { await navigator.clipboard.writeText(updateText(S, name, date, tasks, events)); say('Copied. Paste it in WhatsApp.'); } catch { say('Your browser blocked copying.'); } }}>Copy update</Btn>;
+  return <Btn kind="line" icon="copy" onClick={async () => { try { await navigator.clipboard.writeText(updateText(S, name, date, tasks, more)); say('Copied. Paste it in WhatsApp.'); } catch { say('Your browser blocked copying.'); } }}>Copy update</Btn>;
 }
 
 // The steps of an event or a post, drawn as a path. Red is where things are now.

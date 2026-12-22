@@ -45,7 +45,7 @@ const G = {
     const a = s[LIST[kind]], i = a.findIndex((x) => x.id === id);
     if (undo) { if (i < 0 && bin.has(id)) a.push(structuredClone(bin.get(id))); } else if (i >= 0) bin.set(id, a.splice(i, 1)[0]);
   },
-  done(s, { id, done }) { const x = find(s, 'task', id); if (x) Object.assign(x, done ? { done_at: now(), wait: '' } : { done_at: null }); },
+  done(s, { id, done }) { const x = find(s, 'task', id); if (x) Object.assign(x, done ? { done_at: now() } : { done_at: null }); },
   sub(s, { id, sub, add, text, done, remove }) {
     const x = find(s, 'task', id); if (!x) return;
     if (add) x.subs.push(...lines(add)); else if (remove) x.subs = x.subs.filter((y) => y.id !== sub);

@@ -1,11 +1,11 @@
 'use client';
 import { useStore, CAMPUS_POS, POS, plural } from './lib';
 import { AddBtn, Face, Head, Icon, Tile } from './ui';
-import { members } from './Spaces';
+import { load, members } from './Spaces';
 
 export default function People() {
   const { S, open } = useStore(), f = S.people.filter((p) => p.is_founder), depts = S.spaceList.filter((s) => s.kind === 'dept'), camps = S.spaceList.filter((s) => s.kind === 'campus'), lost = S.people.filter((p) => !p.space_kind && !p.is_founder), also = S.people.filter((p) => p.space_kind && !p.is_founder && !S.spaces[p.space_id]?.open), all = S.can.core;
-  const Node = ({ p, big, role }) => <button type="button" className={`node ${big ? 'big' : ''}`} onClick={() => open({ person: p.id })}><Face id={p.id} s={big ? 46 : 32} /><span><b>{p.name}</b><small>{role}{p.away ? ' · away' : ''}</small></span></button>;
+  const Node = ({ p, big, role }) => <button type="button" className={`node ${big ? 'big' : ''}`} onClick={() => open({ person: p.id })}><Face id={p.id} s={big ? 46 : 32} /><span><b>{p.name}</b><small>{role}{load(S, p.id)}{p.away ? ' · away' : ''}</small></span></button>;
   const Free = ({ s, pos }) => (S.can.manageAll || (S.can.add && S.me.space_id === s.id) ? <button type="button" className="node free" onClick={() => open({ person: 'new', preset: { space_id: s.id, pos } })}><span className="face none" style={{ width: 32, height: 32 }}><Icon n="plus" s={15} /></span><span><b>{pos === 'member' ? 'Members' : POS[pos]}</b><small>Nobody yet</small></span></button> : <div className="node free"><span className="face none" style={{ width: 32, height: 32 }} /><span><b>{pos === 'member' ? 'Members' : POS[pos]}</b><small>Nobody yet</small></span></div>);
   const Top = ({ s, n }) => <div className="grp-h"><Tile icon={s.icon} /><span><h3>{s.name}</h3><small>{plural(n, 'person', 'people')}</small></span></div>;
   return <><Head title={all ? <>The whole <i>crew</i></> : <>Your <i>crew</i></>} sub={all ? `${plural(S.people.length, 'person', 'people')}, ${plural(camps.length, 'campus', 'campuses')}.` : 'The people you work with.'}>{S.can.add && <AddBtn label="Add person" onClick={() => open({ person: 'new', preset: S.can.manageAll ? {} : { space_id: S.me.space_id, pos: 'member' } })} />}</Head>

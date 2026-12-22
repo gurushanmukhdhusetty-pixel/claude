@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useStore, CAMPUS_POS, POS, SIZES, dayMon, iso, today, by } from './lib';
+import { useStore, CAMPUS_POS, POS, SIZES, dayMon, iso, today, by, openOf } from './lib';
 import { uid } from './guess';
 import { A, Auto, Btn, Comments, Dialog, Face, Field, Icon, PeoplePick, PersonSelect, SubList, Switch, Tabs, TaskSubs, Tile, taskOn } from './ui';
 
@@ -52,13 +52,15 @@ export function Add({ onClose, at }) {
     </form></Dialog>;
 }
 
+// These pop-ups save as you type, so the way out is Close and never looks like finishing the task.
+const Closer = ({ onClose }) => <><small className="saves">Changes save by themselves</small><Btn kind="dark" onClick={onClose}>Close</Btn></>;
 export function TaskDialog({ id, onClose }) {
   const { S, act } = useStore(), t = S.task[id]; if (!t) return null;
   const set = (data) => act({ op: 'set', kind: 'task', id, data }), e = S.event[t.event_id], on = taskOn(S, t);
   const home = e ? `/events/${e.id}` : S.spaces[t.space_id]?.open ? S.spaceTo(S.spaces[t.space_id]) : null, H = home ? A : 'span', done = t.subs.filter((x) => x.done).length;
   return <Dialog wide label={t.text} onClose={onClose} title={<H {...(home ? { to: home } : {})} className="crumb"><Tile icon={t.event_id ? 'events' : S.spaces[t.space_id]?.icon || 'today'} size={e?.size} /><span><b>{S.from(t)}</b><small>{[e && e.steps.length > 1 && t.step ? t.step : t.event_id ? 'Event' : 'Space', e?.date && dayMon(e.date)].filter(Boolean).join(' · ')}</small></span></H>}
-    foot={<><Btn kind="quiet" icon="trash" onClick={() => { act({ op: 'remove', kind: 'task', id }, { ok: 'Task deleted', undo: { op: 'remove', kind: 'task', id, undo: true } }); onClose(); }}>Delete</Btn><Btn kind={t.done_at ? 'line' : 'dark'} icon={t.done_at ? undefined : 'check'} onClick={() => { act({ op: 'done', id, done: !t.done_at }); if (!t.done_at) onClose(); }}>{t.done_at ? 'Not done after all' : 'Mark as done'}</Btn></>}>
-    <div className="td"><section className="td-main box form"><Auto kind="task" id={id} field="text" rows={1} className="title" label="Headline" />
+    foot={<><Btn kind="quiet" icon="trash" onClick={() => { act({ op: 'remove', kind: 'task', id }, { ok: 'Task deleted', undo: { op: 'remove', kind: 'task', id, undo: true } }); onClose(); }}>Delete</Btn><Closer onClose={onClose} /></>}>
+    <div className="td"><section className="td-main box form"><div className="tickoff"><button type="button" aria-pressed={!!t.done_at} onClick={() => act({ op: 'done', id, done: !t.done_at })}><span className={`tick ${t.done_at ? 'on' : ''}`}><Icon n="check" s={14} /></span>{t.done_at ? 'Done' : 'Mark as done'}</button></div><Auto kind="task" id={id} field="text" rows={1} className="title" label="Headline" />
       <Field label="Context"><Auto kind="task" id={id} field="about" rows={2} label="Context" placeholder="Why it matters, and anything to know first" /></Field>
       <Field group label="Sub-tasks" note={t.subs.length > 0 && `${done} of ${t.subs.length} done`}><TaskSubs t={t} /></Field></section>
       <section className="td-side box form"><Field label="Who’s on it"><PersonSelect value={t.who} on={on} onChange={(who) => set({ who })} /></Field><Field label="By when"><Auto kind="task" id={id} field="due" line type="date" label="By when" /></Field>
@@ -69,7 +71,7 @@ export function TaskDialog({ id, onClose }) {
 }
 export function NoteDialog({ id, onClose }) {
   const { S, act } = useStore(), p = S.pins.find((x) => x.id === id); if (!p) return null;
-  return <Dialog wide title="Note" onClose={onClose} foot={<><Btn kind="quiet" icon="trash" onClick={() => { act({ op: 'remove', kind: 'pin', id }, { ok: 'Note deleted', undo: { op: 'remove', kind: 'pin', id, undo: true } }); onClose(); }}>Delete</Btn><Btn kind="dark" onClick={onClose}>Done</Btn></>}><div className="box form"><Auto kind="pin" id={id} field="title" line className="title" label="Title" placeholder="Title" /><Auto kind="pin" id={id} field="url" line type="url" placeholder="Add a link (optional)" />{p.url && <a className="out" href={p.url} target="_blank" rel="noreferrer">Open link</a>}<Auto kind="pin" id={id} field="body" rows={8} placeholder="Write here. It saves by itself." /></div><p className="quiet">By {S.person[p.created_by]?.first || 'the team'}. Everyone who can open this space or event can edit it.</p></Dialog>;
+  return <Dialog wide title="Note" onClose={onClose} foot={<><Btn kind="quiet" icon="trash" onClick={() => { act({ op: 'remove', kind: 'pin', id }, { ok: 'Note deleted', undo: { op: 'remove', kind: 'pin', id, undo: true } }); onClose(); }}>Delete</Btn><Closer onClose={onClose} /></>}><div className="box form"><Auto kind="pin" id={id} field="title" line className="title" label="Title" placeholder="Title" /><Auto kind="pin" id={id} field="url" line type="url" placeholder="Add a link (optional)" />{p.url && <a className="out" href={p.url} target="_blank" rel="noreferrer">Open link</a>}<Auto kind="pin" id={id} field="body" rows={8} placeholder="Write here. It saves by itself." /></div><p className="quiet">By {S.person[p.created_by]?.first || 'the team'}. Everyone who can open this space or event can edit it.</p></Dialog>;
 }
 const SizePick = ({ value, onChange }) => <Field group label="How big is it?"><div className="size3">{SIZES.map(([k, name, line]) => <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)}><Tile size={k} /><span><b>{name}</b><small>{line}</small></span></button>)}</div></Field>;
 export function EventForm({ id, onClose, keep }) {
@@ -97,17 +99,18 @@ export function PersonDialog({ id, preset = {}, onClose, keep }) {
   const giveLogin = async () => { if (await act({ op: 'login', id, ...login }, { ok: 'Login ready' })) setLogin({ ...login, ready: true }); };
   return <Dialog title={fresh ? 'Add a person' : p.name} onClose={onClose}>
     {!fresh && <div className="who-big"><Face id={id} s={64} /><div><b>{S.title(p)}</b><small>{[p.phone, p.email].filter(Boolean).join(' · ') || (p.away ? 'Away right now' : S.spaces[p.space_id]?.name || '')}</small>{p.phone && <span><a href={`tel:${p.phone}`}>Call</a><a href={`https://wa.me/${p.phone.replace(/\D/g, '').replace(/^(\d{10})$/, '91$1')}`} target="_blank" rel="noreferrer">WhatsApp</a></span>}</div></div>}
+    {!fresh && <TasksOf id={id} />}
     {can && <form className="box form" onSubmit={save}><Field label="Name"><input className={fresh ? 'xl' : ''} autoFocus={fresh} required maxLength={80} value={o.name} onChange={(e) => u({ name: e.target.value })} /></Field>
       {!p?.is_founder && <div className="grid2"><Field label="Team"><select value={o.space_id || ''} disabled={self} onChange={(e) => u({ space_id: e.target.value || null, pos: 'member' })}>{S.can.manageAll && <option value="">Not on a team yet</option>}{spaces.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>{pos.length > 0 && <Field label="Position"><select value={o.pos} disabled={self} onChange={(e) => u({ pos: e.target.value })}>{pos.map((x) => <option key={x} value={x}>{POS[x]}</option>)}</select></Field>}</div>}
       <Field label="What they do" hint="Optional. Example: Editor, Volunteer lead."><input value={o.title} maxLength={80} onChange={(e) => u({ title: e.target.value })} /></Field><div className="grid2"><Field label="Phone"><input type="tel" value={o.phone || ''} onChange={(e) => u({ phone: e.target.value })} /></Field><Field label="Email"><input type="email" value={o.email || ''} onChange={(e) => u({ email: e.target.value })} /></Field></div>
       {!fresh && <Switch on={!!o.away} onChange={(away) => u({ away })}>Away (exams, travel). Their tasks won’t show as late.</Switch>}
       <div className="end">{!fresh && !self && <Btn kind="quiet" icon="trash" onClick={() => { act({ op: 'remove', kind: 'person', id }, { ok: `${p.name} removed`, undo: { op: 'remove', kind: 'person', id, undo: true } }); onClose(); }}>Remove</Btn>}<button className="btn red big">{fresh ? 'Add person' : 'Save'}</button></div></form>}
     {!fresh && can && !self && <section className="box form"><h3>Login</h3>{login ? <>{login.ready ? <><p>Send this to {p.first}. They’ll set their own password when they first sign in. You won’t see it again.</p><code>{login.username}<br />{login.password}</code><Btn kind="dark" icon="copy" onClick={async () => { try { await navigator.clipboard.writeText(`Your Cinematy OS login\n${location.origin}\nUsername: ${login.username}\nPassword: ${login.password}\nYou’ll set your own password the first time.`); say('Copied. Send it to them privately.'); } catch { say('Your browser blocked copying.'); } }}>Copy login message</Btn></> : <><div className="grid2"><Field label="Username"><input value={login.username} autoCapitalize="none" onChange={(e) => setLogin({ ...login, username: e.target.value.toLowerCase() })} /></Field><Field label="First password"><input value={login.password} onChange={(e) => setLogin({ ...login, password: e.target.value })} /></Field></div><div className="end"><Btn kind="quiet" onClick={() => setLogin(null)}>Cancel</Btn><Btn kind="dark" onClick={giveLogin}>{p.has_login ? 'Reset password' : 'Create login'}</Btn></div></>}</> : <div className="end"><p>{p.has_login ? <>Signs in as <b>{p.username}</b></> : 'No login yet.'}</p>{p.has_login && <Btn kind="quiet" onClick={() => act({ op: 'nologin', id }, { ok: `${p.first} can’t sign in any more` })}>Remove login</Btn>}<Btn kind="line" onClick={startLogin}>{p.has_login ? 'Reset password' : 'Create login'}</Btn></div>}</section>}
-    {!fresh && !can && <TasksOf id={id} />}</Dialog>;
+    </Dialog>;
 }
 function TasksOf({ id }) {
-  const { S } = useStore(), a = S.tasks.filter((t) => t.who === id && !t.done_at);
-  return a.length ? <ul className="box rows flat">{a.map((t) => <li key={t.id}><span><b>{t.text}</b><small>{S.from(t)}{t.due && ` · ${by(t.due)}`}</small></span></li>)}</ul> : <p className="quiet">Nothing open that you can see.</p>;
+  const { S, open } = useStore(), a = openOf(S, id);
+  return <section className="box form"><h3>{a.length ? `${a.length} to do` : 'To do'}</h3>{a.length ? <ul className="rows flat">{a.map((t) => <li key={t.id}><button type="button" onClick={() => open({ task: t.id })}><span><b>{t.text}</b><small>{S.from(t)}{t.who !== id && ' · helping'}{t.due && ` · ${by(t.due)}`}</small></span><Icon n="next" s={16} /></button></li>)}</ul> : <p className="quiet">Nothing to do right now.</p>}</section>;
 }
 
 export function MeDialog({ onClose }) {

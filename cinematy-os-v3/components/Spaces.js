@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { useStore, CAMPUS_POS, POS, eventsOf, plural, sortTasks, tasksOf } from './lib';
+import { useStore, CAMPUS_POS, POS, openOf, sortTasks, tasksOf } from './lib';
 import { A, AddBtn, Btn, Comments, CopyUpdate, Empty, Face, Faces, Head, Icon, Notes, Sec, Tabs, Tasks, Tile } from './ui';
 import { EventsView } from './Events';
 import { ContentView } from './Content';
@@ -8,6 +8,7 @@ import { Group, togo } from './Today';
 
 export const members = (S, s) => (s.kind === 'founders' ? S.people.filter((p) => p.is_founder) : s.kind === 'core' ? S.people.filter((p) => p.is_founder || (p.space_kind === 'dept' && p.pos === 'head')) : S.people.filter((p) => p.space_id === s.id && !p.is_founder).sort((a, b) => (a.pos === 'member') - (b.pos === 'member') || CAMPUS_POS.indexOf(a.pos) - CAMPUS_POS.indexOf(b.pos)));
 const said = (S, s) => { const a = tasksOf(S, s).filter((t) => !t.done_at), l = a.filter((t) => S.late(t)).length; return a.length ? `${a.length} to do${l ? `, ${l} late` : ''}` : 'Nothing to do'; };
+export const load = (S, id) => { const n = openOf(S, id).length; return n ? ` · ${n} to do` : ''; };
 const names = (a) => { const n = a.map((p) => p.first); return n.length < 2 ? n[0] || '' : n.slice(0, -1).join(', ') + ' and ' + n.at(-1); };
 
 // Each level sees its own spaces and the ones below. A space you can't open is never listed.
@@ -23,7 +24,7 @@ export function Spaces() {
 }
 
 function Crew({ s, list }) {
-  const { S, open } = useStore(), can = ['dept', 'campus'].includes(s.kind) && (S.can.manageAll || (S.can.add && S.me.space_id === s.id)), One = ({ p, role }) => <li><button type="button" onClick={() => open({ person: p.id })}><Face id={p.id} s={36} /><span><b>{p.name}</b><small>{role}{p.away ? ' · away' : ''}</small></span></button></li>;
+  const { S, open } = useStore(), can = ['dept', 'campus'].includes(s.kind) && (S.can.manageAll || (S.can.add && S.me.space_id === s.id)), One = ({ p, role }) => <li><button type="button" onClick={() => open({ person: p.id })}><Face id={p.id} s={36} /><span><b>{p.name}</b><small>{role}{load(S, p.id)}{p.away ? ' · away' : ''}</small></span></button></li>;
   const Slot = ({ pos }) => <li><button type="button" className="slot" disabled={!can} onClick={() => open({ person: 'new', preset: { space_id: s.id, pos } })}><span className="face none" style={{ width: 36, height: 36 }}>{can ? <Icon n="plus" s={16} /> : ''}</span><span><b>{POS[pos]}</b><small>Nobody yet</small></span></button></li>;
   return <Sec title="People" count={list.length} act={can && <Btn kind="quiet" icon="plus" onClick={() => open({ person: 'new', preset: { space_id: s.id, pos: 'member' } })}>Add</Btn>}><ul className="crew">
     {s.kind === 'campus' ? <>{CAMPUS_POS.map((k) => { const a = list.filter((p) => p.pos === k); return a.length ? a.map((p) => <One key={p.id} p={p} role={POS[k]} />) : <Slot key={k} pos={k} />; })}{list.filter((p) => p.pos === 'member').map((p) => <One key={p.id} p={p} role={p.title || 'Member'} />)}</> : <>{list.map((p) => <One key={p.id} p={p} role={s.kind === 'dept' ? (p.pos === 'head' ? 'Head' : p.title || 'Member') : S.title(p)} />)}{s.kind === 'dept' && !list.some((p) => p.pos === 'head') && <Slot pos="head" />}</>}</ul></Sec>;
@@ -31,12 +32,15 @@ function Crew({ s, list }) {
 export function SpacePage({ slug }) {
   const { S, open } = useStore(), s = S.spaceList.find((x) => (x.slug || x.id) === slug || x.id === slug), [v, setV] = useState('home');
   if (!s) return <><Head title="Not here" back={['/spaces', 'Spaces']} /><Empty>This space isn’t shared with you.</Empty></>;
-  const list = members(S, s), ts = S.tasks.filter((t) => t.space_id === s.id), w = s.name.split(' '), campus = s.kind === 'campus', evs = eventsOf(S, s);
+  const list = members(S, s), all = tasksOf(S, s), ts = all.filter((t) => t.space_id === s.id), w = s.name.split(' '), campus = s.kind === 'campus';
   // The same tasks as on the event's own page, so a tick here is a tick there.
-  const cards = evs.map((e) => { const a = S.tasks.filter((t) => t.event_id === e.id), show = sortTasks(S, a.filter(S.live)); return { e, key: e.id, name: e.name, to: `/events/${e.id}`, sub: e.date ? togo(e.date) : 'Date not fixed', show, total: a.length, done: a.filter((t) => t.done_at).length }; }).filter((g) => g.show.length).map((g) => <Group key={g.key} g={g} max={99} />);
+  const by = {}; for (const t of all) if (t.space_id !== s.id) (by[t.event_id || t.space_id] ??= []).push(t);
+  const groups = Object.entries(by).map(([id, a]) => { const e = S.event[id], x = S.spaces[id]; return { key: id, tasks: a, show: sortTasks(S, a.filter(S.live)), total: a.length, done: a.filter((t) => t.done_at).length, date: e?.date, ...(e ? { e, name: e.name, to: `/events/${id}`, sub: e.date ? togo(e.date) : 'Date not fixed' } : x?.open ? { name: x.name, icon: x.icon, to: S.spaceTo(x), sub: 'Helping' } : a[0].event_id ? { name: 'Cinematy event', icon: 'events' } : { name: 'Other work', icon: 'today' }) }; })
+    .filter((g) => g.show.length).sort((a, b) => !a.e - !b.e || (a.date || '9999').localeCompare(b.date || '9999'));
+  const cards = groups.map((g) => <Group key={g.key} g={g} max={99} />);
   const see = { founders: `Only ${names(list)} can open this space.`, core: 'Only the founders and heads can open this space.', dept: S.can.core ? 'This team and the core team can open this space.' : 'Your team, the founders and the heads can open this space.', campus: S.can.core ? 'This campus and the core team can open this space.' : 'Your campus, the founders and the heads can open this space.' }[s.kind];
   const title = s.kind === 'founders' ? 'Founders' : <>{w.slice(0, -1).join(' ')} <i>{w.at(-1)}</i></>;
-  return <><Head title={title} icon={s.icon} back={S.spaceList.length > 1 ? ['/spaces', 'Spaces'] : null} sub={<><Icon n={s.kind === 'founders' ? 'lock' : 'eye'} s={16} />{see}</>}>{v === 'home' && <><CopyUpdate name={s.name} tasks={ts} events={evs} /><AddBtn key="t" label="Add task" onClick={() => open({ add: { kind: 'task', space_id: s.id } })} /></>}{v === 'events' && (S.can.core || S.can.propose) && <AddBtn key="e" label={S.can.core ? 'Add event' : 'Propose event'} onClick={() => open({ add: { kind: 'event', space_id: s.id } })} />}{v === 'content' && <AddBtn key="p" label="Add idea" onClick={() => open({ add: { kind: 'post', space_id: s.id } })} />}</Head>
+  return <><Head title={title} icon={s.icon} back={S.spaceList.length > 1 ? ['/spaces', 'Spaces'] : null} sub={<><Icon n={s.kind === 'founders' ? 'lock' : 'eye'} s={16} />{see}</>}>{v === 'home' && <><CopyUpdate name={s.name} tasks={ts} more={groups} /><AddBtn key="t" label="Add task" onClick={() => open({ add: { kind: 'task', space_id: s.id } })} /></>}{v === 'events' && (S.can.core || S.can.propose) && <AddBtn key="e" label={S.can.core ? 'Add event' : 'Propose event'} onClick={() => open({ add: { kind: 'event', space_id: s.id } })} />}{v === 'content' && <AddBtn key="p" label="Add idea" onClick={() => open({ add: { kind: 'post', space_id: s.id } })} />}</Head>
     {campus && <div className="bar"><Tabs label="Campus" value={v} onChange={setV} items={[['home', 'Overview'], ['events', 'Events', S.events.filter((e) => e.space_id === s.id && ['on', 'asked'].includes(e.status)).length], ['content', 'Content', S.posts.filter((p) => p.space_id === s.id && p.stage !== 'Posted').length]]} /></div>}
     {v === 'events' ? <EventsView list={S.events.filter((e) => e.space_id === s.id)} space_id={s.id} canAdd={S.can.core || S.can.propose} /> : v === 'content' ? <ContentView space={s.id} /> :
       <div className="two wide-l"><div>{(ts.length > 0 || !cards.length) && <Sec title="To do" count={ts.filter((t) => !t.done_at).length} of={[ts.filter((t) => t.done_at).length, ts.length]}><Tasks list={ts} empty={<Empty act={<Btn kind="line" icon="plus" onClick={() => open({ add: { kind: 'task', space_id: s.id } })}>Add a task</Btn>}>{ts.length ? 'Everything here is done.' : 'Nothing to do here yet.'}</Empty>} /></Sec>}

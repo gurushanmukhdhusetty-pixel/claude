@@ -152,7 +152,7 @@ const OPS = {
   async done(u, { id, done }) {
     const x = await row('v3_tasks', id);
     if (!(await mayEdit(u, 'task', x))) no(DENY);
-    await update('v3_tasks', id, done ? { done_at: new Date(), wait: '' } : { done_at: null });
+    await update('v3_tasks', id, done ? { done_at: new Date() } : { done_at: null });
   },
 
   // Each change is a single statement on the latest list, so two people ticking at once never undo each other.

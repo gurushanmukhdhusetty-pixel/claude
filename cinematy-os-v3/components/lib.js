@@ -67,11 +67,14 @@ export function shape(s, just = new Set()) {
     p.code = opts.find((o) => !taken.has(o)) || opts[0]; taken.add(p.code);
   }
   const me = person[s.me];
+  // Work left behind by someone who was removed belongs to nobody, so it shows up under Needs someone.
+  const here = (id) => (person[id] ? id : null), kept = (x, k) => (k.every((f) => !x[f] || person[x[f]]) ? x : { ...x, ...Object.fromEntries(k.map((f) => [f, here(x[f])])) });
+  const events = s.events.map((e) => kept(e, ['lead_id'])), posts = s.posts.map((p) => kept(p, ['who', 'editor'])), tasks = s.tasks.map((t) => kept(t.helpers.every((h) => person[h]) ? t : { ...t, helpers: t.helpers.filter((h) => person[h]) }, ['who']));
   const comments = {};
   for (const c of s.comments) (comments[c.on_id] ??= []).push(c);
-  const event = Object.fromEntries(s.events.map((e) => [e.id, e]));
-  const post = Object.fromEntries(s.posts.map((p) => [p.id, p]));
-  const task = Object.fromEntries(s.tasks.map((t) => [t.id, t]));
+  const event = Object.fromEntries(events.map((e) => [e.id, e]));
+  const post = Object.fromEntries(posts.map((p) => [p.id, p]));
+  const task = Object.fromEntries(tasks.map((t) => [t.id, t]));
   const title = (p) => (p.pos !== 'member' && p.space_kind === 'campus' ? [POS[p.pos], spaces[p.space_id]?.name].filter(Boolean).join(', ') : p.title || (p.is_founder ? 'Founder' : p.pos === 'head' ? `Head of ${spaces[p.space_id]?.name || 'a team'}` : spaces[p.space_id]?.name || (p.space_kind ? 'Cinematy' : 'Not on a team yet')));
   const live = (t) => !t.done_at || just.has(t.id);
   const late = (t) => live(t) && t.due && daysTo(t.due) < 0 && !person[t.who]?.away;
@@ -85,20 +88,27 @@ export function shape(s, just = new Set()) {
     return true;
   };
   const comments_list = (since) => s.comments.filter((c) => new Date(c.at) > new Date(since));
-  return { ...s, comments_list, allStages: ['Idea', ...s.stages, 'Posted'], spaceList: all.filter((x) => x.open), spaces, people, person, me, comments, event, post, task, title, late, live, from, spaceTo, canOpen,
+  return { ...s, events, posts, tasks, comments_list, allStages: ['Idea', ...s.stages, 'Posted'], spaceList: all.filter((x) => x.open), spaces, people, person, me, comments, event, post, task, title, late, live, from, spaceTo, canOpen,
     can: { core: R.isCore(me), team: R.isTeam(me), posts: R.canApprovePosts(me), events: R.canApproveEvents(me), manageAll: R.canManageAll(me), propose: R.canPropose(me), add: R.canManageAll(me) || R.isCampusHead(me) || R.isDeptHead(me), pick: (p) => R.picksIdeas(me, p), manage: (p) => R.manages(me, p) } };
 }
 const rank = (S) => (t) => (!S.live(t) ? 9e9 : S.late(t) ? -1e6 + daysTo(t.due) : t.due ? daysTo(t.due) : 1e6);
 export const sortTasks = (S, a) => { const r = rank(S); return [...a].sort((x, y) => r(x) - r(y)); };
 
-// Events belong somewhere: Cinematy's own to the core team, a campus event to its campus. Their tasks show in both places.
+// Events belong somewhere: Cinematy's own to the core team, a campus event to its campus.
 export const eventsOf = (S, s) => S.events.filter((e) => ['on', 'asked'].includes(e.status) && (s.kind === 'core' ? !e.space_id : e.space_id === s.id)).sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
-export const tasksOf = (S, s) => { const ids = new Set(eventsOf(S, s).map((e) => e.id)); return S.tasks.filter((t) => t.space_id === s.id || ids.has(t.event_id)); };
+export const onIt = (t, id) => t.who === id || t.helpers.includes(id);
+export const openOf = (S, id) => sortTasks(S, S.tasks.filter((t) => !t.done_at && onIt(t, id)));
+// A space shows its own tasks, the tasks of its events, and everything its people are on anywhere else.
+export const tasksOf = (S, s) => {
+  const ids = new Set(eventsOf(S, s).map((e) => e.id)), crew = s.kind === 'core' ? [] : S.people.filter((p) => (s.kind === 'founders' ? p.is_founder : !p.is_founder && p.space_id === s.id));
+  return S.tasks.filter((t) => t.space_id === s.id || ids.has(t.event_id) || crew.some((p) => onIt(t, p.id)));
+};
 
 // A message ready to paste in WhatsApp.
-export function updateText(S, name, date, tasks, events = []) {
+// more: other groups to list below, each with its own name, date and tasks.
+export function updateText(S, name, date, tasks, more = []) {
   const open = sortTasks(S, tasks.filter((t) => !t.done_at)), done = tasks.filter((t) => t.done_at);
   const line = (t) => `• ${t.text}: ${t.who ? '@' + S.person[t.who]?.first : 'nobody yet, who’s in?'}${t.wait ? ` (waiting for ${t.wait})` : t.due ? ` (${S.late(t) ? by(t.due) : 'by ' + dayMon(t.due)})` : ''}${t.subs.filter((s) => !s.done).map((s) => `\n    ◦ ${s.text}`).join('')}`;
   return [`*${name}*${date ? ` · ${dayMon(date)}, ${left(date)}` : ''}`, open.length ? '\n*To do*\n' + open.map(line).join('\n') : '', done.length ? '\n*Done*\n' + done.map((t) => `✓ ${t.text}`).join('\n') : '',
-    ...events.map((e) => [e, sortTasks(S, S.tasks.filter((t) => t.event_id === e.id && !t.done_at))]).filter(([, a]) => a.length).map(([e, a]) => `\n*${e.name}*${e.date ? ` · ${dayMon(e.date)}` : ''}\n${a.map(line).join('\n')}`)].filter(Boolean).join('\n');
+    ...more.map((e) => [e, sortTasks(S, e.tasks.filter((t) => !t.done_at))]).filter(([, a]) => a.length).map(([e, a]) => `\n*${e.name}*${e.date ? ` · ${dayMon(e.date)}` : ''}\n${a.map(line).join('\n')}`)].filter(Boolean).join('\n');
 }
