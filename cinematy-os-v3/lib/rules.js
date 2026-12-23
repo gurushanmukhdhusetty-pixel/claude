@@ -10,8 +10,14 @@ export const POSTS = { dept: ['head', 'member'], campus: ['campus_head', 'events
 export const second = (p) => (p.also || []).filter((a) => a.ok);
 export const roles = (p) => [p, ...second(p)];
 const any = (u, f) => u.is_founder || roles(u).some(f);
-export const isTeam = (u) => any(u, (r) => r.space_kind === 'dept');
-export const isCore = (u) => any(u, (r) => r.space_kind === 'dept' && r.pos === 'head');
+// Core access: a member who can open everything the core team can, until a day or until a founder ends it.
+// It ends by itself, because the day is checked every time. Days are India's.
+export const day = (t = Date.now()) => new Date(t + 198e5).toISOString().slice(0, 10);
+export const guest = (p) => !!p.core?.ok && (!p.core.until || p.core.until >= day());
+// Heads say yes to things and look after people. Core access never gives that.
+export const isHead = (u) => any(u, (r) => r.space_kind === 'dept' && r.pos === 'head');
+export const isTeam = (u) => guest(u) || any(u, (r) => r.space_kind === 'dept');
+export const isCore = (u) => isHead(u) || guest(u);
 const headOf = (u, slug) => any(u, (r) => r.space_slug === slug && r.pos === 'head');
 export const canApprovePosts = (u) => headOf(u, 'content');
 export const canApproveEvents = (u) => headOf(u, 'events');
@@ -39,14 +45,16 @@ export const picksIdeas = (u, p) => canApprovePosts(u) || (!!p.space_id && roles
 export const seesPerson = (u, p) => isCore(u) || p.id === u.id || p.is_founder || (roles(u).some((r) => r.space_id) && (shares(u, p) || canApprovePosts(p) || canApproveEvents(p)));
 export const onTask = (u, t) => t.who === u.id || (t.helpers || []).includes(u.id);
 // Founders and People Operations look after everyone. Other heads look after their own team,
-// but not someone who also works elsewhere: their login would open that place too.
+// but not someone who can open more than they can: their login would open that too.
 export const manages = (u, p) => u.is_founder || (!p.is_founder && (canManageAll(u)
-  || (!second(p).length && roles(u).some((r) => r.space_id && r.space_id === p.space_id && (campusHead(r) || (deptHead(r) && p.pos !== 'head'))))));
+  || (!second(p).length && (isHead(u) || !guest(p)) && roles(u).some((r) => r.space_id && r.space_id === p.space_id && (campusHead(r) || (deptHead(r) && p.pos !== 'head'))))));
 // Who can ask for someone to get a second role: heads, and a campus head for their own campus. A founder says yes.
-export const asksRole = (u, space_id) => isCore(u) || leads(u, space_id);
+export const asksRole = (u, space_id) => isHead(u) || leads(u, space_id);
 
 // A meeting belongs to an event, a space, or just the people in it. Founders can open all of them.
 export const seesMeeting = (u, m, e, s) => u.is_founder || m.created_by === u.id || m.people.includes(u.id) || (!!e && seesEvent(u, e)) || (!!s && inSpace(u, s));
+// Everyone invited sees the tasks that came out of a meeting, and can add to them.
+export const inMeeting = (u, m) => !!m && !m.gone && (m.people.includes(u.id) || m.created_by === u.id);
 export const runsMeeting = (u, m, e) => u.is_founder || m.created_by === u.id || (isCore(u) && !!(m.event_id || m.space_id)) || (!!e && e.lead_id === u.id) || leads(u, m.space_id);
 // What can be switched off, one by one. A reminder someone sets for themselves always comes.
 export const MUTES = [['tasks', 'Tasks given to me'], ['talk', 'Comments and tags'], ['yes', 'Approvals and answers'], ['meet', 'Meetings'], ['morning', 'Morning summary, 8:30 am']];

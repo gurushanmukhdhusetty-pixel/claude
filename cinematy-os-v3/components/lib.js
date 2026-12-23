@@ -67,19 +67,23 @@ export function shape(s, just = new Set()) {
   const seat = (a) => [POS[a.pos], spaces[a.space_id]?.name || 'another team'].join(', '), placeOf = (p) => R.roles(p).map((r) => r.space_id).find((id) => spaces[id]?.open);
   const live = (t) => !t.done_at || just.has(t.id);
   const late = (t) => live(t) && t.due && daysTo(t.due) < 0 && !person[t.who]?.away;
-  const from = (t) => (t.event_id ? event[t.event_id]?.name || 'Cinematy event' : spaces[t.space_id]?.name || 'Given to you');
+  const from = (t) => event[t.event_id]?.name || (spaces[t.space_id]?.open && spaces[t.space_id].name) || meeting[t.meeting_id]?.title || (t.event_id ? 'Cinematy event' : 'Given to you');
+  // How long someone's core access lasts, in words.
+  const coreTill = (p) => (R.guest(p) ? `Core access${p.core.until ? ` until ${dayMon(p.core.until)}` : ''}` : '');
   const spaceTo = (x) => `/spaces/${x.slug || x.id}`;
+  // on.meet: the meeting a task came from. Everyone invited can see it.
   const canOpen = (p, on) => {
+    if (R.inMeeting(p, on.meet)) return true;
     if (on.space) return R.inSpace(p, on.space);
     if (on.event) return R.seesEvent(p, on.event);
     if (on.post) return R.seesPost(p, on.post);
     if (on.meeting) return R.seesMeeting(p, on.meeting, event[on.meeting.event_id], spaces[on.meeting.space_id]);
     if (on.task) return R.onTask(p, on.task) || (on.task.event_id ? !!event[on.task.event_id] && R.seesEvent(p, event[on.task.event_id]) : !!spaces[on.task.space_id] && R.inSpace(p, spaces[on.task.space_id]));
-    return true;
+    return !on.meet;
   };
   const comments_list = (since) => s.comments.filter((c) => new Date(c.at) > new Date(since));
-  return { ...s, meetings, meeting, runs: (m) => R.runsMeeting(me, m, event[m.event_id]), events, posts, tasks, comments_list, allStages: ['Idea', ...s.stages, 'Posted'], spaceList: all.filter((x) => x.open), spaces, people, person, me, comments, event, post, task, title, seat, placeOf, late, live, from, spaceTo, canOpen, my: (id) => R.home(me, id),
-    can: { core: R.isCore(me), team: R.isTeam(me), posts: R.canApprovePosts(me), events: R.canApproveEvents(me), manageAll: R.canManageAll(me), propose: R.canPropose(me), add: R.canManageAll(me) || R.isCampusHead(me) || R.isDeptHead(me), addTo: (id) => R.canManageAll(me) || R.leads(me, id), asks: (id) => R.asksRole(me, id), proposeFor: (id) => R.proposesFor(me, id), campus: (want) => R.campusOf(me, want), proposeCampus: (want) => R.proposeCampus(me, want), pick: (p) => R.picksIdeas(me, p), manage: (p) => R.manages(me, p) } };
+  return { ...s, meetings, meeting, runs: (m) => R.runsMeeting(me, m, event[m.event_id]), events, posts, tasks, comments_list, allStages: ['Idea', ...s.stages, 'Posted'], spaceList: all.filter((x) => x.open), spaces, people, person, me, comments, event, post, task, title, seat, coreTill, placeOf, late, live, from, spaceTo, canOpen, my: (id) => R.home(me, id),
+    can: { core: R.isCore(me), head: R.isHead(me), team: R.isTeam(me), posts: R.canApprovePosts(me), events: R.canApproveEvents(me), manageAll: R.canManageAll(me), propose: R.canPropose(me), add: R.canManageAll(me) || R.isCampusHead(me) || R.isDeptHead(me), addTo: (id) => R.canManageAll(me) || R.leads(me, id), asks: (id) => R.asksRole(me, id), proposeFor: (id) => R.proposesFor(me, id), campus: (want) => R.campusOf(me, want), proposeCampus: (want) => R.proposeCampus(me, want), pick: (p) => R.picksIdeas(me, p), manage: (p) => R.manages(me, p) } };
 }
 const rank = (S) => (t) => (!S.live(t) ? 9e9 : S.late(t) ? -1e6 + daysTo(t.due) : t.due ? daysTo(t.due) : 1e6);
 export const sortTasks = (S, a) => { const r = rank(S); return [...a].sort((x, y) => r(x) - r(y)); };

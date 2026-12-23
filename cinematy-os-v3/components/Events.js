@@ -58,6 +58,6 @@ export function EventPage({ id }) {
       <Sec title="Content for this event" act={<Btn kind="quiet" icon="plus" onClick={() => open({ add: { kind: 'post', event_id: id, space_id: e.space_id } })}>Add</Btn>}>{posts.length ? <ul className="rows">{posts.map((p) => <li key={p.id}><A to={`/content/${p.id}`}><span><b>{p.title}</b><small>{p.kind}{p.date && ` · ${dayMon(p.date)}`}</small></span><em>{p.stage}</em></A></li>)}</ul> : <p className="quiet">Posters, teasers and reels for this event show up here.</p>}</Sec>
       <Meets event_id={id} /><Files event_id={id} /><Notes event_id={id} />
       <Sec title="Comments"><Comments kind="event" id={id} on={{ event: e }} /></Sec>
-      <p className="seen"><Icon n="eye" s={16} />{!S.can.core ? 'The teams it’s shared with, the founders and the heads can see this.' : e.space_id ? `${S.spaces[e.space_id]?.name} and the core team can see this.` : e.shared.length ? `The core team and ${shared.join(', ')} can see this.` : 'Only the core team can see this.'}{S.can.core && <button type="button" onClick={() => open({ event: id })}>Change</button>}</p>
+      <p className="seen"><Icon n="eye" s={16} />{!S.can.core ? 'The teams it’s shared with and the core team can see this.' : e.space_id ? `${S.spaces[e.space_id]?.name} and the core team can see this.` : e.shared.length ? `The core team and ${shared.join(', ')} can see this.` : 'Only the core team can see this.'}{S.can.core && <button type="button" onClick={() => open({ event: id })}>Change</button>}</p>
     </div></div></>;
 }

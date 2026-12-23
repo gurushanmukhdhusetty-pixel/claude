@@ -4,7 +4,7 @@ import { q, PERSON } from './db';
 import { hash, okPass, okUser } from './auth';
 import * as R from './rules';
 import { starter } from './sheet';
-import { aboutThem, later, short, tell, when } from './tell';
+import { aboutThem, later, onDay, short, tell, when } from './tell';
 import { meetingJob, taskJob } from './later';
 import { hello, okEndpoint } from './push';
 import * as google from './google';
@@ -50,14 +50,15 @@ export async function parentOk(u, x) {
   if (x.event_id) { const e = await row('v3_events', x.event_id); return !e.gone && R.seesEvent(u, e); }
   return !!x.space_id && R.inSpace(u, await row('v3_spaces', x.space_id));
 }
+const metIn = async (x) => (x.meeting_id ? row('v3_meetings', x.meeting_id) : null);
 const parents = async (x) => [x.event_id ? await row('v3_events', x.event_id) : null, x.space_id ? await row('v3_spaces', x.space_id) : null];
 // Tells, for one thing, who can open it. Nobody hears about something they can't see.
 async function seer(kind, x) {
   if (kind === 'event') return (p) => R.seesEvent(p, x);
   if (kind === 'post') return (p) => R.seesPost(p, x);
   if (kind === 'space') return (p) => R.inSpace(p, x);
-  const [e, s] = await parents(x), at = (p) => (e ? R.seesEvent(p, e) : !!s && R.inSpace(p, s));
-  return kind === 'meeting' ? (p) => R.seesMeeting(p, x, e, s) : kind === 'task' ? (p) => R.onTask(p, x) || at(p) : at;
+  const [[e, s], m] = await Promise.all([parents(x), kind === 'task' ? metIn(x) : null]), at = (p) => (e ? R.seesEvent(p, e) : !!s && R.inSpace(p, s));
+  return kind === 'meeting' ? (p) => R.seesMeeting(p, x, e, s) : kind === 'task' ? (p) => R.onTask(p, x) || R.inMeeting(p, m) || at(p) : at;
 }
 const taskNews = (u, x, was = {}) => {
   if (x.done_at) return;
@@ -67,7 +68,7 @@ const taskNews = (u, x, was = {}) => {
 };
 const coming = (m) => Date.parse(m.at) > Date.now();
 const nudge = (u, m) => { const j = meetingJob(m); if (j.at > Date.now()) later(u, j); };
-// Only people you can already see can be invited.
+// Only people you can already see can be invited, or given a task.
 async function guests(u, ids, had = []) {
   const extra = ids.filter((i) => i !== u.id && !had.includes(i)); if (!extra.length) return;
   const { state } = await import('./state'), ok = new Set((await state(u)).people.map((p) => p.id));
@@ -77,9 +78,9 @@ async function mayEdit(u, kind, x) {
   if (kind === 'meeting') return R.runsMeeting(u, x, (await parents(x))[0]);
   if (kind === 'event') return R.isCore(u) || x.lead_id === u.id || R.proposesFor(u, x.space_id);
   if (kind === 'post') return R.seesPost(u, x);
-  if (kind === 'task') return R.onTask(u, x) || parentOk(u, x);
+  if (kind === 'task') return R.onTask(u, x) || (await parentOk(u, x)) || R.inMeeting(u, await metIn(x));
   if (kind === 'pin' || kind === 'file') return parentOk(u, x);
-  if (kind === 'space') return R.inSpace(u, x) && (R.isCore(u) || R.isCampusHead(u));
+  if (kind === 'space') return R.inSpace(u, x) && (R.isHead(u) || R.isCampusHead(u));
   if (kind === 'person') return R.manages(u, x);
   if (kind === 'comment') return x.who === u.id || u.is_founder;
   return false;
@@ -104,8 +105,8 @@ async function refs(u, kind, o, x = {}) {
   if (ids.length) {
     const people = await q(`${PERSON} WHERE p.id = ANY($1::uuid[]) AND NOT p.gone`, [ids]);
     if (people.length < new Set(ids).size) no('That person is no longer on the team.');
-    const home = kind === 'task' && (o.space_id || x.space_id);
-    if (home) { const sp = await row('v3_spaces', home), out = people.find((p) => !R.inSpace(p, sp)); if (out) no(`${out.name} can’t open this space, so they wouldn’t see the task.`); }
+    // Anyone can be given a task. If they can't open the place it lives in, they see the task and nothing else there.
+    if (kind === 'task' && !R.isCore(u)) await guests(u, ids, [x.who, ...(x.helpers || [])]);
   }
   if (kind === 'post' && o.event_id && !(await parentOk(u, { event_id: o.event_id }))) no(DENY);
   if (kind === 'event' && 'shared' in o) {
@@ -135,11 +136,12 @@ const OPS = {
       if (o.space_id && (await row('v3_spaces', o.space_id)).kind !== 'campus') { if (R.isCore(u)) no(DENY); o.space_id = null; }
     } else if (kind === 'task' || kind === 'pin' || kind === 'file') {
       o.event_id = U(data.event_id); o.space_id = o.event_id ? null : U(data.space_id);
-      if (!(await parentOk(u, o))) no(DENY);
-      if (kind === 'task') {
-        o.subs = JSON.stringify(Lines(data.subs));
-        if (isId(data.meeting_id)) { const m = await row('v3_meetings', data.meeting_id); if (!(await seer('meeting', m))(u)) no(DENY); o.meeting_id = m.id; }
-      }
+      const m = kind === 'task' && isId(data.meeting_id) ? await row('v3_meetings', data.meeting_id) : null;
+      if (m) { if (m.gone || !(await seer('meeting', m))(u)) no(DENY); o.meeting_id = m.id; }
+      // Someone invited to a meeting of a place they can't open: their task goes where the meeting belongs.
+      if (m && !o.event_id && !o.space_id && (m.event_id || m.space_id)) { if (m.event_id && (await row('v3_events', m.event_id)).gone) no('That event was deleted.'); o.event_id = m.event_id; o.space_id = m.event_id ? null : m.space_id; }
+      else if (!(await parentOk(u, o))) no(DENY);
+      if (kind === 'task') o.subs = JSON.stringify(Lines(data.subs));
       if (kind === 'file') { o.kind = data.kind === 'sheet' ? 'sheet' : 'doc'; o.updated_by = u.id; if (o.kind === 'sheet') o.data = JSON.stringify(starter(data.start, () => randomUUID().slice(0, 8))); }
       if (kind === 'pin' && !o.title && !o.body && !o.url) no('Write something first.');
     } else if (kind === 'meeting') {
@@ -194,6 +196,8 @@ const OPS = {
       const p = { space_id: 'space_id' in o ? o.space_id : x.space_id, pos: o.pos ?? x.pos };
       if (x.id === u.id && !u.is_founder && (p.space_id !== x.space_id || p.pos !== x.pos)) no('Someone else has to change your position.');
       await checkPlace(u, p, x.id); Object.assign(o, p);
+      // A head doesn't need core access, and someone on no team can't have it.
+      if (x.core && (!p.space_id || R.isHead({ ...p, space_kind: (await row('v3_spaces', p.space_id)).kind }))) o.core = null;
       // Moving into the team they already helped makes it their one role.
       if (x.also.some((a) => a.space_id === p.space_id)) o.also = JSON.stringify(x.also.filter((a) => a.space_id !== p.space_id));
     }
@@ -203,7 +207,7 @@ const OPS = {
         const lost = x.steps.filter((s) => !o.steps.includes(s));
         for (const s of lost) { const i = x.steps.indexOf(s), to = o.steps.length === x.steps.length && !x.steps.includes(o.steps[i]) ? o.steps[i] : o.steps[0]; await q('UPDATE v3_tasks SET step = $3 WHERE event_id = $1 AND step = $2', [id, s, to]); }
       }
-      if (x.space_id && !R.isCore(u) && (('date' in o && o.date !== x.date) || ('place' in o && o.place !== x.place) || ('name' in o && o.name !== x.name))) o.status = 'asked';
+      if (x.space_id && !R.isHead(u) && (('date' in o && o.date !== x.date) || ('place' in o && o.place !== x.place) || ('name' in o && o.name !== x.name))) o.status = 'asked';
     }
     if (kind === 'post' && x.approval === 'ok' && !R.canApprovePosts(u) && ['title', 'caption', 'drive', 'script'].some((k) => k in o && o[k] !== x[k]) && x.stage !== 'Posted') Object.assign(o, { approval: 'asked', stage: 'Review' });
     await update(table, id, o);
@@ -389,7 +393,7 @@ const OPS = {
     if (p.also.length && !(p.also[0].by === u.id && !p.also[0].ok) && !u.is_founder) no('They already have a second role, or are waiting for one.');
     const x = { space_id: sp.id, pos: POS[sp.kind].includes(pos) ? pos : 'member', ok: u.is_founder, by: u.id };
     await room(sp.id, x.pos, p.id);
-    await update('v3_people', id, { also: JSON.stringify([x]) });
+    await update('v3_people', id, { also: JSON.stringify([x]), ...(x.ok && sp.kind === 'dept' && x.pos === 'head' ? { core: null } : {}) });
     if (!x.ok) tell(u, (y) => y.is_founder, 'yes', `A second role for ${first(p)}`, link('person', id), `${sp.name} · asked by ${first(u)}`); else tell(u, [id], 'yes', 'You have a second role', link('person', id), sp.name);
   },
   async roleAnswer(u, { id, yes }) {
@@ -399,6 +403,7 @@ const OPS = {
     if (yes) await room(x.space_id, x.pos, p.id);
     await update('v3_people', id, { also: JSON.stringify(yes ? [{ space_id: x.space_id, pos: x.pos, ok: true, by: x.by }] : []) });
     const sp = await row('v3_spaces', x.space_id);
+    if (yes && sp.kind === 'dept' && x.pos === 'head') await update('v3_people', id, { core: null });
     if (yes) tell(u, [id], 'yes', 'You have a second role', link('person', id), sp.name);
     tell(u, [x.by], 'yes', `${first(p)}’s second role ${yes ? 'is approved' : 'wasn’t approved'}`, link('person', id), sp.name);
   },
@@ -406,6 +411,39 @@ const OPS = {
     const p = await one(id);
     if (!(R.canManageAll(u) || p.also.some((a) => !a.ok && a.by === u.id))) no(DENY);
     await update('v3_people', id, { also: '[]' });
+  },
+
+  // Core access for a member, with a last day or until a founder ends it. Heads ask, and only a founder gives it.
+  async core(u, { id, until }) {
+    const p = await one(id), last = until == null ? null : D(until);
+    if (!R.isHead(u)) no(DENY);
+    if (p.is_founder || R.isHead(p)) no(`${p.name} can already open the core team space.`);
+    if (!p.space_id) no('Give them a team first.');
+    if (until != null && (!last || last < R.day())) no('Pick a day that hasn’t passed yet.');
+    if (!u.is_founder && (R.guest(p) || (p.core && !p.core.ok && p.core.by !== u.id))) no(R.guest(p) ? 'They already have core access. A founder can change it.' : 'Someone has already asked for this.');
+    const had = R.guest(p), asked = p.core && !p.core.ok ? p.core.by : null;
+    await update('v3_people', id, { core: JSON.stringify({ ok: u.is_founder, until: last, by: u.id }) });
+    const how = last ? `Until ${onDay(last)}` : 'Until a founder ends it';
+    if (!u.is_founder) return void tell(u, (y) => y.is_founder, 'yes', `Core access for ${first(p)}`, link('person', id), `${how} · asked by ${first(u)}`);
+    tell(u, [id], 'yes', had ? 'Your core access changed' : 'You have core access', '/spaces/core', how);
+    if (asked) tell(u, [asked], 'yes', `${first(p)}’s core access is approved`, link('person', id), how);
+  },
+  async coreAnswer(u, { id, yes }) {
+    if (!u.is_founder) no('Only a founder can say yes to core access.');
+    const p = await one(id), x = p.core;
+    if (!x || x.ok) no('Someone has already answered this one.');
+    if (yes && x.until && x.until < R.day()) no('That end date has passed. Pick a new one.');
+    await update('v3_people', id, { core: yes ? JSON.stringify({ ...x, ok: true }) : null });
+    const how = x.until ? `Until ${onDay(x.until)}` : 'Until a founder ends it';
+    if (yes) tell(u, [id], 'yes', 'You have core access', '/spaces/core', how);
+    tell(u, [x.by], 'yes', `${first(p)}’s core access ${yes ? 'is approved' : 'wasn’t approved'}`, link('person', id), yes ? how : '');
+  },
+  async coreEnd(u, { id }) {
+    const p = await one(id), x = p.core;
+    if (!x) return;
+    if (!(u.is_founder || (!x.ok && x.by === u.id))) no('Only a founder can end core access.');
+    await update('v3_people', id, { core: null });
+    if (R.guest(p)) tell(u, [id], 'yes', 'Your core access has ended', '/', 'Your own team and tasks are still here.', { quiet: true });
   },
 
   async login(u, { id, username, password }) {

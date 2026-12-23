@@ -39,13 +39,13 @@ export default function Today() {
   const evs = [...S.events].sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999')).map((e) => group('event_id', e.id, { e, name: e.name, to: `/events/${e.id}`, sub: e.date ? togo(e.date) : 'Date not fixed' }));
   const hidden = [...new Set(todo.filter((t) => t.event_id && !S.event[t.event_id]).map((t) => t.event_id))].map((id) => ({ ...group('event_id', id, { name: 'Cinematy event', icon: 'events' }), total: 0 }));
   const loose = [...new Set(todo.filter((t) => !t.event_id && !S.spaces[t.space_id]?.open).map((t) => t.space_id))].map((id) => ({ ...group('space_id', id, { name: 'Given to you', icon: 'today' }), total: 0 }));
-  const boss = (s) => members(S, s).find((p) => ['head', 'campus_head'].includes(p.pos)), roles = S.me.is_founder ? S.people.filter((p) => p.also.some((a) => !a.ok)) : [];
+  const boss = (s) => members(S, s).find((p) => ['head', 'campus_head'].includes(p.pos)), roles = S.me.is_founder ? S.people.filter((p) => p.also.some((a) => !a.ok)) : [], cores = S.me.is_founder ? S.people.filter((p) => p.core && !p.core.ok) : [];
   const sps = S.spaceList.map((s) => group('space_id', s.id, { name: s.name, to: S.spaceTo(s), icon: s.icon, sub: s.kind === 'core' ? 'Founders and heads' : s.kind === 'founders' ? 'Private to the founders' : boss(s) ? `${boss(s).first}’s team` : '' }));
   const rest = [...evs, ...hidden, ...loose, ...sps].filter((g) => g.show.length);
   if (at === 'me' && posts.length) rest.unshift({ key: 'posts', name: 'Your posts', to: '/content', icon: 'content', sub: plural(posts.length, 'post') + ' in the works', show: [], posts, total: 0 });
 
   // What already waits for your yes above isn't listed twice.
-  const asked = [...yesE.map((e) => `/events/${e.id}`), ...yesP.map((p) => `/content/${p.id}`), ...roles.map((p) => `/?person=${p.id}`)], fresh = news(S).filter((a) => !asked.includes(a.link)), nLate = list.me.filter((t) => S.late(t)).length;
+  const asked = [...yesE.map((e) => `/events/${e.id}`), ...yesP.map((p) => `/content/${p.id}`), ...[...roles, ...cores].map((p) => `/?person=${p.id}`)], fresh = news(S).filter((a) => !asked.includes(a.link)), nLate = list.me.filter((t) => S.late(t)).length;
   const line = list.me.length ? `You have ${plural(list.me.length, 'thing')} to do${nLate ? `, ${nLate} late` : ''}.` : 'Nothing on your plate right now.';
 
   // Two even columns on wide screens. Phones read the cards in order.
@@ -55,10 +55,11 @@ export default function Today() {
   const cols = [[], []], tall = [0, 0]; for (const [c, n] of cards) { const i = tall[1] < tall[0] ? 1 : 0; cols[i].push(c); tall[i] += n; }
 
   return <div className="home"><header className="hello"><p>{long(t0)}</p><h1>{h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'}, <i>{S.me.first}.</i></h1><p className="sub">{line}</p></header><AddBtn head={false} label="Add" onClick={() => open({ add: {} })} /><AskToNotify />
-    {(yesP.length > 0 || yesE.length > 0 || roles.length > 0) && <Sec title="Needs your yes" count={yesP.length + yesE.length + roles.length} className="needs"><ul className="asks">
+    {(yesP.length > 0 || yesE.length > 0 || roles.length > 0 || cores.length > 0) && <Sec title="Needs your yes" count={yesP.length + yesE.length + roles.length + cores.length} className="needs"><ul className="asks">
       {yesE.map((e) => <Ask key={e.id} title={e.name} meta={`${sizeName(e)} from ${S.spaces[e.space_id]?.name || 'a team'}${e.date ? ' · ' + dayMon(e.date) : ''}`} onOpen={() => go(`/events/${e.id}`)} onYes={() => act({ op: 'decide', id: e.id, yes: true }, { ok: `${e.name} is on the calendar` })} />)}
       {yesP.map((p) => <Ask key={p.id} title={p.title} meta={`${p.kind}${p.space_id ? ' from ' + S.spaces[p.space_id].name : ''}${p.date ? ' · ' + dayMon(p.date) : ''}`} onOpen={() => go(`/content/${p.id}`)} onYes={() => act({ op: 'review', id: p.id, yes: true }, { ok: 'Approved. It’s ready to schedule.' })} />)}
-      {roles.map((p) => { const a = p.also[0]; return <Ask key={p.id} title={`A second role for ${p.first}`} meta={`${S.seat(a)}${S.person[a.by] ? ` · asked by ${S.person[a.by].first}` : ''}`} onOpen={() => open({ person: p.id })} onYes={() => act({ op: 'roleAnswer', id: p.id, yes: true }, { ok: `${p.first} now has both roles` })} />; })}</ul></Sec>}
+      {roles.map((p) => { const a = p.also[0]; return <Ask key={p.id} title={`A second role for ${p.first}`} meta={`${S.seat(a)}${S.person[a.by] ? ` · asked by ${S.person[a.by].first}` : ''}`} onOpen={() => open({ person: p.id })} onYes={() => act({ op: 'roleAnswer', id: p.id, yes: true }, { ok: `${p.first} now has both roles` })} />; })}
+      {cores.map((p) => <Ask key={'core' + p.id} title={`Core access for ${p.first}`} meta={`${p.core.until ? `Until ${dayMon(p.core.until)}` : 'Until a founder ends it'}${S.person[p.core.by] ? ` · asked by ${S.person[p.core.by].first}` : ''}`} onOpen={() => open({ person: p.id })} onYes={() => act({ op: 'coreAnswer', id: p.id, yes: true }, { ok: `${p.first} has core access` })} />)}</ul></Sec>}
     {todo.length > 0 && <Tabs className="views" label="Whose tasks" value={at} onChange={setView} items={views.map(([k, t]) => [k, t, list[k].length])} />}
     {at === 'me' && !list.me.length && !posts.length && <Empty act={list.none.length > 0 && <Btn kind="line" onClick={() => flow(() => setView('none'))}>See what needs someone</Btn>}>All clear. Enjoy it.</Empty>}
     <div className="board"><div>{cols[0]}</div><div>{cols[1]}</div></div></div>;

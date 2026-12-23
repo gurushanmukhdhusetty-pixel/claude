@@ -147,16 +147,20 @@ export function RichAuto({ kind, id, field, className = '', ...p }) {
   return <div className={`auto ${className}`}><Rich value={v} onChange={edit} onBlur={save} {...p} /><i className="saved" aria-live="polite">{st}</i></div>;
 }
 
-export function PersonSelect({ value, onChange, on = {}, none = 'Nobody yet', ...p }) {
-  const { S } = useStore();
-  const ok = S.people.filter((x) => S.canOpen(x, on) || x.id === value);
+// any: everyone can be picked. The ones who can't open the place are listed last, under what they'll see.
+const ONLY = 'Will see only this task', where = (S, p) => (S.placeOf(p) ? `${p.first} · ${S.spaces[S.placeOf(p)].name}` : p.first);
+const rest = (S, on, any) => (any && !on.task && (on.space || on.event) ? S.people.filter((p) => !S.canOpen(p, on)) : []);
+export const Only = ({ ids, on }) => { const { S } = useStore(), a = rest(S, on, true).filter((p) => ids.includes(p.id)).map((p) => p.first), n = (on.event || on.space)?.name; return a.length > 0 && <p className="quiet only"><Icon n="eye" s={15} />{a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a.at(-1)}` : a[0]} can’t open {n}, so they’ll see only this task.</p>; };
+export function PersonSelect({ value, onChange, on = {}, any, none = 'Nobody yet', ...p }) {
+  const { S } = useStore(), out = rest(S, on, any);
+  const ok = S.people.filter((x) => S.canOpen(x, on) || (x.id === value && !out.includes(x)));
   const groups = [['Founders', ok.filter((x) => x.is_founder)], ...S.spaceList.filter((s) => ['dept', 'campus'].includes(s.kind)).map((s) => [s.name, ok.filter((x) => !x.is_founder && S.placeOf(x) === s.id)]), ['Others', ok.filter((x) => !x.is_founder && !S.placeOf(x))]].filter(([, a]) => a.length);
-  return <select value={value || ''} onChange={(e) => onChange(e.target.value || null)} {...p}><option value="">{none}</option>{groups.map(([g, a]) => <optgroup key={g} label={g}>{a.map((x) => <option key={x.id} value={x.id}>{x.id === S.me.id ? `${x.first} (you)` : x.first}{x.away ? ' (away)' : ''}</option>)}</optgroup>)}</select>;
+  return <select value={value || ''} onChange={(e) => onChange(e.target.value || null)} {...p}><option value="">{none}</option>{groups.map(([g, a]) => <optgroup key={g} label={g}>{a.map((x) => <option key={x.id} value={x.id}>{x.id === S.me.id ? `${x.first} (you)` : x.first}{x.away ? ' (away)' : ''}</option>)}</optgroup>)}{out.length > 0 && <optgroup label={ONLY}>{out.map((x) => <option key={x.id} value={x.id}>{where(S, x)}{x.away ? ' (away)' : ''}</option>)}</optgroup>}</select>;
 }
-export function PeoplePick({ value, onChange, on = {}, skip, label = 'Add a helper' }) {
-  const { S } = useStore(), list = S.people.filter((p) => p.id !== skip && (value.includes(p.id) || S.canOpen(p, on)));
+export function PeoplePick({ value, onChange, on = {}, any, skip, label = 'Add a helper' }) {
+  const { S } = useStore(), out = rest(S, on, any).filter((p) => p.id !== skip && !value.includes(p.id)), list = S.people.filter((p) => p.id !== skip && (value.includes(p.id) || S.canOpen(p, on)));
   return <div className="chips">{value.map((i) => <button key={i} type="button" className="chip on" onClick={() => onChange(value.filter((x) => x !== i))} aria-label={`Remove ${S.person[i]?.first}`}>{S.person[i]?.first}<Icon n="x" s={13} /></button>)}
-    <select className="chip pick-p" value="" aria-label={label} onChange={(e) => onChange([...value, e.target.value])}><option value="">Add someone</option>{list.filter((p) => !value.includes(p.id)).map((p) => <option key={p.id} value={p.id}>{p.first}</option>)}</select></div>;
+    <select className="chip pick-p" value="" aria-label={label} onChange={(e) => onChange([...value, e.target.value])}><option value="">Add someone</option>{list.filter((p) => !value.includes(p.id)).map((p) => <option key={p.id} value={p.id}>{p.first}</option>)}{out.length > 0 && <optgroup label={ONLY}>{out.map((p) => <option key={p.id} value={p.id}>{where(S, p)}</option>)}</optgroup>}</select></div>;
 }
 
 export function Due({ t }) {
@@ -168,11 +172,11 @@ export function Tick({ t }) {
   const { act, linger } = useStore(), done = !!t.done_at;
   return <button type="button" className={`tick ${done ? 'on' : ''}`} role="checkbox" aria-checked={done} aria-label={`${t.text}, done`} onClick={() => { if (!done) linger(t.id); act({ op: 'done', id: t.id, done: !done }); }}><Icon n="check" s={14} /></button>;
 }
-// Who may be given a task: people who can already open the place it lives in.
-export const taskOn = (S, t) => (S.event[t.event_id] ? { event: S.event[t.event_id] } : t.space_id && S.spaces[t.space_id]?.open ? { space: S.spaces[t.space_id] } : { task: t });
+// Where a task lives, and the meeting it came from: that decides who can open it anyway.
+export const taskOn = (S, t) => ({ meet: S.meeting[t.meeting_id], ...(S.event[t.event_id] ? { event: S.event[t.event_id] } : S.spaces[t.space_id]?.open ? { space: S.spaces[t.space_id] } : { task: t }) });
 export function Give({ t }) {
   const { S, act } = useStore();
-  return <span className="give"><span aria-hidden="true">Give to someone<Icon n="next" s={13} /></span><PersonSelect value={null} none="Give to" on={taskOn(S, t)} aria-label={`Give to someone: ${t.text}`}
+  return <span className="give"><span aria-hidden="true">Give to someone<Icon n="next" s={13} /></span><PersonSelect value={null} none="Give to" any on={taskOn(S, t)} aria-label={`Give to someone: ${t.text}`}
     onChange={(who) => who && act({ op: 'set', kind: 'task', id: t.id, data: { who } }, { ok: who === S.me.id ? 'It’s on your list' : `Given to ${S.person[who]?.first}`, undo: { op: 'set', kind: 'task', id: t.id, data: { who: null } } })} /></span>;
 }
 const tickSub = (act, t, s) => act({ op: 'sub', id: t.id, sub: s.id, done: !s.done });

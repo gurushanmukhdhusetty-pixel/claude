@@ -8,10 +8,10 @@ const NEW = {
   event: { date: null, place: '', about: '', space_id: null, lead_id: null, steps: ['Plan'], shared: [], size: 'minor', status: 'on', reply: '' },
   task: { event_id: null, space_id: null, meeting_id: null, step: '', about: '', subs: [], who: null, helpers: [], due: null, wait: '', done_at: null },
   post: { kind: 'Reel', space_id: null, event_id: null, stage: 'Idea', who: null, date: null, idea: '', script: '', shoot_date: null, shoot_place: '', crew: '', editor: null, drive: '', caption: '', approval: '', reply: '', live_url: '', posted_at: null, backs: [] },
-  meeting: { minutes: 30, place: '', link: '', agenda: '', notes: '', decisions: '', came: [], sent_at: null, every: '', event_id: null, space_id: null },
+  meeting: { minutes: 30, place: '', link: '', agenda: '', notes: '', decisions: '', came: [], sent_at: null, every: '', event_id: null, space_id: null, hidden: false },
   pin: { event_id: null, space_id: null, title: '', body: '', url: '' },
   file: { kind: 'doc', event_id: null, space_id: null, title: '', tagged: null },
-  person: { also: [], title: '', space_id: null, pos: 'member', phone: '', email: '', away: false, is_founder: false },
+  person: { also: [], core: null, title: '', space_id: null, pos: 'member', phone: '', email: '', away: false, is_founder: false },
   space: { kind: 'campus', slug: null, about: '', sort: 30, open: true },
 };
 const now = () => new Date().toISOString(), bin = new Map();
@@ -74,6 +74,9 @@ const G = {
   role(s, { id, space_id, pos }) { const x = find(s, 'person', id), p = s.spaces.find((y) => y.id === space_id); if (x && p) x.also = [{ space_id, pos: R.POSTS[p.kind]?.includes(pos) ? pos : 'member', ok: !!mine(s).is_founder, by: s.me, space_kind: p.kind, space_slug: p.slug }]; },
   roleAnswer(s, { id, yes }) { const x = find(s, 'person', id); if (x) x.also = yes ? x.also.map((a) => ({ ...a, ok: true })) : []; },
   roleEnd(s, { id }) { const x = find(s, 'person', id); if (x) x.also = []; },
+  core(s, { id, until }) { const x = find(s, 'person', id); if (x) x.core = mine(s).is_founder ? { ok: true, until: until || null } : { ok: false, until: until || null, by: s.me }; },
+  coreAnswer(s, { id, yes }) { const x = find(s, 'person', id); if (x?.core) x.core = yes ? { ok: true, until: x.core.until } : null; },
+  coreEnd(s, { id }) { const x = find(s, 'person', id); if (x) x.core = null; },
   read(s, { link }) { for (const a of s.alerts) if (!a.read_at && (!link || a.link === link)) a.read_at = now(); if (!link) s.read_at = now(); },
   answer(s, { id, yes, why }) { const x = find(s, 'meeting', id), said = yes === false && why?.trim(); if (!x || (yes === false && !said)) return; const { [s.me]: _, ...a } = x.answers, { [s.me]: __, ...w } = x.why; x.answers = yes == null ? a : { ...a, [s.me]: yes ? 'yes' : 'no' }; x.why = said ? { ...w, [s.me]: said } : w; },
   minutes(s, { id }) { const x = find(s, 'meeting', id); if (x) x.sent_at = now(); },

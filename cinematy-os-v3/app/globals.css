@@ -25,7 +25,7 @@ b { font-weight: 600; } small { font-size: inherit; } em { font-style: normal; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; } :is(input, select, textarea):focus-visible { outline: 0; } a:focus-visible, .task-b:focus-visible { border-radius: 6px; }
 .icon { flex: none; display: block; }
-.quiet, .fine { color: var(--mute); font-size: 14px; }
+.quiet, .fine { color: var(--mute); font-size: 14px; } .only { display: flex; gap: 7px; margin: -8px 0 0; } .only .icon { flex: none; margin-top: 2px; }
 .sub { color: var(--mute); font-size: 16px; margin-top: 10px; display: flex; align-items: center; gap: 7px; text-wrap: pretty; }
 .err { color: var(--redt); font-size: 14px; font-weight: 500; }
 .logo { display: block; }
