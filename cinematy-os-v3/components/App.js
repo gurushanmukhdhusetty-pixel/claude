@@ -15,8 +15,13 @@ import { FilePage, NewFile, Versions } from './Files';
 import { warm } from './Rich';
 import { Meetings, MeetingPage, MeetingForm } from './Meetings';
 import { Alerts, mySub, useKeep } from './notify';
+import { merge } from '@/lib/sync';
 
 const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: JSON.stringify(body).length < 60000 });
+
+// Answers come squeezed when this phone can open them.
+const zip = typeof DecompressionStream === 'function';
+const unpack = (r) => (r.headers.get('content-type') === 'application/gzip' ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))) : r).json();
 
 // An app left open for days would stay on an old version. When a newer one is live it reloads, once, and never while someone is in the middle of something.
 function renew(build) {
@@ -56,10 +61,29 @@ function Main({ onReady, opened }) {
   const chain = useRef(Promise.resolve()), at = useRef(0), tt = useRef(), pend = useRef([]), [just, setJust] = useState(() => new Set()), jt = useRef();
   const linger = useCallback((id) => { setJust((s) => new Set(s).add(id)); clearTimeout(jt.current); jt.current = setTimeout(() => setJust(new Set()), 750); }, []);
   const say = useCallback((text, undo) => { clearTimeout(tt.current); setToast({ text, undo, id: Math.random() }); tt.current = setTimeout(() => { setToast((t) => t && { ...t, bye: true }); tt.current = setTimeout(() => setToast(null), 200); }, undo ? 8000 : 4000); }, []);
+  // base: exactly what the server last said. The server is told what is in it, and sends only what is different.
+  // past: long finished tasks and older comments, fetched because someone looked for them.
+  const base = useRef(null), said = useRef(null), past = useRef(null), clear = () => { base.current = null; past.current = { tasks: new Map(), comments: new Map(), asked: new Map() }; }; if (!past.current) clear();
   // What the server says, plus any later changes it hasn't heard about yet.
-  const take = (d) => { at.current = Date.now(); for (const p of pend.current) if (p.on) p.now(d); setRaw(d); };
+  const show = () => {
+    let s = base.current?.s; if (!s) return;
+    const more = (k) => { const have = new Set(s[k].map((x) => x.id)); return [...past.current[k].values()].filter((x) => !have.has(x.id)); }, t = more('tasks'), c = more('comments');
+    if (t.length) { const old = { ...s.old }; for (const x of t) { const h = x.event_id || x.space_id; if (old[h]) old[h]--; } s = { ...s, old, tasks: [...t, ...s.tasks] }; }
+    if (c.length) s = { ...s, comments: [...c, ...s.comments].sort((a, b) => (a.at < b.at ? -1 : 1)) };
+    said.current = s;
+    if (pend.current.some((p) => p.on)) { s = structuredClone(s); for (const p of pend.current) if (p.on) p.now(s); }
+    setRaw(s);
+  };
+  const take = (d) => { const r = merge(base.current, d); if (!r) { base.current = null; return false; } at.current = Date.now(); base.current = r; show(); return true; };
+  const older = useCallback((ask) => {
+    const key = JSON.stringify(ask), was = past.current; if (was.asked.has(key)) return was.asked.get(key);
+    const p = (async () => { try { const r = await post('/api/state', { older: ask, zip }); if (!r.ok) throw 0; const d = await unpack(r); if (past.current !== was) return null; for (const k of ['tasks', 'comments']) for (const x of d[k]) was[k].set(x.id, x); if (d.tasks.length || d.comments.length) show(); return d; } catch { was.asked.delete(key); return null; } })();
+    was.asked.set(key, p); return p;
+  }, []);
+  // Asks what is new. If the answer doesn't fit what is here, it asks once more, for everything.
+  const ask = async () => { const get = async () => { const r = await post('/api/state', { have: base.current?.have, zip }); if (r.status === 401) return null; if (!r.ok) throw 0; return unpack(r); }, d = await get(); if (!d || merge(base.current, d)) return d; base.current = null; return get(); };
   const load = useCallback(() => (chain.current = chain.current.then(async () => {
-    try { const r = await fetch('/api/state'); if (r.status === 401) return setAuth('out'); if (!r.ok) throw 0; const d = await r.json(), on = () => { take(d); setAuth('in'); }; document.querySelector('.gate.login') ? smooth('page', on) : on(); if (!pend.current.length) renew(d.build); } catch { setAuth((a) => (a === 'in' ? a : 'down')); }
+    try { const d = await ask(); if (!d) { clear(); return setAuth('out'); } const on = () => { take(d); setAuth('in'); }; document.querySelector('.gate.login') ? smooth('page', on) : on(); if (!pend.current.length) renew(base.current?.s.build); } catch { setAuth((a) => (a === 'in' ? a : 'down')); }
   })), []);
   // Every change shows at once and is saved behind it, one at a time and in order. Every reply brings the latest of everything.
   const act = useCallback((b, { ok, undo, now } = {}) => {
@@ -68,21 +92,21 @@ function Main({ onReady, opened }) {
     if (p.now) { pend.current.push(p); put(); }
     return (chain.current = chain.current.then(async () => {
       try {
-        const r = await post('/api/do', body), d = await r.json().catch(() => ({}));
-        if (r.status === 401) { end(); setAuth('out'); return null; }
+        const was = past.current, r = await post('/api/do', { ...body, have: base.current?.have || {}, zip, ...(was.tasks.has(body.id) ? { back: body.id } : {}) }), d = await unpack(r).catch(() => ({}));
+        if (r.status === 401) { end(); clear(); setAuth('out'); return null; }
         if (!r.ok) { end(); say(d.error || 'That didn’t save. Try again.'); if (p.now) load(); return null; }
-        end(); take(d.state); if (ok) say(ok, undo); return d;
+        end(); was.comments.delete(body.id); if (d.back) { was.tasks.delete(body.id); for (const x of d.back.tasks) was.tasks.set(x.id, x); } if (!take(d.state)) { const all = await ask().catch(() => null); if (all) take(all); } if (ok) say(ok, undo); return { ...d, state: said.current };
       } catch { end(); say('No connection. That didn’t save.'); if (p.now) load(); return null; }
     }));
   }, [say, load]);
-  const after = useCallback(() => chain.current, []), touch = useCallback((id, at) => at && setRaw((s) => s && { ...s, files: s.files.map((f) => (f.id === id ? { ...f, updated_at: at, updated_by: s.me } : f)) }), []);
+  const after = useCallback(() => chain.current, []), touch = useCallback((id, at) => { const b = base.current; if (!at || !b) return; b.s = { ...b.s, files: b.s.files.map((f) => (f.id === id ? { ...f, updated_at: at, updated_by: b.s.me } : f)) }; show(); }, []);
   const spots = useRef({ n: 0, y: {} }).current;
   const go = useCallback((to) => { setDlg(null); const from = location.pathname; if (to === from) return; spots.y[spots.n] = scrollY; spots.n = Math.max(spots.n, history.state?.n || 0) + 1; history.pushState({ n: spots.n }, '', to); const n = (x) => x.split('/').filter(Boolean).length; smooth(n(to) > n(from) && n(from) ? 'deeper' : n(to) < n(from) && n(to) ? 'back' : 'page', () => setPath(to), 0); }, [setDlg, spots]);
   // Opens whatever a notification points to: a page, or a pop-up like /?task=…
   const visit = useRef(), first = useRef(null);
   visit.current = (link) => {
     const u = new URL(link, location.origin), t = u.searchParams.get('task'), p = u.searchParams.get('person'), sp = /^\/spaces\/(.+)/.exec(u.pathname)?.[1];
-    if (t) return S?.task[t] ? setDlg({ task: t }) : say('That task isn’t here any more.');
+    if (t) return S?.task[t] ? setDlg({ task: t }) : older({ task: t }).then((d) => (d?.tasks.length ? setDlg({ task: t }) : say('That task isn’t here any more.')));
     if (p) return S?.person[p] && setDlg({ person: p });
     go(sp && S?.spaces[sp] ? S.spaceTo(S.spaces[sp]) : u.pathname);
   };
@@ -107,7 +131,7 @@ function Main({ onReady, opened }) {
   if (auth === 'down') return <main className="gate"><Logo w={230} /><p>Can’t reach Cinematy OS right now.</p><Btn kind="light" onClick={() => { setAuth('wait'); load(); }}>Try again</Btn></main>;
   if (auth === 'out') return <Login onIn={load} />;
   if (S.must_change) return <FirstPassword name={S.me.first} onDone={load} />;
-  const store = { S, linger, bye, swap: swap.current, visit: (l) => visit.current(l), act, go, say, load, after, touch, path, open: setDlg, signOut: async () => { const e = await mySub().catch(() => null); await post('/api/auth', { action: 'out', endpoint: e?.endpoint }); navigator.clearAppBadge?.().catch(() => {}); setDlg(null); setTimeout(() => { kept.clear(); setRaw(null); history.replaceState({ ...history.state, n: 0 }, '', '/'); setPath('/'); setAuth('out'); }, 180); } };
+  const store = { S, linger, bye, swap: swap.current, visit: (l) => visit.current(l), act, go, say, load, older, after, touch, path, open: setDlg, signOut: async () => { const e = await mySub().catch(() => null); await post('/api/auth', { action: 'out', endpoint: e?.endpoint }); navigator.clearAppBadge?.().catch(() => {}); setDlg(null); setTimeout(() => { kept.clear(); clear(); setRaw(null); history.replaceState({ ...history.state, n: 0 }, '', '/'); setPath('/'); setAuth('out'); }, 180); } };
   return <Store.Provider value={store}><Shell path={path}><Screen path={path} /></Shell>
     {dlg && <Dialogs d={dlg} close={() => setDlg(null)} />}
     <Toast>{toast && <div key={toast.id} className={`toast ${toast.bye ? 'bye' : ''}`}><span>{toast.text}</span>{toast.undo && <button type="button" onClick={() => { act(toast.undo, { ok: 'Brought back' }); }}>Undo</button>}</div>}</Toast></Store.Provider>;

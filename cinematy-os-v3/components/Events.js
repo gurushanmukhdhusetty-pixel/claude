@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useStore, SIZES, dayMon, daysTo, left, long, today, wday, plural, sizeName } from './lib';
 import { flow } from './motion';
 import { A, AddBtn, Btn, Calendar, Comments, CopyUpdate, Empty, Faces, Files, Head, Icon, Md, Notes, Path, Prog, Sec, Switch, Tabs, Tasks, Tile, When, eventPath } from './ui';
@@ -10,7 +10,7 @@ const remember = (k, d) => { try { return localStorage.getItem(k) || d; } catch 
 const keep = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 
 // How far along an event is: tasks done out of all of them.
-const sofar = (S, e) => { const a = S.tasks.filter((t) => t.event_id === e.id); return [a.filter((t) => t.done_at).length, a.length]; };
+const sofar = (S, e) => { const a = S.tasks.filter((t) => t.event_id === e.id); const o = S.old[e.id] || 0; return [a.filter((t) => t.done_at).length + o, a.length + o]; };
 function Row({ e }) {
   const { S } = useStore(), now = eventPath(S, e).find((x) => x.at === 'now'), of = sofar(S, e), crew = [...new Set([e.lead_id, ...S.tasks.filter((t) => t.event_id === e.id).flatMap((t) => [t.who, ...t.helpers])].filter((x) => S.person[x]))];
   const say = e.status === 'done' ? 'Done' : e.status === 'asked' ? 'Waiting for approval' : e.status === 'declined' ? 'Not going ahead' : !of[1] ? 'No tasks yet' : of[0] === of[1] ? 'All set' : e.steps.length > 1 && now ? `Now: ${now.name}` : `${of[1] - of[0]} to do`;
@@ -38,7 +38,8 @@ export function Events() {
 }
 
 export function EventPage({ id }) {
-  const { S, open, act, go } = useStore(), e = S.event[id], [note, setNote] = useState(null), [pick, setPick] = useState(null);
+  const { S, open, act, go, older } = useStore(), e = S.event[id], [note, setNote] = useState(null), [pick, setPick] = useState(null);
+  useEffect(() => { if (S.old[id]) older({ event: id }); }, [id, S.old[id]]);
   if (!e) return <><Head title="Not here" back={['/events', 'Events']} /><Empty>This event was deleted, or it isn’t shared with you.</Empty></>;
   const ts = S.tasks.filter((t) => t.event_id === id), path = eventPath(S, e), posts = S.posts.filter((p) => p.event_id === id), edit = S.can.core || e.lead_id === S.me.id || S.can.proposeFor(e.space_id);
   const shared = [e.space_id, ...e.shared].map((x) => S.spaces[x]?.name).filter(Boolean), steps = pick ? e.steps.filter((s) => s === pick) : e.steps, n = e.date ? daysTo(e.date) : null;

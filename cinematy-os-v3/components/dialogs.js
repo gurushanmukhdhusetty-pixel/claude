@@ -167,7 +167,9 @@ export function More({ onClose }) {
     <Group title="Spaces" list={sp(['founders', 'core'])} /><Group title={S.can.core ? 'Own teams' : 'Your team'} list={sp(['dept'])} /><Group title={S.can.core ? 'Campus teams' : 'Your campus'} list={sp(['campus'])} /><ul className="box last"><Row n="out" onClick={signOut}>Sign out</Row></ul></div></Dialog>;
 }
 export function Search({ onClose }) {
-  const { S, go, open } = useStore(), [v, setV] = useState(''), [i, setI] = useState(0);
+  const { S, go, open, older } = useStore(), [v, setV] = useState(''), [i, setI] = useState(0), any = Object.keys(S.old).length > 0;
+  // Work finished long ago isn't on this phone, so it is looked up once you stop typing.
+  useEffect(() => { if (!any || v.trim().length < 3) return; const t = setTimeout(() => older({ find: v.trim().toLowerCase() }), 500); return () => clearTimeout(t); }, [v, any]);
   const hits = useMemo(() => {
     const w = v.toLowerCase().trim().split(/\s+/).filter(Boolean); if (!w.length) return [];
     const ok = (...t) => { const x = t.filter(Boolean).join(' ').replace(/[*\\]/g, '').toLowerCase(); return w.every((y) => x.includes(y)); };

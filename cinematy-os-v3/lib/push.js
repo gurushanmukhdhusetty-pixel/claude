@@ -14,6 +14,8 @@ export async function keys() {
   return (vapid = (await q("SELECT value FROM v3_settings WHERE key = 'vapid'"))[0].value);
 }
 async function one(d, m) {
+  // A test copy never reaches a real phone, even when real people's devices are in it.
+  if (!!process.env.LOCAL_HTTP && new URL(d.endpoint).hostname !== 'localhost') return;
   try {
     const k = await keys(), r = generateRequestDetails({ endpoint: d.endpoint, keys: d.keys }, JSON.stringify(m), { TTL: m.ttl || 86400, urgency: 'high', vapidDetails: { subject: 'https://cinematy-os.vercel.app', publicKey: k.public, privateKey: k.private } });
     const a = await fetch(r.endpoint, { method: r.method, headers: r.headers, body: r.body, redirect: 'error', signal: AbortSignal.timeout(8000) });

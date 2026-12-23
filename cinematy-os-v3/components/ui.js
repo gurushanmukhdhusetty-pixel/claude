@@ -218,16 +218,20 @@ export function Task({ t, from, hideWho, give, short }) {
     <span className="meta" onClick={see}>{!free && (!hideWho || t.who !== S.me.id) && <Who id={t.who} />}{t.helpers.length > 0 && <span>with {t.helpers.map((h) => (h === S.me.id ? 'you' : S.person[h]?.first)).filter(Boolean).join(', ')}</span>}{from && <span>{S.from(t)}</span>}{t.wait && !t.done_at && <span className="wait">Waiting for {t.wait}</span>}{n > 0 && <span className="cn"><Icon n="chat" s={14} />{n}</span>}</span></>;
   return <li data-f={t.id} className={`task ${t.done_at ? 'done' : ''}`}><Tick t={t} /><div className="task-c">{main}{free && <Give t={t} />}</div><Due t={t} /></li>;
 }
-export function Tasks({ list, from, hideWho, empty }) {
-  const { S } = useStore(), [all, setAll] = useState(false);
+// old: how many were finished long ago. They are fetched when someone opens the done list. ask says which ones.
+export function Tasks({ list, from, hideWho, empty, old = 0, ask }) {
+  const { S, older } = useStore(), [all, setAll] = useState(false);
+  useEffect(() => { if (all && old) older(ask); }, [all, old]);
   const a = sortTasks(S, list), open = a.filter(S.live), done = a.filter((t) => !S.live(t));
   return <>{open.length ? <ul className="tasks">{open.map((t) => <Task key={t.id} t={t} from={from} hideWho={hideWho} />)}</ul> : empty}
-    {done.length > 0 && <><button type="button" className="fold" aria-expanded={all} onClick={() => flow(() => setAll(!all))}><Icon n="next" s={15} />{done.length} done</button>{all && <ul className="tasks">{done.map((t) => <Task key={t.id} t={t} from={from} hideWho={hideWho} />)}</ul>}</>}</>;
+    {done.length + old > 0 && <><button type="button" className="fold" aria-expanded={all} onClick={() => flow(() => setAll(!all))}><Icon n="next" s={15} />{done.length + old} done</button>{all && <ul className="tasks">{done.map((t) => <Task key={t.id} t={t} from={from} hideWho={hideWho} />)}</ul>}</>}</>;
 }
 
 const rich = (S, t) => t.split(/(@[\p{L}.]+|https?:\/\/\S+)/u).map((x, i) => (/^https?:/.test(x) ? <a key={i} href={x} target="_blank" rel="noreferrer">{host(x)}</a> : x[0] === '@' && S.people.some((p) => '@' + p.first.split(' ')[0] === x) ? <b key={i}>{x}</b> : x));
 export function Comments({ kind, id, on, empty = 'Nobody has said anything yet.' }) {
-  const { S, act } = useStore(), [v, setV] = useState(''), ta = useRef();
+  const { S, act, older } = useStore(), [v, setV] = useState(''), ta = useRef();
+  // Only the newest comments come by themselves. The rest of this conversation is fetched here.
+  useEffect(() => { if (S.cut) older({ on: id }); }, [S.cut, id]);
   const list = S.comments[id] || [], who = S.people.filter((p) => p.id !== S.me.id && S.canOpen(p, on));
   const m = v.match(/@([\p{L}]*)$/u), hits = m ? who.filter((p) => p.first.toLowerCase().startsWith(m[1].toLowerCase())).slice(0, 6) : [];
   const send = () => {
