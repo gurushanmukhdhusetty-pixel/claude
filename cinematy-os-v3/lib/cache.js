@@ -2,6 +2,7 @@
 // Postgres marks every row with the transaction that last wrote it (xmin), so nothing needs to be added to the tables.
 import { q } from './db';
 import * as Y from './sync';
+import { MISSED } from './chat';
 
 const FIELDS = {
   spaces: '*', events: '*', posts: '*', tasks: '*', pins: '*', comments: '*', meetings: '*',
@@ -17,8 +18,8 @@ export const isOld = (t, e) => !!t.done_at && +new Date(t.done_at) < ago(DAYS) &
 export const OLD = `x.done_at < now() - interval '${DAYS} days' AND (x.event_id IS NULL OR EXISTS (SELECT 1 FROM v3_events e WHERE e.id = x.event_id AND (e.status = 'done' OR e.date < current_date - ${DAYS})))`;
 
 const SNAP = 'pg_snapshot_xmin(pg_current_snapshot())::xid::text snap', SETTINGS = "(SELECT value FROM v3_settings WHERE key = 'stages') stages, (SELECT count(*) FROM v3_settings WHERE key = 'google')::int google";
-const all = (t) => `(SELECT coalesce(json_agg(x), '[]') FROM (SELECT ${FIELDS[t]} FROM v3_${t} x WHERE NOT gone ${t === 'tasks' ? `AND (${OLD}) IS NOT TRUE` : NEWEST[t] ? `ORDER BY at DESC LIMIT ${NEWEST[t] + 200}` : ''}) x) ${t}`;
-const some = (t) => `(SELECT json_agg(x) FROM (SELECT ${FIELDS[t]} FROM v3_${t} x WHERE age(x.xmin) <= age($1::text::xid)) x) ${t}`;
+const all = (t) => `(SELECT coalesce(json_agg(x), '[]') FROM (SELECT ${FIELDS[t]} FROM v3_${t} x WHERE NOT gone ${t === 'comments' ? "AND on_kind <> 'space'" : ''} ${t === 'tasks' ? `AND (${OLD}) IS NOT TRUE` : NEWEST[t] ? `ORDER BY at DESC LIMIT ${NEWEST[t] + 200}` : ''}) x) ${t}`;
+const some = (t) => `(SELECT json_agg(x) FROM (SELECT ${FIELDS[t]} FROM v3_${t} x WHERE age(x.xmin) <= age($1::text::xid) ${t === 'comments' ? "AND on_kind <> 'space'" : ''}) x) ${t}`;
 const FULL = `SELECT ${SNAP}, ${SETTINGS}, ${Object.keys(FIELDS).map(all)}, (SELECT coalesce(json_object_agg(h, n), '{}') FROM (SELECT coalesce(event_id, space_id) h, count(*) n FROM v3_tasks x WHERE NOT gone AND ${OLD} GROUP BY 1) y) old`;
 const NEWS = `SELECT ${SNAP}, age($1::text::xid) < 0 behind, ${SETTINGS}, ${Object.keys(FIELDS).map(some)}`;
 
@@ -60,13 +61,13 @@ const own = new Map();
 export async function personal(id) {
   let o = own.get(id); if (o && Date.now() - o.born > REST) o = null;
   const [d] = await q(`SELECT ${SNAP}, ${o ? 'age($2::text::xid) < 0' : 'false'} behind,
-    (SELECT coalesce(json_agg(x ORDER BY x.at DESC), '[]') FROM (SELECT id, kind, by, title, text, link, at, read_at FROM v3_alerts x WHERE person_id = $1 ${o ? 'AND age(x.xmin) <= age($2::text::xid)' : ''} ORDER BY at DESC LIMIT 60) x) alerts,
+    (SELECT coalesce(json_agg(x ORDER BY x.at DESC), '[]') FROM (SELECT id, kind, by, title, text, link, at, read_at FROM v3_alerts x WHERE person_id = $1 AND kind <> 'chat' ${o ? 'AND age(x.xmin) <= age($2::text::xid)' : ''} ORDER BY at DESC LIMIT 60) x) alerts,
     (SELECT coalesce(json_agg(json_build_object('task_id', task_id, 'at', at) ORDER BY at, task_id), '[]') FROM v3_reminders WHERE person_id = $1 AND sent_at IS NULL) reminders,
-    (SELECT coalesce(json_agg(right(endpoint, 24) ORDER BY endpoint), '[]') FROM v3_push WHERE person_id = $1) devices`, o ? [id, o.snap] : [id]);
+    (SELECT coalesce(json_agg(right(endpoint, 24) ORDER BY endpoint), '[]') FROM v3_push WHERE person_id = $1) devices, ${MISSED} chat`, o ? [id, o.snap] : [id]);
   if (d.behind) { own.delete(id); return personal(id); }
   const map = new Map((o?.alerts || []).map((a) => [a.id, a])); for (const a of d.alerts) map.set(a.id, a);
   const alerts = [...map.values()].sort(Y.ORDER.alerts).slice(0, 60);
   // Two requests can finish out of order, so a slower, older answer never replaces a newer one.
   if (own.get(id) === o || !own.has(id)) own.set(id, { born: o?.born || Date.now(), snap: d.snap, alerts });
-  return { alerts, reminders: d.reminders, devices: d.devices };
+  return { alerts, reminders: d.reminders, devices: d.devices, chat: d.chat };
 }

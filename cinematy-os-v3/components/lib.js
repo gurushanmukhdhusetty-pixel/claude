@@ -58,6 +58,9 @@ export function shape(s, just = new Set()) {
   const events = s.events.map((e) => kept(e, ['lead_id'])), posts = s.posts.map((p) => kept(p, ['who', 'editor'])), tasks = s.tasks.map((t) => kept(t.helpers.every((h) => person[h]) ? t : { ...t, helpers: t.helpers.filter((h) => person[h]) }, ['who']));
   const comments = {};
   for (const c of s.comments) (comments[c.on_id] ??= []).push(c);
+  // Unread chat is one line under the bell, however much was said.
+  const chat = s.chat || null, room = chat && s.spaces.find((x) => x.kind === 'core');
+  const alerts = room ? [{ id: 'chat', kind: 'chat', by: chat.who, at: chat.last, read_at: null, link: `/spaces/${room.id}/chat`, title: `${chat.n} new message${chat.n > 1 ? 's' : ''} in the core team chat`, text: `${person[chat.who]?.first || 'Someone'}: ${chat.text.replace(/(https?:\/\/[^\s/]+)?\/files\/[0-9a-f-]+/g, '[doc]').replace(/https?:\/\/\S+/g, '[link]')}` }, ...s.alerts].sort((a, b) => (a.at < b.at ? 1 : -1)) : s.alerts;
   const event = Object.fromEntries(events.map((e) => [e.id, e]));
   const post = Object.fromEntries(posts.map((p) => [p.id, p]));
   const task = Object.fromEntries(tasks.map((t) => [t.id, t]));
@@ -82,7 +85,7 @@ export function shape(s, just = new Set()) {
     return !on.meet;
   };
   const comments_list = (since) => s.comments.filter((c) => new Date(c.at) > new Date(since));
-  return { ...s, meetings, meeting, runs: (m) => R.runsMeeting(me, m, event[m.event_id]), events, posts, tasks, comments_list, allStages: ['Idea', ...s.stages, 'Posted'], spaceList: all.filter((x) => x.open), spaces, people, person, me, comments, event, post, task, title, seat, coreTill, placeOf, late, live, from, spaceTo, canOpen, my: (id) => R.home(me, id),
+  return { ...s, alerts, chat, meetings, meeting, runs: (m) => R.runsMeeting(me, m, event[m.event_id]), events, posts, tasks, comments_list, allStages: ['Idea', ...s.stages, 'Posted'], spaceList: all.filter((x) => x.open), spaces, people, person, me, comments, event, post, task, title, seat, coreTill, placeOf, late, live, from, spaceTo, canOpen, my: (id) => R.home(me, id),
     can: { core: R.isCore(me), head: R.isHead(me), team: R.isTeam(me), posts: R.canApprovePosts(me), events: R.canApproveEvents(me), manageAll: R.canManageAll(me), propose: R.canPropose(me), add: R.canManageAll(me) || R.isCampusHead(me) || R.isDeptHead(me), addTo: (id) => R.canManageAll(me) || R.leads(me, id), asks: (id) => R.asksRole(me, id), proposeFor: (id) => R.proposesFor(me, id), campus: (want) => R.campusOf(me, want), proposeCampus: (want) => R.proposeCampus(me, want), pick: (p) => R.picksIdeas(me, p), manage: (p) => R.manages(me, p) } };
 }
 const rank = (S) => (t) => (!S.live(t) ? 9e9 : S.late(t) ? -1e6 + daysTo(t.due) : t.due ? daysTo(t.due) : 1e6);

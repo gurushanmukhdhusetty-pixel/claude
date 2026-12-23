@@ -4,6 +4,7 @@ import { fresh, isOld, personal } from './cache';
 import * as R from './rules';
 import { keys } from './push';
 import { ready } from './google';
+import { mayChat } from './chat';
 
 // What someone can open. The one place that decides it, for what is sent at once and for what is fetched later.
 function sight(u, d) {
@@ -49,9 +50,9 @@ export async function state(u) {
     return x;
   });
   // A notice about something you can no longer open is not shown.
-  const known = new Set([...on, ...people.map((p) => p.id)]), alerts = d.alerts.filter((a) => { const id = /[0-9a-f-]{36}$/.exec(a.link); return !id || known.has(id[0]); });
+  const known = new Set([...on, ...people.map((p) => p.id)]), alerts = d.alerts.filter((a) => { const id = /[0-9a-f-]{36}(?=(\/chat)?$)/.exec(a.link); return !id || known.has(id[0]); });
   return {
-    meetings, alerts, reminders: d.reminders, mute: u.mute, push: { key: key.public, mine: d.devices }, google: d.google && ready ? 'on' : ready && u.is_founder ? 'off' : null,
+    meetings, alerts, chat: mayChat(u) ? d.chat : null, reminders: d.reminders, mute: u.mute, push: { key: key.public, mine: d.devices }, google: d.google && ready ? 'on' : ready && u.is_founder ? 'off' : null,
     build: process.env.BUILD, me: u.id, must_change: u.must_change, read_at: u.read_at, stages: d.stages,
     spaces: d.spaces.filter((s) => sps.has(s.id) || named.has(s.id)).map((s) => (sps.has(s.id) ? { ...s, open: true } : { id: s.id, kind: s.kind, slug: s.slug, name: s.name, sort: s.sort })),
     people, events: core ? events : events.map((e) => ({ ...e, shared: e.shared.filter((x) => sps.has(x)) })), posts, tasks, pins: d.pins.filter(near), files, comments,

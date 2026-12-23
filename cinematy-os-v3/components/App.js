@@ -62,12 +62,12 @@ function Main({ onReady, opened }) {
   const linger = useCallback((id) => { setJust((s) => new Set(s).add(id)); clearTimeout(jt.current); jt.current = setTimeout(() => setJust(new Set()), 750); }, []);
   const say = useCallback((text, undo) => { clearTimeout(tt.current); setToast({ text, undo, id: Math.random() }); tt.current = setTimeout(() => { setToast((t) => t && { ...t, bye: true }); tt.current = setTimeout(() => setToast(null), 200); }, undo ? 8000 : 4000); }, []);
   // base: exactly what the server last said. The server is told what is in it, and sends only what is different.
-  // past: long finished tasks and older comments, fetched because someone looked for them.
-  const base = useRef(null), said = useRef(null), past = useRef(null), clear = () => { base.current = null; past.current = { tasks: new Map(), comments: new Map(), asked: new Map() }; }; if (!past.current) clear();
+  // past: long finished tasks and older comments, fetched because someone looked for them. talk: the chat, once it has been opened.
+  const base = useRef(null), said = useRef(null), past = useRef(null), clear = () => { base.current = null; past.current = { tasks: new Map(), comments: new Map(), asked: new Map(), talk: new Map(), more: false }; }; if (!past.current) clear();
   // What the server says, plus any later changes it hasn't heard about yet.
   const show = () => {
     let s = base.current?.s; if (!s) return;
-    const more = (k) => { const have = new Set(s[k].map((x) => x.id)); return [...past.current[k].values()].filter((x) => !have.has(x.id)); }, t = more('tasks'), c = more('comments');
+    const more = (k) => { const have = new Set(s[k].map((x) => x.id)); return [...past.current[k].values()].filter((x) => !have.has(x.id)); }, t = more('tasks'), c = [...more('comments'), ...past.current.talk.values()];
     if (t.length) { const old = { ...s.old }; for (const x of t) { const h = x.event_id || x.space_id; if (old[h]) old[h]--; } s = { ...s, old, tasks: [...t, ...s.tasks] }; }
     if (c.length) s = { ...s, comments: [...c, ...s.comments].sort((a, b) => (a.at < b.at ? -1 : 1)) };
     said.current = s;
@@ -80,6 +80,17 @@ function Main({ onReady, opened }) {
     const p = (async () => { try { const r = await post('/api/state', { older: ask, zip }); if (!r.ok) throw 0; const d = await unpack(r); if (past.current !== was) return null; for (const k of ['tasks', 'comments']) for (const x of d[k]) was[k].set(x.id, x); if (d.tasks.length || d.comments.length) show(); return d; } catch { was.asked.delete(key); return null; } })();
     was.asked.set(key, p); return p;
   }, []);
+  // Fetches the chat: what is new, or what came before. If a message was deleted meanwhile the numbers differ, and the page is fetched again.
+  const heard = async (r) => {
+    const p = past.current, put = (d) => { for (const x of d.rows) p.talk.set(x.id, { ...x, on_kind: 'space', tags: [] }); }, d = await r.json(); put(d);
+    const n = [...p.talk.values()].filter((x) => !p.first || x.at >= p.first).length; if (!p.first) p.more = d.more;
+    if (p.first && d.n !== n) { const all = await post('/api/chat', {}); if (all.ok && past.current === p) { const x = await all.json(); p.talk.clear(); put(x); p.more = x.more; } }
+    p.first = [...p.talk.values()].reduce((a, x) => (!a || x.at < a ? x.at : a), ''); show();
+  };
+  const ends = () => { const a = [...past.current.talk.values()].map((x) => x.at).sort(); return a.length ? { from: a[0], since: a.at(-1) } : {}; };
+  const hear = useCallback((back) => (chain.current = chain.current.then(async () => {
+    try { const p = past.current, e = ends(), r = await post('/api/chat', back ? { before: e.from } : e); if (!r.ok || past.current !== p) return; if (back) { const d = await r.json(); for (const x of d.rows) p.talk.set(x.id, { ...x, on_kind: 'space', tags: [] }); p.more = d.more; p.first = ends().from; show(); } else await heard(r); } catch { /* the next look tries again */ }
+  })), []);
   // Asks what is new. If the answer doesn't fit what is here, it asks once more, for everything.
   const ask = async () => { const get = async () => { const r = await post('/api/state', { have: base.current?.have, zip }); if (r.status === 401) return null; if (!r.ok) throw 0; return unpack(r); }, d = await get(); if (!d || merge(base.current, d)) return d; base.current = null; return get(); };
   const load = useCallback(() => (chain.current = chain.current.then(async () => {
@@ -92,10 +103,12 @@ function Main({ onReady, opened }) {
     if (p.now) { pend.current.push(p); put(); }
     return (chain.current = chain.current.then(async () => {
       try {
-        const was = past.current, r = await post('/api/do', { ...body, have: base.current?.have || {}, zip, ...(was.tasks.has(body.id) ? { back: body.id } : {}) }), d = await unpack(r).catch(() => ({}));
+        const was = past.current, chat = body.op === 'comment' && body.on_kind === 'space', r = await (chat ? post('/api/chat', { say: body, ...ends() }) : post('/api/do', { ...body, have: base.current?.have || {}, zip, ...(was.tasks.has(body.id) ? { back: body.id } : {}) })), d = chat && r.ok ? {} : await unpack(r).catch(() => ({}));
         if (r.status === 401) { end(); clear(); setAuth('out'); return null; }
         if (!r.ok) { end(); say(d.error || 'That didn’t save. Try again.'); if (p.now) load(); return null; }
-        end(); was.comments.delete(body.id); if (d.back) { was.tasks.delete(body.id); for (const x of d.back.tasks) was.tasks.set(x.id, x); } if (!take(d.state)) { const all = await ask().catch(() => null); if (all) take(all); } if (ok) say(ok, undo); return { ...d, state: said.current };
+        if (chat) { end(); if (past.current === was) await heard(r); return { state: said.current }; }
+        end(); if (body.kind === 'comment' && was.talk.size) { was.talk.delete(body.id); if (body.undo) hear(); }
+        was.comments.delete(body.id); if (d.back) { was.tasks.delete(body.id); for (const x of d.back.tasks) was.tasks.set(x.id, x); } if (!take(d.state)) { const all = await ask().catch(() => null); if (all) take(all); } if (ok) say(ok, undo); return { ...d, state: said.current };
       } catch { end(); say('No connection. That didn’t save.'); if (p.now) load(); return null; }
     }));
   }, [say, load]);
@@ -105,10 +118,10 @@ function Main({ onReady, opened }) {
   // Opens whatever a notification points to: a page, or a pop-up like /?task=…
   const visit = useRef(), first = useRef(null);
   visit.current = (link) => {
-    const u = new URL(link, location.origin), t = u.searchParams.get('task'), p = u.searchParams.get('person'), sp = /^\/spaces\/(.+)/.exec(u.pathname)?.[1];
+    const u = new URL(link, location.origin), t = u.searchParams.get('task'), p = u.searchParams.get('person'), [, sp, chat = ''] = /^\/spaces\/([^/]+)(\/chat)?$/.exec(u.pathname) || [];
     if (t) return S?.task[t] ? setDlg({ task: t }) : older({ task: t }).then((d) => (d?.tasks.length ? setDlg({ task: t }) : say('That task isn’t here any more.')));
     if (p) return S?.person[p] && setDlg({ person: p });
-    go(sp && S?.spaces[sp] ? S.spaceTo(S.spaces[sp]) : u.pathname);
+    go(sp && S?.spaces[sp] ? S.spaceTo(S.spaces[sp]) + chat : u.pathname);
   };
   useEffect(() => {
     if (/^\?(task|person)=/.test(location.search)) { first.current = '/' + location.search; history.replaceState(history.state, '', location.pathname); }
@@ -119,11 +132,12 @@ function Main({ onReady, opened }) {
     sw?.addEventListener('message', hear); addEventListener('popstate', back); addEventListener('scroll', note, { passive: true }); addEventListener('focus', see); document.addEventListener('visibilitychange', see);
     return () => { sw?.removeEventListener('message', hear); removeEventListener('popstate', back); removeEventListener('scroll', note); removeEventListener('focus', see); document.removeEventListener('visibilitychange', see); };
   }, [load, setDlg, spots]);
-  const S = useMemo(() => raw && shape(raw, just), [raw, just]);
+  // Someone looking at the chat isn't told there's something new in it. missed is what they came to read.
+  const inChat = path.endsWith('/chat'), S = useMemo(() => { const s = raw && shape(raw, just); return s && { ...s, missed: s.chat, earlier: !!past.current.more, ...(inChat ? { chat: null, alerts: s.alerts.filter((a) => a.kind !== 'chat') } : {}) }; }, [raw, just, inChat]);
   useKeep(S, act);
   useEffect(() => { if (S && auth === 'in' && !S.must_change && first.current) { const l = first.current; first.current = null; visit.current(l); } }, [S, auth]);
   // Opening the thing itself also clears its notifications.
-  const unread = S ? S.alerts.filter((a) => !a.read_at) : null, slug = /^\/spaces\/(.+)/.exec(path)?.[1], here = dlg?.task ? `/?task=${dlg.task}` : dlg?.person ? `/?person=${dlg.person}` : slug ? `/spaces/${S?.spaceList.find((s) => s.slug === slug || s.id === slug)?.id}` : path;
+  const unread = S ? S.alerts.filter((a) => !a.read_at) : null, [, slug, chat = ''] = /^\/spaces\/([^/]+)(\/chat)?$/.exec(path) || [], here = dlg?.task ? `/?task=${dlg.task}` : dlg?.person ? `/?person=${dlg.person}` : slug ? `/spaces/${S?.spaceList.find((s) => s.slug === slug || s.id === slug)?.id}${chat}` : path;
   useEffect(() => { if (unread?.some((a) => a.link === here) && document.visibilityState === 'visible') act({ op: 'read', link: here }); }, [here, unread?.length]);
   useEffect(() => { if (unread && navigator.setAppBadge) (unread.length ? navigator.setAppBadge(unread.length) : navigator.clearAppBadge()).catch(() => {}); }, [unread?.length]);
   useEffect(() => { if (auth !== 'wait') onReady(); if (auth !== 'in') return; const t = setTimeout(() => warm().catch(() => {}), 1500); return () => clearTimeout(t); }, [auth, onReady]);
@@ -131,7 +145,7 @@ function Main({ onReady, opened }) {
   if (auth === 'down') return <main className="gate"><Logo w={230} /><p>Can’t reach Cinematy OS right now.</p><Btn kind="light" onClick={() => { setAuth('wait'); load(); }}>Try again</Btn></main>;
   if (auth === 'out') return <Login onIn={load} />;
   if (S.must_change) return <FirstPassword name={S.me.first} onDone={load} />;
-  const store = { S, linger, bye, swap: swap.current, visit: (l) => visit.current(l), act, go, say, load, older, after, touch, path, open: setDlg, signOut: async () => { const e = await mySub().catch(() => null); await post('/api/auth', { action: 'out', endpoint: e?.endpoint }); navigator.clearAppBadge?.().catch(() => {}); setDlg(null); setTimeout(() => { kept.clear(); clear(); setRaw(null); history.replaceState({ ...history.state, n: 0 }, '', '/'); setPath('/'); setAuth('out'); }, 180); } };
+  const store = { S, linger, bye, swap: swap.current, visit: (l) => visit.current(l), act, go, say, load, hear, older, after, touch, path, open: setDlg, signOut: async () => { const e = await mySub().catch(() => null); await post('/api/auth', { action: 'out', endpoint: e?.endpoint }); navigator.clearAppBadge?.().catch(() => {}); setDlg(null); setTimeout(() => { kept.clear(); clear(); setRaw(null); history.replaceState({ ...history.state, n: 0 }, '', '/'); setPath('/'); setAuth('out'); }, 180); } };
   return <Store.Provider value={store}><Shell path={path}><Screen path={path} /></Shell>
     {dlg && <Dialogs d={dlg} close={() => setDlg(null)} />}
     <Toast>{toast && <div key={toast.id} className={`toast ${toast.bye ? 'bye' : ''}`}><span>{toast.text}</span>{toast.undo && <button type="button" onClick={() => { act(toast.undo, { ok: 'Brought back' }); }}>Undo</button>}</div>}</Toast></Store.Provider>;
@@ -143,11 +157,11 @@ function Dialogs({ d, close }) {
 }
 
 function Screen({ path }) {
-  const { S } = useStore(), [, a = '', b] = path.split('/');
+  const { S } = useStore(), [, a = '', b, c] = path.split('/');
   const key = path;
   if (a === 'events') return b ? <EventPage key={key} id={b} /> : <Events key={key} />;
   if (a === 'content') return b ? <PostPage key={key} id={b} /> : <ContentSpace key={key} space={null} />;
-  if (a === 'spaces') return b ? <SpacePage key={key} slug={b} /> : <Spaces key={key} />;
+  if (a === 'spaces') return b ? <SpacePage key={key} slug={b} chat={c === 'chat'} /> : <Spaces key={key} />;
   if (a === 'files' && b) return <FilePage key={key} id={b} />;
   if (a === 'meetings') return b ? <MeetingPage key={key} id={b} /> : <Meetings key={key} />;
   if (a === 'people') return <People key={key} />;
@@ -174,7 +188,7 @@ function Shell({ path: at, children }) {
       <nav aria-label="Main"><Nav to="/" on={on('/')} n="today" badge={n}>Today</Nav><Nav to="/events" on={on('/events')} n="events">Events</Nav><Nav to="/content" on={on('/content')} n="content">Content</Nav><Nav to="/spaces" on={on('/spaces')} n="spaces" cls="only-mid">Spaces</Nav><Nav to="/meetings" on={on('/meetings')} n="meet">Meetings</Nav><Nav to="/people" on={on('/people')} n="people">People</Nav></nav>
       <nav aria-label="Spaces" className="rail-sp"><A to="/spaces" className="rail-h" aria-current={path === '/spaces' ? 'page' : undefined}>Spaces<Icon n="next" s={14} /></A>
         {sp('founders').map((s) => <A key={s.id} to={S.spaceTo(s)} className="nav top-n" aria-current={path === S.spaceTo(s) ? 'page' : undefined}><Icon n={s.icon} s={18} /><span>{s.name}</span><Icon n="lock" s={15} /></A>)}
-        {sp('core').map((s) => <A key={s.id} to={S.spaceTo(s)} className="nav top-n" aria-current={path === S.spaceTo(s) ? 'page' : undefined}><Icon n={s.icon} s={18} /><span>{s.name}</span></A>)}
+        {sp('core').map((s) => <A key={s.id} to={S.spaceTo(s)} className="nav top-n" aria-current={on(S.spaceTo(s)) ? 'page' : undefined}><Icon n={s.icon} s={18} /><span>{s.name}</span></A>)}
         {sp('dept').length > 0 && <><p>{S.can.core ? 'Own teams' : 'Your team'}</p>{sp('dept').map((s) => <Sub key={s.id} s={s} to={S.spaceTo(s)} on={path === S.spaceTo(s)} />)}</>}
         {sp('campus').length > 0 && <><p>{S.can.core ? 'Campus teams' : 'Your campus'}</p>{sp('campus').map((s) => <Sub key={s.id} s={s} to={S.spaceTo(s)} on={path === S.spaceTo(s)} />)}</>}</nav>
       <button type="button" className="rail-me" onClick={() => open({ me: true })}><Face id={S.me.id} s={34} /><span><b>{S.me.name}</b><small>{S.title(S.me)}</small></span></button>

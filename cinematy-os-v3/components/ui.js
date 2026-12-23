@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useStore, useKept, by, ago, dayMon, daysTo, host, iso, today, D, mon, sortTasks, plural, updateText, left } from './lib';
+import { useStore, useKept, by, ago, dayMon, daysTo, host, hour, iso, today, D, mon, sortTasks, plural, updateText, left } from './lib';
 import { flow, Flow } from './motion';
 import { uid } from './guess';
 import { LEAVES, LETTERS, STEMS } from './logo';
@@ -227,21 +227,78 @@ export function Tasks({ list, from, hideWho, empty, old = 0, ask }) {
     {done.length + old > 0 && <><button type="button" className="fold" aria-expanded={all} onClick={() => flow(() => setAll(!all))}><Icon n="next" s={15} />{done.length + old} done</button>{all && <ul className="tasks">{done.map((t) => <Task key={t.id} t={t} from={from} hideWho={hideWho} />)}</ul>}</>}</>;
 }
 
-const rich = (S, t) => t.split(/(@[\p{L}.]+|https?:\/\/\S+)/u).map((x, i) => (/^https?:/.test(x) ? <a key={i} href={x} target="_blank" rel="noreferrer">{host(x)}</a> : x[0] === '@' && S.people.some((p) => '@' + p.first.split(' ')[0] === x) ? <b key={i}>{x}</b> : x));
+// What a link leads to, in words. A file kept somewhere else is only ever a link here, so it takes no room.
+const KNOWN = [[/^docs\.google\.com\/document/, 'Google Doc'], [/^docs\.google\.com\/spreadsheets/, 'Google Sheet'], [/^docs\.google\.com\/presentation/, 'Google Slides'], [/^(docs\.google\.com\/forms|forms\.gle)/, 'Google Form'], [/^drive\.google\.com\/drive\/.*folders/, 'Google Drive folder'], [/^drive\.google\.com/, 'Google Drive file'], [/^dropbox\.com/, 'Dropbox file'], [/^we\.tl|^wetransfer\.com/, 'WeTransfer files'], [/^canva\.(com|link)/, 'Canva design'], [/^figma\.com/, 'Figma file'], [/^(youtube\.com|youtu\.be)/, 'YouTube video']];
+export const linkName = (u) => { try { const x = new URL(u), at = x.hostname.replace(/^www\./, '') + x.pathname, end = decodeURIComponent(x.pathname.split('/').pop()); return KNOWN.find(([r]) => r.test(at))?.[1] || (/\.(pdf|docx?|xlsx?|pptx?|zip|jpe?g|png|mp4|mov|mp3|wav)$/i.test(end) ? end : null); } catch { return null; } };
+const fileIn = (x) => { const m = /^(https?:\/\/[^\s/]+)?\/files\/([0-9a-f-]{36})$/.exec(x); return m && (!m[1] || m[1] === location.origin) ? m[2] : null; };
+// A doc made a moment ago may not be here yet, so the app looks once before saying it can't be opened.
+const looked = new Set();
+function Ref({ id }) {
+  const { S, load } = useStore(), f = S.files.find((x) => x.id === id);
+  useEffect(() => { if (!f && !looked.has(id)) { looked.add(id); load(); } }, [!f, id]);
+  return f ? <A to={`/files/${id}`} className="ref"><Icon n={f.kind === 'sheet' ? 'sheet' : 'doc'} s={16} /><span>{f.title || `Untitled ${f.kind}`}</span></A> : <span className="ref off"><Icon n="lock" s={15} /><span>A doc you can’t open</span></span>;
+}
+const rich = (S, t) => t.split(/((?:https?:\/\/[^\s/]+)?\/files\/[0-9a-f-]{36}|@[\p{L}.]+|https?:\/\/\S+)/u).map((x, i) => { const id = fileIn(x), name = !id && /^https?:/.test(x) && linkName(x); return id ? <Ref key={i} id={id} /> : name ? <a key={i} href={x} target="_blank" rel="noreferrer" className="ref"><Icon n="link" s={16} /><span>{name}</span></a> : /^https?:/.test(x) ? <a key={i} href={x} target="_blank" rel="noreferrer">{host(x)}</a> : x[0] === '@' && S.people.some((p) => '@' + p.first.split(' ')[0] === x) ? <b key={i}>{x}</b> : x; });
+// The line you type in. Typing @ offers the people who can see it. files: docs and sheets that may be attached, if any.
+function Say({ kind, id, on, files, onSend, hint = 'Say something. Type @ to tag someone.', label = 'Write a comment' }) {
+  const { S, act, load } = useStore(), [v, setV] = useState(''), [got, setGot] = useState([]), [add, setAdd] = useState(null), ta = useRef(), who = S.people.filter((p) => p.id !== S.me.id && S.canOpen(p, on));
+  const m = v.match(/@([\p{L}]*)$/u), hits = m ? who.filter((p) => p.first.toLowerCase().startsWith(m[1].toLowerCase())).slice(0, files ? 30 : 6) : [], ready = !!v.trim() || got.length > 0;
+  const send = () => {
+    if (!ready) return; onSend?.(); const text = [v.trim(), ...got.map((x) => x.to)].filter(Boolean).join('\n'), was = [v, got];
+    const tags = who.filter((p) => new RegExp('@' + p.first.split(' ')[0] + '(?![\\p{L}])', 'iu').test(v)).map((p) => p.id);
+    setV(''); setGot([]); setAdd(null); act({ op: 'comment', on_kind: kind, on_id: id, text, tags }).then((r) => { if (!r) { setV((x) => (x ? `${was[0]}\n${x}` : was[0])); setGot((x) => [...was[1], ...x]); } });
+  };
+  const put = (x) => { setGot((a) => (a.some((y) => y.to === x.to) ? a : [...a, x].slice(0, 5))); setAdd(null); ta.current.focus(); };
+  const url = add && /^(https?:\/\/)?[^\s/.]+(\.[^\s/.]+)+(\/\S*)?$/i.test(add.trim()) ? add.trim().replace(/^(?!https?:\/\/)/i, 'https://') : null, list = files && add !== null && !url ? files.filter((f) => (f.title || 'untitled').toLowerCase().includes(add.trim().toLowerCase())).slice(0, 6) : [];
+  return <>{hits.length > 0 && <div className="chips tagline">{hits.map((p) => <button key={p.id} type="button" className="chip" onClick={() => { setV(v.replace(/@[\p{L}]*$/u, '@' + p.first.split(' ')[0] + ' ')); ta.current.focus(); }}>{p.first}</button>)}</div>}
+    {add !== null && <div className="att"><input autoFocus value={add} onChange={(e) => setAdd(e.target.value)} placeholder="Find a doc or sheet, or paste a link" aria-label="Find a doc or sheet, or paste a link" onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setAdd(null); ta.current.focus(); } if (e.key === 'Enter') { e.preventDefault(); if (url) put({ to: url, name: linkName(url) || host(url), icon: 'link' }); else if (list[0]) put({ to: `/files/${list[0].id}`, name: list[0].title || `Untitled ${list[0].kind}`, icon: list[0].kind }); } }} />
+      {url ? <button type="button" className="far" onClick={() => put({ to: url, name: linkName(url) || host(url), icon: 'link' })}><Icon n="link" s={17} /><span><b>Add this link</b><small>Make sure “anyone with the link” can open it.</small></span></button> : list.length ? list.map((f) => <button key={f.id} type="button" onClick={() => put({ to: `/files/${f.id}`, name: f.title || `Untitled ${f.kind}`, icon: f.kind })}><Icon n={f.kind === 'sheet' ? 'sheet' : 'doc'} s={17} /><span><b>{f.title || `Untitled ${f.kind}`}</b><small>{(f.event_id ? S.event[f.event_id]?.name : S.spaces[f.space_id]?.name) || ''}</small></span></button>) : <p className="quiet">{add.trim() ? 'No doc or sheet with that name.' : 'No docs or sheets yet. Paste a link to a file instead.'}</p>}</div>}
+    {got.length > 0 && <div className="chips got">{got.map((x) => <span key={x.to} className="ref"><Icon n={x.icon} s={16} /><span>{x.name}</span><button type="button" aria-label={`Take off ${x.name}`} onClick={() => setGot(got.filter((y) => y !== x))}><Icon n="x" s={14} /></button></span>)}</div>}
+    <div className="say">{files && <><button type="button" className="with" aria-label="Attach a doc, sheet or link" aria-expanded={add !== null} onClick={() => { if (add === null) load(); setAdd(add === null ? '' : null); }}><Icon n={add === null ? 'plus' : 'x'} s={19} /></button><button type="button" className="with" aria-label="Tag someone" onClick={() => { if (!/@$/.test(v)) setV(v + (v && !/\s$/.test(v) ? ' @' : '@')); ta.current.focus(); }}><b>@</b></button></>}<textarea ref={ta} rows={1} value={v} onChange={(e) => setV(e.target.value)} placeholder={hint} aria-label={label} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); hits.length === 1 && m[1] && m[1].toLowerCase() !== hits[0].first.toLowerCase() ? setV(v.replace(/@[\p{L}]*$/u, '@' + hits[0].first.split(' ')[0] + ' ')) : send(); } }} /><button type="button" className="send" disabled={!ready} onClick={send} aria-label="Send"><Icon n="go" s={18} /></button></div></>;
+}
+const unsay = (act, id, ok) => act({ op: 'remove', kind: 'comment', id }, { ok, undo: { op: 'remove', kind: 'comment', id, undo: true } });
+
 export function Comments({ kind, id, on, empty = 'Nobody has said anything yet.' }) {
-  const { S, act, older } = useStore(), [v, setV] = useState(''), ta = useRef();
+  const { S, act, older } = useStore(), list = S.comments[id] || [];
   // Only the newest comments come by themselves. The rest of this conversation is fetched here.
   useEffect(() => { if (S.cut) older({ on: id }); }, [S.cut, id]);
-  const list = S.comments[id] || [], who = S.people.filter((p) => p.id !== S.me.id && S.canOpen(p, on));
-  const m = v.match(/@([\p{L}]*)$/u), hits = m ? who.filter((p) => p.first.toLowerCase().startsWith(m[1].toLowerCase())).slice(0, 6) : [];
-  const send = () => {
-    if (!v.trim()) return; const text = v;
-    const tags = who.filter((p) => new RegExp('@' + p.first.split(' ')[0] + '(?![\\p{L}])', 'iu').test(text)).map((p) => p.id);
-    setV(''); act({ op: 'comment', on_kind: kind, on_id: id, text, tags }).then((r) => { if (!r) setV((x) => (x ? `${text}\n${x}` : text)); });
-  };
-  return <div className="talk">{list.length ? <ul>{list.map((c) => <li key={c.id}><Face id={c.who} s={28} /><div><p className="by"><b>{S.person[c.who]?.first || 'Someone who left'}</b><time>{ago(c.at)}</time>{(c.who === S.me.id || S.me.is_founder) && <button type="button" onClick={() => act({ op: 'remove', kind: 'comment', id: c.id }, { ok: 'Comment deleted', undo: { op: 'remove', kind: 'comment', id: c.id, undo: true } })}>Delete</button>}</p><p>{rich(S, c.text)}</p></div></li>)}</ul> : <p className="quiet">{empty}</p>}
-    {hits.length > 0 && <div className="chips tagline">{hits.map((p) => <button key={p.id} type="button" className="chip" onClick={() => { setV(v.replace(/@[\p{L}]*$/u, '@' + p.first.split(' ')[0] + ' ')); ta.current.focus(); }}>{p.first}</button>)}</div>}
-    <div className="say"><textarea ref={ta} rows={1} value={v} onChange={(e) => setV(e.target.value)} placeholder="Say something. Type @ to tag someone." aria-label="Write a comment" onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); hits.length === 1 && m[1] && m[1].toLowerCase() !== hits[0].first.toLowerCase() ? setV(v.replace(/@[\p{L}]*$/u, '@' + hits[0].first.split(' ')[0] + ' ')) : send(); } }} /><button type="button" className="send" disabled={!v.trim()} onClick={send} aria-label="Send"><Icon n="go" s={18} /></button></div></div>;
+  return <div className="talk">{list.length ? <ul>{list.map((c) => <li key={c.id}><Face id={c.who} s={28} /><div><p className="by"><b>{S.person[c.who]?.first || 'Someone who left'}</b><time>{ago(c.at)}</time>{(c.who === S.me.id || S.me.is_founder) && <button type="button" onClick={() => unsay(act, c.id, 'Comment deleted')}>Delete</button>}</p><p>{rich(S, c.text)}</p></div></li>)}</ul> : <p className="quiet">{empty}</p>}
+    <Say kind={kind} id={id} on={on} /></div>;
+}
+
+// The core team's chat. While it's open and in use it checks for new messages, and rests two minutes after the last sign of life.
+// The check reads a tiny ready-made file. Only when that has changed is anything fetched.
+const LOOK = 5000, REST = 120000, SETTLE = 15000;
+export function Chat({ s }) {
+  const { S, act, hear } = useStore(), list = S.comments[s.id] || [], box = useRef(), log = useRef(), low = useRef(true), awake = useRef(0), [from] = useState(() => S.missed?.at), [pick, setPick] = useState(null), [ready, setReady] = useState(list.length > 0);
+  const stir = () => { awake.current = Date.now(); }, end = list.at(-1), theirs = list.findLast((c) => c.who !== S.me.id)?.id;
+  // Reading is noted once things have been quiet for a moment, not for every message.
+  const due = useRef(!!from), seen = useRef(null), note = useRef(), noted = useRef(false); note.current = () => { if (due.current) { due.current = false; act({ op: 'read', link: `/spaces/${s.id}/chat` }); } };
+  useEffect(() => {
+    if (theirs && seen.current !== theirs && (seen.current || Date.now() - new Date(list.find((c) => c.id === theirs).at) < 6e5)) due.current = true; if (theirs) seen.current = theirs;
+    if (!due.current) return; const t = setTimeout(() => document.visibilityState === 'visible' && note.current(), from && !noted.current ? 0 : SETTLE); noted.current = true; return () => clearTimeout(t);
+  }, [theirs]);
+  useEffect(() => {
+    stir(); let word = null, off = false; const seeing = () => document.visibilityState === 'visible';
+    const look = async () => { if (!seeing() || Date.now() - awake.current > REST) return; try { const r = await fetch('/api/pulse', { cache: 'no-store' }); if (!r.ok) return; const w = await r.text(); if (!off && word !== null && w !== word) hear(); word = w; } catch { /* offline */ } };
+    const see = () => { if (seeing()) { stir(); look(); } else note.current(); };
+    look(); hear().then(() => !off && setReady(true)); const t = setInterval(look, LOOK); document.addEventListener('visibilitychange', see);
+    return () => { off = true; clearInterval(t); document.removeEventListener('visibilitychange', see); note.current(); };
+  }, [hear]);
+  // Fills the screen below the title, whatever its size.
+  useLayoutEffect(() => { const fit = () => box.current?.style.setProperty('--top', `${Math.round(box.current.getBoundingClientRect().top + scrollY)}px`); fit(); document.fonts?.ready.then(fit); addEventListener('resize', fit); return () => removeEventListener('resize', fit); }, []);
+  // Stays on the newest message, unless you've scrolled up to read.
+  useLayoutEffect(() => { stir(); const l = log.current; if (l && low.current) l.scrollTop = l.scrollHeight; }, [end?.id, list.length, ready]);
+  // Opening a menu makes the list shorter. The newest message stays in view.
+  useEffect(() => { const l = log.current, w = new ResizeObserver(() => { if (low.current) l.scrollTop = l.scrollHeight; }); w.observe(l); return () => w.disconnect(); }, []);
+  const tall = useRef(null); useLayoutEffect(() => { const l = log.current; if (tall.current !== null) { l.scrollTop += l.scrollHeight - tall.current; tall.current = null; } }, [list[0]?.id]);
+  const first = from && list.find((c) => c.who !== S.me.id && new Date(c.at) >= new Date(from))?.id, day = (c) => iso(new Date(c.at)), near = (a, b) => a && b && a.who === b.who && day(a) === day(b) && new Date(b.at) - new Date(a.at) < 3e5 && b.id !== first;
+  const named = (d) => { const n = daysTo(d); return n === 0 ? 'Today' : n === -1 ? 'Yesterday' : dayMon(d); };
+  return <section className="chat" ref={box} aria-label="Chat" onPointerDown={stir} onKeyDown={stir}>
+    <ul ref={log} role="log" aria-label="Messages" tabIndex={0} onScroll={(e) => { const l = e.currentTarget; low.current = l.scrollHeight - l.scrollTop - l.clientHeight < 60; stir(); }}>{S.earlier && list.length > 0 && <li className="ch-d"><button type="button" onClick={() => { tall.current = log.current.scrollHeight; hear(true); }}>Show earlier messages</button></li>}{ready && !list.length && <li className="ch-0"><b>Nothing here yet.</b>Say hello. The whole core team sees it.</li>}
+      {list.map((c, i) => { const p = list[i - 1], n = list[i + 1], me = c.who === S.me.id, top = !near(p, c), tail = !near(c, n); return [(!p || day(p) !== day(c)) && <li key={'d' + c.id} className="ch-d"><span>{named(day(c))}</span></li>, c.id === first && <li key="new" className="ch-d new"><span>New</span></li>,
+        <li key={c.id} className={`msg ${me ? 'me' : ''} ${top ? 'top' : ''} ${tail ? 'tail' : ''} ${pick === c.id ? 'on' : ''}`} onClick={(e) => !e.target.closest('a, button') && setPick(pick === c.id ? null : c.id)}>{!me && (tail ? <Face id={c.who} s={28} /> : <i className="ch-f" />)}<div>{top && !me && <b className="ch-n">{S.person[c.who]?.first || 'Someone who left'}</b>}<p>{rich(S, c.text)}</p><small><time>{hour(c.at)}</time>{(me || S.me.is_founder) && <button type="button" onClick={() => unsay(act, c.id, 'Message deleted')}>Delete</button>}</small></div></li>]; })}</ul>
+    <Say kind="space" id={s.id} on={{ space: s }} files={S.files.filter((f) => S.spaces[f.space_id]?.kind !== 'founders').sort((a, b) => b.updated_at.localeCompare(a.updated_at))} onSend={() => { low.current = true; }} hint="Message the core team" label="Write a message" /></section>;
 }
 
 export function Notes({ event_id, space_id }) {

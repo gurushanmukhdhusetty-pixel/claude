@@ -5,6 +5,7 @@ import { hash, okPass, okUser } from './auth';
 import * as R from './rules';
 import { starter } from './sheet';
 import { aboutThem, later, onDay, short, tell, when } from './tell';
+import { mark, plainRefs } from './chat';
 import { meetingJob, taskJob } from './later';
 import { hello, okEndpoint } from './push';
 import * as google from './google';
@@ -25,6 +26,8 @@ const Lines = (v) => { const seen = new Set(); return (Array.isArray(v) ? v : []
 export const KINDS = ['Reel', 'Post', 'Carousel', 'Story', 'Podcast', 'Other'];
 const POS = R.POSTS;
 const At = (v) => { const t = typeof v === 'string' ? Date.parse(v) : NaN; return t > Date.parse('2020-01-01') && t < Date.parse('2100-01-01') ? new Date(t).toISOString() : null; };
+// People from outside the team who join one meeting. They have no login and see nothing here. The rest is for the team to know who they are.
+const Outside = (v) => JSON.stringify((Array.isArray(v) ? v : []).slice(0, 20).map((g) => { const x = { id: isId(g?.id) ? g.id : randomUUID(), name: S(80)(g?.name), who: S(160)(g?.who), why: S(300)(g?.why) }; if (!x.name) no('Write the guest’s name.'); if (!x.who) no(`Write who ${x.name} is, so the team knows.`); return x; }));
 const Crowd = (v) => [...new Set((Array.isArray(v) ? v : []).filter(isId))].slice(0, 100);
 const first = (u) => u.name.split(' ')[0];
 const LINK = { event: '/events/', post: '/content/', task: '/?task=', space: '/spaces/', file: '/files/', meeting: '/meetings/', person: '/?person=' }, link = (kind, id) => LINK[kind] + id;
@@ -36,7 +39,7 @@ const T = {
   post: ['v3_posts', { title: S(140), kind: (v) => (KINDS.includes(v) ? v : 'Reel'), event_id: U, who: U, date: D, idea: S(20000), script: S(60000), shoot_date: D, shoot_place: S(160), crew: S(600), editor: U, drive: Url, caption: S(4000), live_url: Url }, 'title'],
   pin: ['v3_pins', { title: S(140), body: S(20000), url: Url }, null],
   file: ['v3_files', { title: S(140) }, null],
-  meeting: ['v3_meetings', { title: S(140), at: At, minutes: (v) => Math.min(720, Math.max(5, Math.round(Number(v)) || 30)), place: S(160), link: Url, agenda: S(20000), notes: S(60000), decisions: S(20000), came: Crowd, people: Crowd, every: (v) => (['week', 'two', 'month'].includes(v) ? v : '') }, 'title'],
+  meeting: ['v3_meetings', { title: S(140), at: At, minutes: (v) => Math.min(720, Math.max(5, Math.round(Number(v)) || 30)), place: S(160), link: Url, agenda: S(20000), notes: S(60000), decisions: S(20000), came: Crowd, people: Crowd, guests: Outside, every: (v) => (['week', 'two', 'month'].includes(v) ? v : '') }, 'title'],
   person: ['v3_people', { name: S(80), title: S(80), space_id: U, pos: S(20), phone: S(30), email: S(120), away: (v) => v === true }, 'name'],
   space: ['v3_spaces', { name: S(80), about: S(2000) }, 'name'],
   comment: ['v3_comments', {}, null],
@@ -300,12 +303,19 @@ const OPS = {
     const x = ['event', 'post', 'task', 'space', 'file', 'meeting'].includes(on_kind) ? await row(`v3_${on_kind}s`, on_id) : no('Unknown item.');
     const ok = on_kind === 'event' ? R.seesEvent(u, x) : on_kind === 'post' ? R.seesPost(u, x) : on_kind === 'space' ? R.inSpace(u, x) : on_kind === 'meeting' ? (await seer(on_kind, x))(u) : await mayEdit(u, on_kind, x);
     if (!ok) no(DENY);
+    if (on_kind === 'space' && x.kind !== 'core') no('Chat is only in the core team space.');
     const t = S(2000)(text); if (!t) no('Write something first.');
-    await insert('v3_comments', { id: isId(id) ? id : randomUUID(), on_kind, on_id, who: u.id, text: t, tags: Us(tags) });
-    const sees = await seer(on_kind, x), a = Us(tags), l = link(on_kind, on_id), near = aboutThem(on_kind, x, a);
+    const cid = isId(id) ? id : randomUUID(); await insert('v3_comments', { id: cid, on_kind, on_id, who: u.id, text: t, tags: Us(tags) });
+    const a = Us(tags);
+    // Everyday chat waits in the app. It only buzzes a phone when you're tagged.
+    if (on_kind === 'space') {
+      const l = link('space', on_id) + '/chat'; (u.then ??= []).push(() => mark(u, cid, l));
+      if (a.length) tell(u, (p) => a.includes(p.id) && R.inSpace(p, x), 'talk', `${first(u)} tagged you in the core team chat`, l, short(plainRefs(t)));
+      return;
+    }
+    const sees = await seer(on_kind, x), l = link(on_kind, on_id), near = aboutThem(on_kind, x, a);
     tell(u, (p) => a.includes(p.id) && sees(p), 'talk', `${first(u)} tagged you in ${called(on_kind, x)}`, l, short(t));
-    // Everyday talk in a space waits in the app. It only buzzes a phone when you're tagged.
-    tell(u, (p) => near(p) && sees(p), 'talk', `${first(u)} ${on_kind === 'space' ? 'in' : 'on'} ${called(on_kind, x)}`, l, short(t), { quiet: on_kind === 'space' });
+    tell(u, (p) => near(p) && sees(p), 'talk', `${first(u)} on ${called(on_kind, x)}`, l, short(t));
   },
   async read(u, { link: l }) {
     await q('UPDATE v3_alerts SET read_at = now() WHERE person_id = $1 AND read_at IS NULL AND ($2::text IS NULL OR link = $2)', [u.id, l == null ? null : String(l)]);
