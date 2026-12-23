@@ -325,3 +325,6 @@ dialog.swap[open]:not(.bye) { animation: swap .26s cubic-bezier(.2, .9, .25, 1);
 .chip:disabled { opacity: .5; } .seen.one { flex-wrap: nowrap; align-items: flex-start; } .seen.one .icon { margin-top: 2px; }
 @media (max-width: 1080px) { .find > b { top: 1px; right: 0; } }
 @media (max-width: 699px) { .banner.linkup > span { flex-direction: column; align-items: stretch; width: 100%; } .linkup input { width: 100%; } .mt .faces { display: none; } .mt { flex-wrap: wrap; } .mt > a:first-child { flex: 1 1 200px; } .mt > .answer { padding: 0 0 13px 66px; } .mt:has(.answer) > a:first-child { flex-basis: 100%; padding-bottom: 9px; } .grid3 { grid-template-columns: 1fr 1fr; } .grid3 > :first-child { grid-column: 1 / -1; } }
+
+/* The privacy page */
+.legal { max-width: 680px; margin: 0 auto; padding: calc(56px + env(safe-area-inset-top)) 24px 96px; } .legal > a { color: var(--mute); font-weight: 500; } .legal h1 { font-size: clamp(52px, 9vw, 84px); letter-spacing: -.03em; line-height: .95; margin: 22px 0 14px; } .legal > p { color: var(--mute); } .legal section { border-top: 1px solid var(--line2); margin-top: 30px; padding-top: 22px; } .legal h2 { font-size: 28px; } .legal section p { margin-top: 10px; font-size: 16.5px; line-height: 1.6; color: var(--body); }
