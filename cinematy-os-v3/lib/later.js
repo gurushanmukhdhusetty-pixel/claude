@@ -65,6 +65,19 @@ export async function daily() {
   return { meetings: meets.length, reminders: own.length, again: again.length };
 }
 
+// Asks everyone with open work to bring it up to date. Once an hour at most, and says only how many people it was for.
+export async function nudge() {
+  if (!(await q("INSERT INTO v3_settings (key, value) VALUES ('nudge', to_jsonb(extract(epoch FROM now()))) ON CONFLICT (key) DO UPDATE SET value = excluded.value WHERE (v3_settings.value)::text::float8 < extract(epoch FROM now()) - 3600 RETURNING key")).length) return null;
+  const day = isoDay(Date.now()), out = [], tasks = await q("SELECT t.* FROM v3_tasks t LEFT JOIN v3_events e ON e.id = t.event_id WHERE NOT t.gone AND t.done_at IS NULL AND (e.id IS NULL OR (NOT e.gone AND e.status IN ('on', 'asked')))");
+  for (const p of await everyone()) {
+    const mine = p.away ? [] : tasks.filter((t) => R.onTask(p, t)), late = mine.filter((t) => t.due && t.due < day).length;
+    if (mine.length) out.push({ to: [p.id], kind: 'remind', title: 'Please update your tasks', text: `${mine.length} open${late ? `, ${late} late` : ''}. Tick what’s done, fix the dates, and say if you’re stuck.`, link: '/' });
+  }
+  await send({ out });
+  const [{ n }] = await q("SELECT count(DISTINCT d.person_id)::int n FROM v3_push d JOIN v3_people p ON p.id = d.person_id WHERE d.person_id = ANY($1::uuid[]) AND NOT ('remind' = ANY(p.mute))", [out.map((o) => o.to[0])]);
+  return { people: out.length, phones: n };
+}
+
 // Everything a change set in motion, once the person has had their answer.
 export async function flush(u) {
   const jobs = u.due || [], then = u.then || []; u.due = []; u.then = [];
