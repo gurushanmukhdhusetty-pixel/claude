@@ -1,6 +1,6 @@
 // Postgres access. v3 keeps everything in its own v3_ tables; v2's os_ tables are only ever read.
 import pg from 'pg';
-import { start } from './start.js';
+import { start, DEPTS } from './start.js';
 
 pg.types.setTypeParser(1082, (v) => v); // dates stay as plain YYYY-MM-DD
 let pool, ready;
@@ -58,11 +58,11 @@ CREATE INDEX IF NOT EXISTS v3_alerts_for ON v3_alerts(person_id, at);
 CREATE TABLE IF NOT EXISTS v3_push (endpoint text PRIMARY KEY, person_id uuid NOT NULL REFERENCES v3_people(id), keys jsonb NOT NULL, created_at timestamptz NOT NULL DEFAULT now());`;
 
 // Changes to tables that already exist. Raise VERSION when you add one.
-const VERSION = 6, UPGRADE = `ALTER TABLE v3_tasks ADD COLUMN IF NOT EXISTS about text NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS subs jsonb NOT NULL DEFAULT '[]', ADD COLUMN IF NOT EXISTS meeting_id uuid;
+const VERSION = 7, UPGRADE = `ALTER TABLE v3_tasks ADD COLUMN IF NOT EXISTS about text NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS subs jsonb NOT NULL DEFAULT '[]', ADD COLUMN IF NOT EXISTS meeting_id uuid;
   ALTER TABLE v3_events ADD COLUMN IF NOT EXISTS size text NOT NULL DEFAULT 'minor';
   ALTER TABLE v3_people ADD COLUMN IF NOT EXISTS also jsonb NOT NULL DEFAULT '[]', ADD COLUMN IF NOT EXISTS mute text[] NOT NULL DEFAULT '{}'`;
 // A full copy of everything, kept in the database from just before the tables last changed.
-const COPY = `INSERT INTO v3_settings (key, value) SELECT 'copy-before-${VERSION}', jsonb_build_object('at', now()${['spaces', 'people', 'events', 'posts', 'tasks', 'pins', 'comments', 'files', 'versions'].map((t) => `, '${t}', (SELECT coalesce(jsonb_agg(to_jsonb(x)), '[]') FROM v3_${t} x)`).join('')}) ON CONFLICT (key) DO NOTHING`;
+const COPY = `INSERT INTO v3_settings (key, value) SELECT 'copy-before-${VERSION}', jsonb_build_object('at', now()${['spaces', 'people', 'events', 'posts', 'tasks', 'pins', 'comments', 'files', 'versions', 'meetings', 'reminders'].map((t) => `, '${t}', (SELECT coalesce(jsonb_agg(to_jsonb(x)), '[]') FROM v3_${t} x)`).join('')}) ON CONFLICT (key) DO NOTHING`;
 async function setup() {
   const c = await getPool().connect();
   try {
@@ -74,6 +74,8 @@ async function setup() {
     await c.query(SCHEMA);
     await c.query(UPGRADE);
     if (!(await c.query("SELECT 1 FROM v3_settings WHERE key = 'started'")).rows.length) await start((t, p) => c.query(t, p).then((r) => r.rows));
+    // Teams added later. One that is already there is left alone.
+    for (const [i, [slug, name]] of DEPTS.entries()) await c.query("INSERT INTO v3_spaces (id, kind, slug, name, sort) VALUES (gen_random_uuid(), 'dept', $1, $2, $3) ON CONFLICT (slug) DO NOTHING", [slug, name, i + 10]);
     await c.query("INSERT INTO v3_settings (key, value) VALUES ('version', $1) ON CONFLICT (key) DO UPDATE SET value = $1", [String(VERSION)]);
     await c.query('COMMIT');
   } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }

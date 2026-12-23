@@ -4,7 +4,7 @@ import { randomUUID as id } from 'node:crypto';
 // plan.json holds real names and plans, so it is never committed. Copy plan.example.json to make one.
 import plan from './plan.json' with { type: 'json' };
 
-export const DEPTS = [['content', 'Content & Social Media'], ['events', 'Events & Sponsorships'], ['tech', 'Technology & Platform'], ['people', 'People Operations'], ['outreach', 'Outreach']];
+export const DEPTS = [['content', 'Content & Social Media'], ['events', 'Events & Sponsorships'], ['tech', 'Technology & Platform'], ['people', 'People Operations'], ['outreach', 'Outreach'], ['docs', 'Documentation']];
 // Spellings vary: "th" and "t" count as the same.
 const norm = (s) => String(s || '').toLowerCase().replace(/th/g, 't').replace(/[^a-z ]/g, '').trim();
 
@@ -30,7 +30,7 @@ export async function start(q) {
     const p = m.find((x) => x.user) || m[0] || (list.push({ name }), list.at(-1));
     Object.assign(p, { core: name, title, space: slug && sp[slug], pos: 'head', founder: !slug });
   }
-  const guess = (t) => (/mahindra|\bmu\b/i.test(t) ? sp.mu : /content|media/i.test(t) ? sp.content : /event/i.test(t) ? sp.events : /tech/i.test(t) ? sp.tech : /people|hr\b/i.test(t) ? sp.people : /outreach/i.test(t) ? sp.outreach : null);
+  const guess = (t) => (/mahindra|\bmu\b/i.test(t) ? sp.mu : /content|media/i.test(t) ? sp.content : /event/i.test(t) ? sp.events : /tech/i.test(t) ? sp.tech : /people|hr\b/i.test(t) ? sp.people : /outreach/i.test(t) ? sp.outreach : /document/i.test(t) ? sp.docs : null);
   const byOld = {}, byCore = {};
   const founderIn = list.some((p) => p.founder && p.user);
   for (const p of list) {

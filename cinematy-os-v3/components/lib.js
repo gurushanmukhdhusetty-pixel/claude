@@ -33,7 +33,7 @@ export const POS = { head: 'Head', member: 'Member', campus_head: 'Campus Head',
 export const CAMPUS_POS = ['campus_head', 'events_head', 'content_head'];
 
 // Every space has its own sign, taken from a film set. A new campus gets one of the last three and keeps it.
-const SIGN = { founders: 'chair', core: 'reel', content: 'reels', events: 'ticket', tech: 'laptop', people: 'pass', outreach: 'horn', mu: 'cap' };
+const SIGN = { founders: 'chair', core: 'reel', content: 'reels', events: 'ticket', tech: 'laptop', people: 'pass', outreach: 'horn', docs: 'archive', mu: 'cap' };
 const iconOf = (s) => SIGN[s.slug] || (s.kind === 'campus' ? ['college', 'book', 'flag'][[...s.id].reduce((n, c) => n + c.charCodeAt(0), 0) % 3] : 'spaces');
 export const SIZES = [['major', 'Major', 'Film fest, or 150+ people'], ['minor', 'Minor', 'Workshops and meet-ups'], ['micro', 'Micro', 'Small activities']];
 export const sizeName = (e) => `${SIZES.find(([k]) => k === e.size)?.[1] || 'Minor'} event`;

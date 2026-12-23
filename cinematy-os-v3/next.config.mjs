@@ -1,4 +1,7 @@
+// One name for this build, the same in the app and on the server, so an open app can tell when a newer one is live.
+process.env.COS_BUILD ||= Date.now().toString(36);
 export default {
+  env: { BUILD: process.env.COS_BUILD },
   reactStrictMode: true,
   poweredByHeader: false,
   devIndicators: false,

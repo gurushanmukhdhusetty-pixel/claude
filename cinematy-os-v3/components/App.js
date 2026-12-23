@@ -18,6 +18,13 @@ import { Alerts, mySub, useKeep } from './notify';
 
 const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: JSON.stringify(body).length < 60000 });
 
+// An app left open for days would stay on an old version. When a newer one is live it reloads, once, and never while someone is in the middle of something.
+function renew(build) {
+  if (!build || build === process.env.BUILD || document.visibilityState !== 'visible' || document.querySelector('dialog[open]') || location.pathname.startsWith('/files/') || document.activeElement?.matches('input, textarea, select, [contenteditable=true]')) return;
+  try { if (sessionStorage.getItem('cos-build') === build) return; sessionStorage.setItem('cos-build', build); } catch { return; }
+  location.reload();
+}
+
 // Short messages sit on top of everything. A pop-up blocks what's behind it, so while one is open the message moves inside it.
 function Toast({ children }) {
   const [box, setBox] = useState(null), on = !!children;
@@ -52,7 +59,7 @@ function Main({ onReady, opened }) {
   // What the server says, plus any later changes it hasn't heard about yet.
   const take = (d) => { at.current = Date.now(); for (const p of pend.current) if (p.on) p.now(d); setRaw(d); };
   const load = useCallback(() => (chain.current = chain.current.then(async () => {
-    try { const r = await fetch('/api/state'); if (r.status === 401) return setAuth('out'); if (!r.ok) throw 0; const d = await r.json(), on = () => { take(d); setAuth('in'); }; document.querySelector('.gate.login') ? smooth('page', on) : on(); } catch { setAuth((a) => (a === 'in' ? a : 'down')); }
+    try { const r = await fetch('/api/state'); if (r.status === 401) return setAuth('out'); if (!r.ok) throw 0; const d = await r.json(), on = () => { take(d); setAuth('in'); }; document.querySelector('.gate.login') ? smooth('page', on) : on(); if (!pend.current.length) renew(d.build); } catch { setAuth((a) => (a === 'in' ? a : 'down')); }
   })), []);
   // Every change shows at once and is saved behind it, one at a time and in order. Every reply brings the latest of everything.
   const act = useCallback((b, { ok, undo, now } = {}) => {

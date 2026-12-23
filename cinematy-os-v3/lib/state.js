@@ -41,7 +41,7 @@ export async function state(u) {
   const known = new Set([...on, ...people.map((p) => p.id)]), alerts = d.alerts.filter((a) => { const id = /[0-9a-f-]{36}$/.exec(a.link); return !id || known.has(id[0]); });
   return {
     meetings, alerts, reminders: d.reminders, mute: u.mute, push: { key: key.public, mine: d.devices }, google: d.google && ready ? 'on' : ready && u.is_founder ? 'off' : null,
-    me: u.id, must_change: u.must_change, read_at: u.read_at, stages: d.stages,
+    build: process.env.BUILD, me: u.id, must_change: u.must_change, read_at: u.read_at, stages: d.stages,
     spaces: d.spaces.filter((s) => sps.has(s.id) || named.has(s.id)).map((s) => (sps.has(s.id) ? { ...s, open: true } : { id: s.id, kind: s.kind, slug: s.slug, name: s.name, sort: s.sort })),
     people, events: core ? events : events.map((e) => ({ ...e, shared: e.shared.filter((x) => sps.has(x)) })), posts, tasks, pins: d.pins.filter(near), files, comments,
     // Everyone else sees that a date is taken, but not what for.
