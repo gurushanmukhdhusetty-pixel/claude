@@ -6,6 +6,7 @@ import { flow, Flow } from './motion';
 import { uid } from './guess';
 import { LEAVES, LETTERS, STEMS } from './logo';
 import { Md, Rich } from './Rich';
+import { Select } from './Select';
 import { asText, merge, plain } from '@/lib/md';
 
 const I = {
@@ -94,15 +95,19 @@ export function Tabs({ items, value, onChange, label, className = 'tabs' }) {
 }
 export const Switch = ({ on, onChange, children }) => <button type="button" className="switch" role="switch" aria-checked={on} onClick={() => onChange(!on)}><i />{children}</button>;
 
-export function Dialog({ onClose, title, label, children, wide, foot, out }) {
-  const r = useRef(), { bye: all, swap } = useStore(), [into] = useState(swap), bye = out ?? all;
-  useEffect(() => { const d = r.current; if (!d.open) d.showModal(); const h = document.documentElement; h.style.setProperty('--sb', innerWidth - h.clientWidth + 'px'); h.classList.add('held'); return () => { document.documentElement.classList.remove('held'); }; }, []);
-  // On a phone, pull the top down to close it.
+// On a phone, pull the top of a pop-up down to close it.
+export function usePull(r, onClose) {
   const pull = useRef(null), grab = (e) => { if (e.pointerType !== 'mouse' && innerWidth < 700) pull.current = { y: e.clientY, t: e.timeStamp, d: 0 }; };
   const drag = (e) => { const p = pull.current; if (!p) return; const d = e.clientY - p.y; if (!p.on) { if (d < 8) return; p.on = true; p.y += 8; e.currentTarget.setPointerCapture(e.pointerId); } p.v = (d - p.d) / Math.max(1, e.timeStamp - p.t); p.d = d; p.t = e.timeStamp; r.current.style.translate = `0 ${Math.max(0, e.clientY - p.y)}px`; };
   const drop = (e) => { const p = pull.current, d = r.current; pull.current = null; if (!p?.on) return; if (e.type === 'pointerup' && (p.d > 120 || (p.v > 0.6 && e.timeStamp - p.t < 80))) return onClose(); const y = d.style.translate; d.style.translate = ''; d.animate({ translate: [y, '0 0'] }, { duration: 260, easing: 'cubic-bezier(.2, .8, .2, 1)' }); };
+  return { onPointerDown: grab, onPointerMove: drag, onPointerUp: drop, onPointerCancel: drop };
+}
+export function Dialog({ onClose, title, label, children, wide, foot, out }) {
+  const r = useRef(), { bye: all, swap } = useStore(), [into] = useState(swap), bye = out ?? all;
+  useEffect(() => { const d = r.current; if (!d.open) d.showModal(); const h = document.documentElement; h.style.setProperty('--sb', innerWidth - h.clientWidth + 'px'); h.classList.add('held'); return () => { document.documentElement.classList.remove('held'); }; }, []);
+  const pull = usePull(r, onClose);
   return <dialog ref={r} className={`${wide ? 'wide' : ''} ${bye ? 'bye' : ''} ${into ? 'swap' : ''}`} onCancel={(e) => { e.preventDefault(); onClose(); }} onMouseDown={(e) => { if (e.target === r.current) onClose(); }} aria-label={label || title}>
-    <Flow of={() => r.current}><div className="dlg"><div className="dlg-h" onPointerDown={grab} onPointerMove={drag} onPointerUp={drop} onPointerCancel={drop}>{typeof title === 'string' ? <h2>{title}</h2> : title}<IconBtn n="x" label="Close" onClick={onClose} /></div><div className="dlg-b">{children}</div>{foot && <div className="dlg-f">{foot}</div>}</div></Flow>
+    <Flow of={() => r.current}><div className="dlg"><div className="dlg-h" {...pull}>{typeof title === 'string' ? <h2>{title}</h2> : title}<IconBtn n="x" label="Close" onClick={onClose} /></div><div className="dlg-b">{children}</div>{foot && <div className="dlg-f">{foot}</div>}</div></Flow>
   </dialog>;
 }
 // group: for a row of buttons, where a real label would press the first one.
@@ -148,19 +153,19 @@ export function RichAuto({ kind, id, field, className = '', ...p }) {
 }
 
 // any: everyone can be picked. The ones who can't open the place are listed last, under what they'll see.
-const ONLY = 'Will see only this task', where = (S, p) => (S.placeOf(p) ? `${p.first} · ${S.spaces[S.placeOf(p)].name}` : p.first);
+const ONLY = 'Will see only this task', team = (S, p) => (p.is_founder ? 'Founder' : S.spaces[S.placeOf(p)]?.name);
 const rest = (S, on, any) => (any && !on.task && (on.space || on.event) ? S.people.filter((p) => !S.canOpen(p, on)) : []);
 export const Only = ({ ids, on }) => { const { S } = useStore(), a = rest(S, on, true).filter((p) => ids.includes(p.id)).map((p) => p.first), n = (on.event || on.space)?.name; return a.length > 0 && <p className="quiet only"><Icon n="eye" s={15} />{a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a.at(-1)}` : a[0]} can’t open {n}, so they’ll see only this task.</p>; };
 export function PersonSelect({ value, onChange, on = {}, any, none = 'Nobody yet', ...p }) {
   const { S } = useStore(), out = rest(S, on, any);
   const ok = S.people.filter((x) => S.canOpen(x, on) || (x.id === value && !out.includes(x)));
   const groups = [['Founders', ok.filter((x) => x.is_founder)], ...S.spaceList.filter((s) => ['dept', 'campus'].includes(s.kind)).map((s) => [s.name, ok.filter((x) => !x.is_founder && S.placeOf(x) === s.id)]), ['Others', ok.filter((x) => !x.is_founder && !S.placeOf(x))]].filter(([, a]) => a.length);
-  return <select value={value || ''} onChange={(e) => onChange(e.target.value || null)} {...p}><option value="">{none}</option>{groups.map(([g, a]) => <optgroup key={g} label={g}>{a.map((x) => <option key={x.id} value={x.id}>{x.id === S.me.id ? `${x.first} (you)` : x.first}{x.away ? ' (away)' : ''}</option>)}</optgroup>)}{out.length > 0 && <optgroup label={ONLY}>{out.map((x) => <option key={x.id} value={x.id}>{where(S, x)}{x.away ? ' (away)' : ''}</option>)}</optgroup>}</select>;
+  return <Select value={value || ''} onChange={(e) => onChange(e.target.value || null)} {...p}><option value="">{none}</option>{groups.map(([g, a]) => <optgroup key={g} label={g}>{a.map((x) => <option key={x.id} value={x.id} data-face={x.id}>{x.id === S.me.id ? `${x.first} (you)` : x.first}{x.away ? ' (away)' : ''}</option>)}</optgroup>)}{out.length > 0 && <optgroup label={ONLY}>{out.map((x) => <option key={x.id} value={x.id} data-face={x.id} data-sub={team(S, x)}>{x.first}{x.away ? ' (away)' : ''}</option>)}</optgroup>}</Select>;
 }
 export function PeoplePick({ value, onChange, on = {}, any, skip, label = 'Add a helper' }) {
   const { S } = useStore(), out = rest(S, on, any).filter((p) => p.id !== skip && !value.includes(p.id)), list = S.people.filter((p) => p.id !== skip && (value.includes(p.id) || S.canOpen(p, on)));
   return <div className="chips">{value.map((i) => <button key={i} type="button" className="chip on" onClick={() => onChange(value.filter((x) => x !== i))} aria-label={`Remove ${S.person[i]?.first}`}>{S.person[i]?.first}<Icon n="x" s={13} /></button>)}
-    <select className="chip pick-p" value="" aria-label={label} onChange={(e) => onChange([...value, e.target.value])}><option value="">Add someone</option>{list.filter((p) => !value.includes(p.id)).map((p) => <option key={p.id} value={p.id}>{p.first}</option>)}{out.length > 0 && <optgroup label={ONLY}>{out.map((p) => <option key={p.id} value={p.id}>{where(S, p)}</option>)}</optgroup>}</select></div>;
+    <Select bare className="chip pick-p" value="" aria-label={label} onChange={(e) => onChange([...value, e.target.value])}><option value="">Add someone</option>{list.filter((p) => !value.includes(p.id)).map((p) => <option key={p.id} value={p.id} data-face={p.id} data-sub={team(S, p)}>{p.first}</option>)}{out.length > 0 && <optgroup label={ONLY}>{out.map((p) => <option key={p.id} value={p.id} data-face={p.id} data-sub={team(S, p)}>{p.first}</option>)}</optgroup>}</Select></div>;
 }
 
 export function Due({ t }) {
@@ -176,7 +181,7 @@ export function Tick({ t }) {
 export const taskOn = (S, t) => ({ meet: S.meeting[t.meeting_id], ...(S.event[t.event_id] ? { event: S.event[t.event_id] } : S.spaces[t.space_id]?.open ? { space: S.spaces[t.space_id] } : { task: t }) });
 export function Give({ t }) {
   const { S, act } = useStore();
-  return <span className="give"><span aria-hidden="true">Give to someone<Icon n="next" s={13} /></span><PersonSelect value={null} none="Give to" any on={taskOn(S, t)} aria-label={`Give to someone: ${t.text}`}
+  return <span className="give"><span aria-hidden="true">Give to someone<Icon n="next" s={13} /></span><PersonSelect bare title="Give to someone" value={null} none="Give to" any on={taskOn(S, t)} aria-label={`Give to someone: ${t.text}`}
     onChange={(who) => who && act({ op: 'set', kind: 'task', id: t.id, data: { who } }, { ok: who === S.me.id ? 'It’s on your list' : `Given to ${S.person[who]?.first}`, undo: { op: 'set', kind: 'task', id: t.id, data: { who: null } } })} /></span>;
 }
 const tickSub = (act, t, s) => act({ op: 'sub', id: t.id, sub: s.id, done: !s.done });

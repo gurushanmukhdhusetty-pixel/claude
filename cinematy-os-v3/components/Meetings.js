@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useStore, useKept, by, dayMon, dayOf, daysTo, ends, hour, iso, lasts, long, over, plural, sortTasks, today, ago } from './lib';
 import { flow } from './motion';
 import { A, AddBtn, Auto, Btn, Calendar, Comments, Dialog, Empty, Face, Faces, Field, Head, Icon, Md, PeoplePick, Rich, RichAuto, Sec, Switch, Tabs, Tasks, Tile } from './ui';
+import { Select } from './Select';
 import { members } from './Spaces';
 import { EVERY } from '@/lib/rules';
 import { asText } from '@/lib/md';
@@ -72,14 +73,14 @@ export function MeetFields({ o, u, fresh, auto }) {
   const crew = (sp ? members(S, sp).map((p) => p.id) : ev ? [ev.lead_id, ...S.tasks.filter((t) => t.event_id === ev.id).flatMap((t) => [t.who, ...t.helpers])] : []).filter((i, n, a) => S.person[i] && i !== S.me.id && a.indexOf(i) === n), more = crew.filter((i) => !o.people.includes(i));
   const events = S.events.filter((e) => ['on', 'asked'].includes(e.status)), long4 = [15, 30, 45, 60, 90, 120];
   return <><div className="td-main box form"><Field label="What’s it about?"><input className="xl" autoFocus={auto} required maxLength={140} value={o.title} onChange={(e) => u({ title: e.target.value })} placeholder="Name the meeting" /></Field>
-    <div className="grid3"><Field label="Day"><input type="date" required value={o.day} onChange={(e) => u({ day: e.target.value })} /></Field><Field label="Starts"><input type="time" required value={o.time} onChange={(e) => u({ time: e.target.value })} /></Field><Field label="How long"><select value={o.minutes} onChange={(e) => u({ minutes: +e.target.value })}>{[...new Set([...long4, o.minutes])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>{lasts(n)}</option>)}</select></Field></div>
+    <div className="grid3"><Field label="Day"><input type="date" required value={o.day} onChange={(e) => u({ day: e.target.value })} /></Field><Field label="Starts"><input type="time" required value={o.time} onChange={(e) => u({ time: e.target.value })} /></Field><Field label="How long"><Select value={o.minutes} onChange={(e) => u({ minutes: +e.target.value })}>{[...new Set([...long4, o.minutes])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>{lasts(n)}</option>)}</Select></Field></div>
     {fresh && past && <p className="err">That time has already passed.</p>}
     <Field group label={fresh ? 'Who’s invited' : 'Who’s in it'} hint={fresh ? 'You’re in it already.' : null}><PeoplePick value={o.people} skip={fresh ? S.me.id : null} label="Invite someone" onChange={(people) => u({ people })} />{more.length > 1 && <button type="button" className="link all-in" onClick={() => u({ people: [...o.people, ...more] })}>Invite everyone {sp ? 'in' : 'on'} {(sp || ev).name}</button>}</Field>
     <Field group label="Agenda"><Rich label="Agenda" rows={3} value={o.agenda} onChange={(agenda) => u({ agenda })} placeholder="What you want to get through" /></Field></div>
-    <div className="td-side box form">{fresh && <Field label="For"><select value={o.with} onChange={(e) => u({ with: e.target.value })}><option value="">Just the people invited</option><optgroup label="Events">{events.map((e) => <option key={e.id} value={'e' + e.id}>{e.name}</option>)}</optgroup><optgroup label="Spaces">{S.spaceList.map((s) => <option key={s.id} value={'s' + s.id}>{s.name}</option>)}</optgroup></select></Field>}
+    <div className="td-side box form">{fresh && <Field label="For"><Select value={o.with} onChange={(e) => u({ with: e.target.value })}><option value="">Just the people invited</option><optgroup label="Events">{events.map((e) => <option key={e.id} value={'e' + e.id} data-icon={e.size}>{e.name}</option>)}</optgroup><optgroup label="Spaces">{S.spaceList.map((s) => <option key={s.id} value={'s' + s.id} data-icon={s.icon}>{s.name}</option>)}</optgroup></Select></Field>}
       {fresh && S.google === 'on' && !o.link ? <Switch on={o.meet} onChange={(meet) => u({ meet })}>Make a Google Meet link</Switch> : <Field label="Call link" hint={!o.link && <><a className="link" href="https://meet.new" target="_blank" rel="noreferrer">Open a new Google Meet</a>, then paste its link here.</>}><input value={o.link} inputMode="url" onChange={(e) => u({ link: e.target.value })} placeholder="Google Meet link" /></Field>}
       <Field label="Place"><input value={o.place} maxLength={160} onChange={(e) => u({ place: e.target.value })} placeholder="If you’re meeting in person" /></Field>
-      <Field label="Repeats"><select value={o.every} onChange={(e) => u({ every: e.target.value })}>{EVERY.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></Field></div></>;
+      <Field label="Repeats"><Select value={o.every} onChange={(e) => u({ every: e.target.value })}>{EVERY.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</Select></Field></div></>;
 }
 export function MeetingForm({ id, onClose, keep }) {
   const { S, act, go, open } = useStore(), first = useRef(S.meeting[id]), m = S.meeting[id] || first.current, d = m && new Date(m.at), was = useRef({ agenda: m?.agenda });

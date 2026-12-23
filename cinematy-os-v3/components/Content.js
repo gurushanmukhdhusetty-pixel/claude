@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useStore, useKept, dayMon, daysTo, plural, today, host } from './lib';
 import { flow } from './motion';
 import { A, AddBtn, Auto, RichAuto, Btn, Calendar, Comments, Empty, Face, Faces, Head, Icon, Path, PersonSelect, Sec, Tabs, Who } from './ui';
+import { Select } from './Select';
 import { Ask } from './Today';
 import { plain } from '@/lib/md';
 
@@ -65,8 +66,8 @@ export function PostPage({ id }) {
     </div><aside className="box facts">
       <label><span>Who’s making it</span><PersonSelect value={p.who} on={{ post: p }} onChange={(who) => set({ who })} aria-label="Who’s making it" /></label>
       <label><span>Goes up on</span><Auto {...a} field="date" line type="date" label="Date it goes up" /></label>
-      <label><span>Type</span><select value={p.kind} onChange={(e) => set({ kind: e.target.value })}>{KINDS.map((k) => <option key={k}>{k}</option>)}</select></label>
-      <label><span>For an event</span><select value={p.event_id || ''} onChange={(e) => set({ event_id: e.target.value || null })}><option value="">Not for an event</option>{events.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</select></label>
+      <label><span>Type</span><Select value={p.kind} onChange={(e) => set({ kind: e.target.value })}>{KINDS.map((k) => <option key={k}>{k}</option>)}</Select></label>
+      <label><span>For an event</span><Select value={p.event_id || ''} onChange={(e) => set({ event_id: e.target.value || null })}><option value="">Not for an event</option>{events.map((e) => <option key={e.id} value={e.id} data-icon={e.size}>{e.name}</option>)}</Select></label>
       {next && p.stage !== 'Idea' && (p.stage !== 'Review' || p.approval === 'ok') && <Btn kind="red big" onClick={() => to(next)}>{next === 'Review' ? 'Send for approval' : next === 'Posted' ? 'It’s posted' : `Move to ${next}`}</Btn>}
     </aside><div className="post-talk"><Sec title="Comments"><Comments kind="post" id={id} on={{ post: p }} /></Sec>
       <Btn kind="quiet" icon="trash" onClick={() => { act({ op: 'remove', kind: 'post', id }, { ok: 'Post deleted', undo: { op: 'remove', kind: 'post', id, undo: true } }); go(home && S.can.team ? S.spaceTo(home) : '/content'); }}>Delete post</Btn></div></div></>;
