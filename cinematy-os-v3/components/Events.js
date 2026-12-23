@@ -1,8 +1,10 @@
 'use client';
 import { useState } from 'react';
-import { useStore, SIZES, dayMon, daysTo, left, long, today, wday, plural, sizeName, smooth } from './lib';
+import { useStore, SIZES, dayMon, daysTo, left, long, today, wday, plural, sizeName } from './lib';
+import { flow } from './motion';
 import { A, AddBtn, Btn, Calendar, Comments, CopyUpdate, Empty, Faces, Files, Head, Icon, Md, Notes, Path, Prog, Sec, Switch, Tabs, Tasks, Tile, When, eventPath } from './ui';
 import { Ask } from './Today';
+import { Meets } from './Meetings';
 
 const remember = (k, d) => { try { return localStorage.getItem(k) || d; } catch { return d; } };
 const keep = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
@@ -31,7 +33,7 @@ export function Events() {
   const { S, open, act, go } = useStore(), asked = S.can.events ? S.events.filter((e) => e.status === 'asked') : [], can = S.can.core || S.can.propose;
   const up = S.events.filter((e) => e.status === 'on' && e.date && e.date >= today()).length;
   return <><Head title={<>What’s coming <i>up</i></>} sub={up ? `${plural(up, 'event')} with a date.` : 'No dates fixed yet.'}>{can && <AddBtn label={S.can.core ? 'Add event' : 'Propose event'} onClick={() => open({ add: { kind: 'event' } })} />}</Head>
-    {asked.length > 0 && <Sec title="Needs your yes" count={asked.length} className="needs"><ul className="asks">{asked.map((e) => <Ask key={e.id} title={e.name} meta={`${sizeName(e)} from ${S.spaces[e.space_id]?.name || 'a team'}${e.date ? ' · ' + dayMon(e.date) : ''}`} onOpen={() => go(`/events/${e.id}`)} onYes={() => act({ op: 'decide', id: e.id, yes: true }, { glide: true, ok: `${e.name} is on the calendar` })} />)}</ul></Sec>}
+    {asked.length > 0 && <Sec title="Needs your yes" count={asked.length} className="needs"><ul className="asks">{asked.map((e) => <Ask key={e.id} title={e.name} meta={`${sizeName(e)} from ${S.spaces[e.space_id]?.name || 'a team'}${e.date ? ' · ' + dayMon(e.date) : ''}`} onOpen={() => go(`/events/${e.id}`)} onYes={() => act({ op: 'decide', id: e.id, yes: true }, { ok: `${e.name} is on the calendar` })} />)}</ul></Sec>}
     <EventsView list={S.events} canAdd={can} /></>;
 }
 
@@ -44,17 +46,17 @@ export function EventPage({ id }) {
   return <><A to="/events" className="backlink"><Icon n="back" s={16} />Events</A>
     <section className="hero big"><div className="hero-a"><div className="hero-t"><p className="sized"><Icon n={e.size} s={22} />{sizeName(e)}</p><p>{e.date ? long(e.date) : 'Date not fixed'}{e.place && ` · ${e.place}`}</p><h1>{e.name}</h1><p className="led">{e.lead_id ? <>Led by <b>{S.person[e.lead_id]?.name}</b></> : 'Nobody is leading this yet'}{e.space_id && ` · ${S.spaces[e.space_id]?.name}`}</p></div>
       {n !== null && e.status !== 'done' && <div className="count"><b>{n === 0 ? 'Now' : Math.abs(n)}</b><span>{n === 0 ? 'It’s today' : n > 0 ? `day${n > 1 ? 's' : ''} to go` : `day${n < -1 ? 's' : ''} ago`}</span></div>}</div>
-      {e.steps.length > 1 ? <Path items={path} onPick={(x) => smooth('tab', () => setPick(pick === x.name ? null : x.name))} /> : of[1] > 0 && <div className="hero-p"><Prog of={of} /><span>{of[0]} of {of[1]} done</span></div>}</section>
-    {e.status === 'asked' && <div className="banner"><div><b>{S.can.events ? 'This needs your yes' : 'Waiting for approval'}</b><p>{S.can.events ? `${S.person[e.created_by]?.first || 'Someone'} from ${S.spaces[e.space_id]?.name} proposed this.` : 'It goes on the calendar once the Head of Events says yes.'}</p></div>{S.can.events && (note === null ? <span><Btn kind="line" onClick={() => setNote('')}>Say no</Btn><Btn kind="dark" onClick={() => act({ op: 'decide', id, yes: true }, { glide: true, ok: `${e.name} is on the calendar` })}>Approve</Btn></span> : <span className="why"><input autoFocus value={note} onChange={(x) => setNote(x.target.value)} placeholder="Why not? (they’ll see this)" aria-label="Reason" /><Btn kind="quiet" onClick={() => setNote(null)}>Cancel</Btn><Btn kind="dark" onClick={() => act({ op: 'decide', id, yes: false, note })}>Send</Btn></span>)}</div>}
+      {e.steps.length > 1 ? <Path items={path} onPick={(x) => flow(() => setPick(pick === x.name ? null : x.name))} /> : of[1] > 0 && <div className="hero-p"><Prog of={of} /><span>{of[0]} of {of[1]} done</span></div>}</section>
+    {e.status === 'asked' && <div className="banner"><div><b>{S.can.events ? 'This needs your yes' : 'Waiting for approval'}</b><p>{S.can.events ? `${S.person[e.created_by]?.first || 'Someone'} from ${S.spaces[e.space_id]?.name} proposed this.` : 'It goes on the calendar once the Head of Events says yes.'}</p></div>{S.can.events && (note === null ? <span><Btn kind="line" onClick={() => flow(() => setNote(''))}>Say no</Btn><Btn kind="dark" onClick={() => act({ op: 'decide', id, yes: true }, { ok: `${e.name} is on the calendar` })}>Approve</Btn></span> : <span className="why"><input autoFocus value={note} onChange={(x) => setNote(x.target.value)} placeholder="Why not? (they’ll see this)" aria-label="Reason" /><Btn kind="quiet" onClick={() => flow(() => setNote(null))}>Cancel</Btn><Btn kind="dark" onClick={() => act({ op: 'decide', id, yes: false, note })}>Send</Btn></span>)}</div>}
     {e.status === 'declined' && <div className="banner"><div><b>Not going ahead</b><p>{e.reply || 'No reason was given.'}</p></div></div>}
     <div className="tools">{e.status !== 'declined' && <AddBtn label="Add task" onClick={() => open({ add: { kind: 'task', event_id: id, step: pick || path.find((x) => x.at === 'now')?.name } })} />}<CopyUpdate name={e.name} date={e.date} tasks={ts} />{edit && <Btn kind="line" icon="edit" onClick={() => open({ event: id })}>Edit</Btn>}{edit && ['on', 'done'].includes(e.status) && (n === null || n <= 0 || e.status === 'done') && <Btn kind="line" icon="check" onClick={() => act({ op: 'finish', id, done: e.status !== 'done' }, { ok: e.status === 'done' ? 'Open again' : 'Marked as done' })}>{e.status === 'done' ? 'Open again' : 'Event is done'}</Btn>}</div>
-    <div className="two wide-l"><div>{pick && <Btn kind="quiet" icon="x" onClick={() => smooth('tab', () => setPick(null))}>Showing only {pick}</Btn>}
+    <div className="two wide-l"><div>{pick && <Btn kind="quiet" icon="x" onClick={() => flow(() => setPick(null))}>Showing only {pick}</Btn>}
       {steps.map((s) => { const a = ts.filter((t) => t.step === s); return <Sec key={s} title={s} count={a.filter((t) => !t.done_at).length} of={[a.filter((t) => t.done_at).length, a.length]} act={<Btn kind="quiet" icon="plus" onClick={() => open({ add: { kind: 'task', event_id: id, step: s } })}>Add</Btn>}><Tasks list={a} empty={<p className="quiet">{a.length ? 'All done here.' : 'No tasks here yet.'}</p>} /></Sec>; })}
       {!pick && other.length > 0 && <Sec title="Other tasks"><Tasks list={other} /></Sec>}
     </div><div>
       {e.about && <Sec title="About"><Md text={e.about} /></Sec>}
       <Sec title="Content for this event" act={<Btn kind="quiet" icon="plus" onClick={() => open({ add: { kind: 'post', event_id: id, space_id: e.space_id } })}>Add</Btn>}>{posts.length ? <ul className="rows">{posts.map((p) => <li key={p.id}><A to={`/content/${p.id}`}><span><b>{p.title}</b><small>{p.kind}{p.date && ` · ${dayMon(p.date)}`}</small></span><em>{p.stage}</em></A></li>)}</ul> : <p className="quiet">Posters, teasers and reels for this event show up here.</p>}</Sec>
-      <Files event_id={id} /><Notes event_id={id} />
+      <Meets event_id={id} /><Files event_id={id} /><Notes event_id={id} />
       <Sec title="Comments"><Comments kind="event" id={id} on={{ event: e }} /></Sec>
       <p className="seen"><Icon n="eye" s={16} />{!S.can.core ? 'The teams it’s shared with, the founders and the heads can see this.' : e.space_id ? `${S.spaces[e.space_id]?.name} and the core team can see this.` : e.shared.length ? `The core team and ${shared.join(', ')} can see this.` : 'Only the core team can see this.'}{S.can.core && <button type="button" onClick={() => open({ event: id })}>Change</button>}</p>
     </div></div></>;

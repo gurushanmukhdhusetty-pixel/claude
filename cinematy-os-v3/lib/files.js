@@ -3,6 +3,7 @@ import { q } from './db';
 import { no, DENY, isId, row, parentOk } from './ops';
 import { apply } from './sheet';
 import * as R from './rules';
+import { short, tell } from './tell';
 
 const KEEP = 40, LONG = 200000, FULL = 'This one is full. Start a second one for the rest.';
 export async function open(u, id) {
@@ -58,6 +59,8 @@ const OPS = {
     const [p] = isId(who) ? await q('SELECT id FROM v3_people WHERE id = $1 AND NOT gone', [who]) : [];
     if (!p) no('That person is no longer on the team.');
     await q('UPDATE v3_files SET tagged = tagged || $2::jsonb WHERE id = $1', [f.id, JSON.stringify({ [who]: { at: new Date().toISOString(), by: u.id } })]);
+    const [e, sp] = [f.event_id && (await row('v3_events', f.event_id)), f.space_id && (await row('v3_spaces', f.space_id))];
+    tell(u, (x) => x.id === who && (e ? R.seesEvent(x, e) : R.inSpace(x, sp)), 'talk', `${u.name.split(' ')[0]} tagged you in ${short(f.title, 70) || `an untitled ${f.kind}`}`, `/files/${f.id}`);
     return {};
   },
   async restore(u, f, { version }) {

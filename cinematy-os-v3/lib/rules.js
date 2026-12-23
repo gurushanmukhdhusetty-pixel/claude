@@ -44,3 +44,10 @@ export const manages = (u, p) => u.is_founder || (!p.is_founder && (canManageAll
   || (!second(p).length && roles(u).some((r) => r.space_id && r.space_id === p.space_id && (campusHead(r) || (deptHead(r) && p.pos !== 'head'))))));
 // Who can ask for someone to get a second role: heads, and a campus head for their own campus. A founder says yes.
 export const asksRole = (u, space_id) => isCore(u) || leads(u, space_id);
+
+// A meeting belongs to an event, a space, or just the people in it. Founders can open all of them.
+export const seesMeeting = (u, m, e, s) => u.is_founder || m.created_by === u.id || m.people.includes(u.id) || (!!e && seesEvent(u, e)) || (!!s && inSpace(u, s));
+export const runsMeeting = (u, m, e) => u.is_founder || m.created_by === u.id || (isCore(u) && !!(m.event_id || m.space_id)) || (!!e && e.lead_id === u.id) || leads(u, m.space_id);
+// What can be switched off, one by one. A reminder someone sets for themselves always comes.
+export const MUTES = [['tasks', 'Tasks given to me'], ['talk', 'Comments and tags'], ['yes', 'Approvals and answers'], ['meet', 'Meetings'], ['morning', 'Morning summary, 8:30 am']];
+export const EVERY = [['', 'Once'], ['week', 'Every week'], ['two', 'Every 2 weeks'], ['month', 'Every month']];

@@ -1,7 +1,8 @@
 'use client';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useStore, by, ago, dayMon, daysTo, host, iso, today, D, mon, sortTasks, plural, updateText, left, smooth } from './lib';
+import { useStore, useKept, by, ago, dayMon, daysTo, host, iso, today, D, mon, sortTasks, plural, updateText, left } from './lib';
+import { flow, Flow } from './motion';
 import { uid } from './guess';
 import { LEAVES, LETTERS, STEMS } from './logo';
 import { Md, Rich } from './Rich';
@@ -15,6 +16,7 @@ const I = {
   spaces: 'M4 5.5A1.5 1.5 0 015.500 4h3A1.5 1.500 0 0110 5.500v3A1.500 1.500 0 018.500 10h-3A1.500 1.500 0 014 8.500zM14 5.500A1.500 1.500 0 0115.500 4h3A1.500 1.500 0 0120 5.500v3a1.500 1.500 0 01-1.500 1.500h-3A1.500 1.500 0 0114 8.500zM4 15.500A1.500 1.500 0 015.500 14h3a1.500 1.500 0 011.500 1.500v3A1.500 1.500 0 018.500 20h-3A1.500 1.500 0 014 18.500zM14 15.500a1.500 1.500 0 011.500-1.500h3a1.500 1.500 0 011.500 1.500v3a1.500 1.500 0 01-1.500 1.500h-3a1.500 1.500 0 01-1.500-1.500z',
   people: 'M9 11a3.500 3.500 0 100-7 3.500 3.500 0 000 7zM2.500 20c0-3.300 2.900-5.500 6.500-5.500s6.500 2.200 6.500 5.500M16 4.300a3.500 3.500 0 010 6.400M18 14.900c2.100.8 3.500 2.600 3.500 5.100',
   search: 'M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4', plus: 'M12 5v14M5 12h14', x: 'M6 6l12 12M18 6L6 18', check: 'M5 12.500l4.500 4.500L19 7.500',
+  bell: 'M6.500 16.500V11a5.500 5.500 0 0111 0v5.500l1.500 1.700H5zM10 20.700a2.200 2.200 0 004 0', meet: 'M3.500 8A1.500 1.500 0 015 6.500h8.500A1.500 1.500 0 0115 8v8a1.500 1.500 0 01-1.500 1.500H5A1.500 1.500 0 013.500 16zM15 10.800l5.500-3v8.400l-5.500-3', send: 'M20.500 3.500L10.500 13.500M20.500 3.500L14 20.500l-3.500-7-7-3.500z',
   lock: 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 017 0v3', back: 'M19 12H5M11 6l-6 6 6 6', next: 'M9 6l6 6-6 6', prev: 'M15 6l-6 6 6 6', go: 'M5 12h14M13 6l6 6-6 6',
   link: 'M10 14a4 4 0 006 .4l3-3a4 4 0 00-5.700-5.700l-1 1M14 10a4 4 0 00-6-.4l-3 3a4 4 0 005.700 5.700l1-1', note: 'M6 4h8l4 4v12H6zM14 4v4h4M9 13h6M9 16.500h4',
   chat: 'M4 6a2 2 0 012-2h12a2 2 0 012 2v8a2 2 0 01-2 2h-7l-5 4v-4a2 2 0 01-2-2z', copy: 'M9 9h10v11H9zM5 15V4h10', trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', edit: 'M4 20l1-4L16 5l3 3L8 19z',
@@ -78,14 +80,28 @@ export const Prog = ({ of: [done, all] }) => <div className="prog" aria-hidden="
 export const Tile = ({ icon, size }) => <span className={`tile ${size || ''}`} aria-hidden="true"><Icon n={size || icon} s={26} /></span>;
 export const When = ({ date }) => date && <time className="when"><b>{D(date).getDate()}</b>{mon(date)}</time>;
 export const Empty = ({ children, act }) => <div className="empty"><p>{children}</p>{act}</div>;
-export const Tabs = ({ items, value, onChange, label }) => <div className="tabs" role="tablist" aria-label={label}>{items.map(([k, t, n]) => <button key={k} type="button" role="tab" aria-selected={k === value} onClick={() => k !== value && smooth('tab', () => onChange(k))}>{t}{n > 0 && <span className="n">{n}</span>}</button>)}</div>;
+// Tabs. The mark slides from the old choice to the new one.
+export function Tabs({ items, value, onChange, label, className = 'tabs' }) {
+  const r = useRef(), at = useRef();
+  useLayoutEffect(() => {
+    const box = r.current, i = box.lastElementChild, put = (still) => { const b = box.querySelector('[aria-selected=true]'); if (!b) return; if (still) i.style.transition = 'none'; Object.assign(i.style, { width: b.offsetWidth + 'px', height: b.offsetHeight + 'px', transform: `translate(${b.offsetLeft}px, ${b.offsetTop}px)`, opacity: 1 }); if (still) { i.offsetWidth; i.style.transition = ''; } return b; };
+    const b = put(at.current === undefined || at.current === value); if (b && at.current !== value) box.scrollTo({ left: b.offsetLeft - (box.clientWidth - b.offsetWidth) / 2, behavior: at.current === undefined ? 'instant' : 'smooth' }); at.current = value;
+    const w = new ResizeObserver(() => { if (box.clientWidth !== wide) { wide = box.clientWidth; put(true); } }); let wide = box.clientWidth; w.observe(box); return () => w.disconnect();
+  }, [value, items.map((x) => x[1] + (x[2] || '')).join()]);
+  const [, font] = useState(0); useEffect(() => { document.fonts.status !== 'loaded' && document.fonts.ready.then(() => font(1)); }, []);
+  return <div className={className} role="tablist" aria-label={label} ref={r}>{items.map(([k, t, n]) => <button key={k} type="button" role="tab" aria-selected={k === value} onClick={() => k !== value && flow(() => onChange(k))}><em className="lb">{t}{n > 0 && <span className="n">{n}</span>}</em></button>)}<i className="mk" aria-hidden="true" /></div>;
+}
 export const Switch = ({ on, onChange, children }) => <button type="button" className="switch" role="switch" aria-checked={on} onClick={() => onChange(!on)}><i />{children}</button>;
 
 export function Dialog({ onClose, title, label, children, wide, foot, out }) {
   const r = useRef(), { bye: all, swap } = useStore(), [into] = useState(swap), bye = out ?? all;
   useEffect(() => { const d = r.current; if (!d.open) d.showModal(); const h = document.documentElement; h.style.setProperty('--sb', innerWidth - h.clientWidth + 'px'); h.classList.add('held'); return () => { document.documentElement.classList.remove('held'); }; }, []);
+  // On a phone, pull the top down to close it.
+  const pull = useRef(null), grab = (e) => { if (e.pointerType !== 'mouse' && innerWidth < 700) pull.current = { y: e.clientY, t: e.timeStamp, d: 0 }; };
+  const drag = (e) => { const p = pull.current; if (!p) return; const d = e.clientY - p.y; if (!p.on) { if (d < 8) return; p.on = true; p.y += 8; e.currentTarget.setPointerCapture(e.pointerId); } p.v = (d - p.d) / Math.max(1, e.timeStamp - p.t); p.d = d; p.t = e.timeStamp; r.current.style.translate = `0 ${Math.max(0, e.clientY - p.y)}px`; };
+  const drop = (e) => { const p = pull.current, d = r.current; pull.current = null; if (!p?.on) return; if (e.type === 'pointerup' && (p.d > 120 || (p.v > 0.6 && e.timeStamp - p.t < 80))) return onClose(); const y = d.style.translate; d.style.translate = ''; d.animate({ translate: [y, '0 0'] }, { duration: 260, easing: 'cubic-bezier(.2, .8, .2, 1)' }); };
   return <dialog ref={r} className={`${wide ? 'wide' : ''} ${bye ? 'bye' : ''} ${into ? 'swap' : ''}`} onCancel={(e) => { e.preventDefault(); onClose(); }} onMouseDown={(e) => { if (e.target === r.current) onClose(); }} aria-label={label || title}>
-    <div className="dlg"><div className="dlg-h">{typeof title === 'string' ? <h2>{title}</h2> : title}<IconBtn n="x" label="Close" onClick={onClose} /></div><div className="dlg-b">{children}</div>{foot && <div className="dlg-f">{foot}</div>}</div>
+    <Flow of={() => r.current}><div className="dlg"><div className="dlg-h" onPointerDown={grab} onPointerMove={drag} onPointerUp={drop} onPointerCancel={drop}>{typeof title === 'string' ? <h2>{title}</h2> : title}<IconBtn n="x" label="Close" onClick={onClose} /></div><div className="dlg-b">{children}</div>{foot && <div className="dlg-f">{foot}</div>}</div></Flow>
   </dialog>;
 }
 // group: for a row of buttons, where a real label would press the first one.
@@ -136,10 +152,10 @@ export function PersonSelect({ value, onChange, on = {}, none = 'Nobody yet', ..
   const groups = [['Founders', ok.filter((x) => x.is_founder)], ...S.spaceList.filter((s) => ['dept', 'campus'].includes(s.kind)).map((s) => [s.name, ok.filter((x) => !x.is_founder && S.placeOf(x) === s.id)]), ['Others', ok.filter((x) => !x.is_founder && !S.placeOf(x))]].filter(([, a]) => a.length);
   return <select value={value || ''} onChange={(e) => onChange(e.target.value || null)} {...p}><option value="">{none}</option>{groups.map(([g, a]) => <optgroup key={g} label={g}>{a.map((x) => <option key={x.id} value={x.id}>{x.id === S.me.id ? `${x.first} (you)` : x.first}{x.away ? ' (away)' : ''}</option>)}</optgroup>)}</select>;
 }
-export function PeoplePick({ value, onChange, on = {}, skip }) {
+export function PeoplePick({ value, onChange, on = {}, skip, label = 'Add a helper' }) {
   const { S } = useStore(), list = S.people.filter((p) => p.id !== skip && (value.includes(p.id) || S.canOpen(p, on)));
   return <div className="chips">{value.map((i) => <button key={i} type="button" className="chip on" onClick={() => onChange(value.filter((x) => x !== i))} aria-label={`Remove ${S.person[i]?.first}`}>{S.person[i]?.first}<Icon n="x" s={13} /></button>)}
-    <select className="chip pick-p" value="" aria-label="Add a helper" onChange={(e) => onChange([...value, e.target.value])}><option value="">Add someone</option>{list.filter((p) => !value.includes(p.id)).map((p) => <option key={p.id} value={p.id}>{p.first}</option>)}</select></div>;
+    <select className="chip pick-p" value="" aria-label={label} onChange={(e) => onChange([...value, e.target.value])}><option value="">Add someone</option>{list.filter((p) => !value.includes(p.id)).map((p) => <option key={p.id} value={p.id}>{p.first}</option>)}</select></div>;
 }
 
 export function Due({ t }) {
@@ -156,7 +172,7 @@ export const taskOn = (S, t) => (S.event[t.event_id] ? { event: S.event[t.event_
 export function Give({ t }) {
   const { S, act } = useStore();
   return <span className="give"><span aria-hidden="true">Give to someone<Icon n="next" s={13} /></span><PersonSelect value={null} none="Give to" on={taskOn(S, t)} aria-label={`Give to someone: ${t.text}`}
-    onChange={(who) => who && act({ op: 'set', kind: 'task', id: t.id, data: { who } }, { glide: true, ok: who === S.me.id ? 'It’s on your list' : `Given to ${S.person[who]?.first}`, undo: { op: 'set', kind: 'task', id: t.id, data: { who: null } } })} /></span>;
+    onChange={(who) => who && act({ op: 'set', kind: 'task', id: t.id, data: { who } }, { ok: who === S.me.id ? 'It’s on your list' : `Given to ${S.person[who]?.first}`, undo: { op: 'set', kind: 'task', id: t.id, data: { who: null } } })} /></span>;
 }
 const tickSub = (act, t, s) => act({ op: 'sub', id: t.id, sub: s.id, done: !s.done });
 const SubTick = ({ s, onClick }) => <button type="button" className={`stick ${s.done ? 'on' : ''}`} role="checkbox" aria-checked={s.done} aria-label={`${s.text}, done`} onClick={onClick}><Icon n="check" s={11} /></button>;
@@ -190,13 +206,13 @@ export function Task({ t, from, hideWho, give, short }) {
   const { S, open } = useStore(), n = S.comments[t.id]?.length, free = give && !t.who && S.live(t), see = () => open({ task: t.id });
   const main = <><button type="button" className="task-b" onClick={see}><span className="task-t">{t.text}</span></button>{t.about && (from || short ? <span className="task-d short" onClick={see}>{asText(t.about)}</span> : <div className="task-d" onClick={(e) => e.target.closest('a') || getSelection().toString() || see()}><Md text={t.about} /></div>)}<Subs t={t} short={from || short} />
     <span className="meta" onClick={see}>{!free && (!hideWho || t.who !== S.me.id) && <Who id={t.who} />}{t.helpers.length > 0 && <span>with {t.helpers.map((h) => (h === S.me.id ? 'you' : S.person[h]?.first)).filter(Boolean).join(', ')}</span>}{from && <span>{S.from(t)}</span>}{t.wait && !t.done_at && <span className="wait">Waiting for {t.wait}</span>}{n > 0 && <span className="cn"><Icon n="chat" s={14} />{n}</span>}</span></>;
-  return <li className={`task ${t.done_at ? 'done' : ''}`}><Tick t={t} /><div className="task-c">{main}{free && <Give t={t} />}</div><Due t={t} /></li>;
+  return <li data-f={t.id} className={`task ${t.done_at ? 'done' : ''}`}><Tick t={t} /><div className="task-c">{main}{free && <Give t={t} />}</div><Due t={t} /></li>;
 }
 export function Tasks({ list, from, hideWho, empty }) {
   const { S } = useStore(), [all, setAll] = useState(false);
   const a = sortTasks(S, list), open = a.filter(S.live), done = a.filter((t) => !S.live(t));
   return <>{open.length ? <ul className="tasks">{open.map((t) => <Task key={t.id} t={t} from={from} hideWho={hideWho} />)}</ul> : empty}
-    {done.length > 0 && <><button type="button" className="fold" aria-expanded={all} onClick={() => setAll(!all)}><Icon n="next" s={15} />{done.length} done</button>{all && <ul className="tasks">{done.map((t) => <Task key={t.id} t={t} from={from} hideWho={hideWho} />)}</ul>}</>}</>;
+    {done.length > 0 && <><button type="button" className="fold" aria-expanded={all} onClick={() => flow(() => setAll(!all))}><Icon n="next" s={15} />{done.length} done</button>{all && <ul className="tasks">{done.map((t) => <Task key={t.id} t={t} from={from} hideWho={hideWho} />)}</ul>}</>}</>;
 }
 
 const rich = (S, t) => t.split(/(@[\p{L}.]+|https?:\/\/\S+)/u).map((x, i) => (/^https?:/.test(x) ? <a key={i} href={x} target="_blank" rel="noreferrer">{host(x)}</a> : x[0] === '@' && S.people.some((p) => '@' + p.first.split(' ')[0] === x) ? <b key={i}>{x}</b> : x));
@@ -238,18 +254,21 @@ export function eventPath(S, e) {
 }
 
 export function Calendar({ items, onAdd, empty }) {
-  const { go } = useStore(), [m, setM] = useState(() => today().slice(0, 7)), [pickd, setPick] = useState(null);
+  const { go, path } = useStore(), [m, setM] = useKept('month ' + path, () => today().slice(0, 7)), [pickd, pick0] = useState(null), dir = useRef(''), g = useRef(), setPick = (d) => flow(() => pick0(d));
   const first = D(m + '-01'), start = new Date(first); start.setDate(1 - ((first.getDay() + 6) % 7));
   const map = useMemo(() => { const o = {}; for (const i of items) (o[i.date] ??= []).push(i); return o; }, [items]);
-  const move = (n) => { const d = new Date(first); d.setMonth(d.getMonth() + n); setM(iso(d).slice(0, 7)); setPick(null); };
+  const show = (to) => { dir.current = to > m ? 'fwd' : 'rev'; flow(() => { setM(to); pick0(null); }); }, move = (n) => { const d = new Date(first); d.setMonth(d.getMonth() + n); show(iso(d).slice(0, 7)); };
+  // On a touch screen, swipe to the next or the last month.
+  const sw = useRef(null), down = (e) => { sw.current = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, d: 0 } : null; }, slide = (e) => { const s = sw.current; if (!s) return; const x = e.touches[0].clientX - s.x, y = e.touches[0].clientY - s.y; if (!s.on && Math.abs(y) > 10 && Math.abs(y) > Math.abs(x)) { sw.current = null; return; } if (!s.on && Math.abs(x) < 10) return; s.on = true; s.d = x; g.current.style.translate = `${x * 0.45}px 0`; };
+  const up = () => { const s = sw.current, el = g.current; sw.current = null; if (!s?.on) return; const t = el.style.translate; el.style.translate = ''; if (Math.abs(s.d) > 55) move(s.d < 0 ? 1 : -1); else el.animate({ translate: [t, '0 0'] }, { duration: 240, easing: 'cubic-bezier(.2, .8, .2, 1)' }); };
   const weeks = Math.ceil((((first.getDay() + 6) % 7) + new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()) / 7);
   const days = Array.from({ length: weeks * 7 }, (_, i) => { const d = new Date(start); d.setDate(d.getDate() + i); return iso(d); });
   const inMonth = items.filter((i) => i.date.startsWith(m) && (!pickd || i.date === pickd)).sort((a, b) => a.date.localeCompare(b.date));
   const upcoming = items.filter((i) => i.date >= today() && i.tone !== 'taken' && i.tone !== 'faint').sort((a, b) => a.date.localeCompare(b.date))[0], jump = m === today().slice(0, 7) && upcoming && !upcoming.date.startsWith(m) ? upcoming : null;
-  const next = (kind) => <Btn kind={kind} onClick={() => { setM(jump.date.slice(0, 7)); setPick(null); }}>Next: {dayMon(jump.date)}</Btn>;
-  return <div className="cal"><div className="cal-h"><h3>{first.toLocaleDateString('en-GB', { month: 'long' })} <i>{first.getFullYear()}</i></h3><span>{jump && <span className="big-only">{next('quiet')}</span>}{m !== today().slice(0, 7) && <Btn kind="quiet" onClick={() => { setM(today().slice(0, 7)); setPick(null); }}>Today</Btn>}<IconBtn n="prev" label="Previous month" onClick={() => move(-1)} /><IconBtn n="next" label="Next month" onClick={() => move(1)} /></span></div>
+  const next = (kind) => <Btn kind={kind} onClick={() => show(jump.date.slice(0, 7))}>Next: {dayMon(jump.date)}</Btn>;
+  return <div className="cal"><div className="cal-h"><h3 key={m} className={dir.current}>{first.toLocaleDateString('en-GB', { month: 'long' })} <i>{first.getFullYear()}</i></h3><span>{jump && <span className="big-only">{next('quiet')}</span>}{m !== today().slice(0, 7) && <Btn kind="quiet" onClick={() => show(today().slice(0, 7))}>Today</Btn>}<IconBtn n="prev" label="Previous month" onClick={() => move(-1)} /><IconBtn n="next" label="Next month" onClick={() => move(1)} /></span></div>
     <div className="cal-w" aria-hidden="true">{['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => <span key={d}>{d}</span>)}</div>
-    <div className="cal-g">{days.map((d) => { const a = map[d] || [], off = !d.startsWith(m); return <div key={d} className={`day ${off ? 'off' : ''} ${d === today() ? 'is' : ''} ${pickd === d ? 'pick' : ''} ${a.some((x) => x.tone === 'taken') ? 'taken' : ''}`}>
+    <div className={`cal-g ${dir.current}`} key={m} ref={g} onTouchStart={down} onTouchMove={slide} onTouchEnd={up} onTouchCancel={up}>{days.map((d) => { const a = map[d] || [], off = !d.startsWith(m); return <div key={d} className={`day ${off ? 'off' : ''} ${d === today() ? 'is' : ''} ${pickd === d ? 'pick' : ''} ${a.some((x) => x.tone === 'taken') ? 'taken' : ''}`}>
       <button type="button" className="day-n" aria-label={`${dayMon(d)}, ${a.length ? plural(a.length, 'thing') : 'nothing on'}`} onClick={() => (matchMedia('(max-width: 699px)').matches ? setPick(pickd === d ? null : d) : onAdd?.(d))}><b>{+d.slice(8)}</b>{onAdd && <Icon n="plus" s={14} />}</button>
       {a.slice(0, 3).map((x) => (x.to ? <A key={x.id} to={x.to} className={`pill ${x.tone}`} title={x.label}>{x.icon && <Icon n={x.icon} s={14} />}{x.label}</A> : <span key={x.id} className={`pill ${x.tone}`}>{x.label}</span>))}{a.length > 3 && <small>{a.length - 3} more</small>}
       <span className="dots" aria-hidden="true">{a.slice(0, 4).map((x) => <i key={x.id} className={x.tone} />)}</span></div>; })}</div>

@@ -1,31 +1,13 @@
 'use client';
 // Dates, names and the shared store.
-import { createContext, useContext } from 'react';
-import { flushSync } from 'react-dom';
+import { createContext, useContext, useState } from 'react';
 import * as R from '@/lib/rules';
 
 export const Store = createContext(null);
 export const useStore = () => useContext(Store);
-
-// Changes what's on screen as one smooth move: 'deeper', 'back', 'page' or 'tab'.
-// The new screen is there at once and can be tapped straight away. A picture of the old one fades out on top of it.
-const FROM = { page: 'translateY(16px)', deeper: 'translateX(34px)', back: 'translateX(-34px)' };
-export function smooth(move, change) {
-  const old = document.querySelector('.main > .page') || document.querySelector('.gate.login');
-  if (!old || document.querySelector('.splash') || matchMedia('(prefers-reduced-motion: reduce)').matches) return change();
-  const box = document.createElement('div'), copy = old.cloneNode(true), y = old.parentElement.getBoundingClientRect().top, all = (n, q) => [...n.querySelectorAll(q)];
-  const vals = all(old, 'select, textarea, input').map((e) => e.value), slid = all(old, '.works, .views, .tabs, .path').map((e) => e.scrollLeft);
-  document.querySelectorAll('.ghost').forEach((e) => e.remove());
-  box.className = 'ghost'; box.inert = true; box.ariaHidden = 'true'; box.append(copy);
-  flushSync(change);
-  const main = document.querySelector('.main'), page = main?.querySelector(':scope > .page'); if (!page) return;
-  if (old.matches('.page')) { box.style.top = -main.getBoundingClientRect().top + 'px'; copy.style.marginTop = y + 'px'; main.append(box); } else { box.classList.add('all'); document.body.append(box); }
-  all(copy, 'select, textarea, input').forEach((e, i) => { e.value = vals[i]; }); all(copy, '.works, .views, .tabs, .path').forEach((e, i) => { e.scrollLeft = slid[i]; });
-  const gone = () => box.remove(), all4 = box.classList.contains('all');
-  box.animate({ opacity: [1, 0] }, { duration: all4 ? 420 : 170, easing: 'ease-out', fill: 'forwards' }).finished.then(gone, gone);
-  page.getAnimations().forEach((a) => a.cancel());
-  if (move !== 'tab') page.animate({ opacity: [0, 1], transform: [FROM[move], 'none'] }, { duration: 320, easing: 'cubic-bezier(.2, .8, .2, 1)' });
-}
+// A choice that is still there when you come back to the page: a tab, a month.
+export const kept = new Map();
+export function useKept(key, init) { const [v, set] = useState(() => (kept.has(key) ? kept.get(key) : typeof init === 'function' ? init() : init)); return [v, (x) => { kept.set(key, x); set(x); }]; }
 
 const pad = (n) => String(n).padStart(2, '0');
 export const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -40,6 +22,10 @@ export const wday = f({ weekday: 'short' });
 export const by = (s) => { const n = daysTo(s); return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n < 0 ? (n === -1 ? '1 day late' : `${-n} days late`) : n < 7 ? D(s).toLocaleDateString('en-GB', { weekday: 'long' }) : dayMon(s); };
 export const left = (s) => { const n = daysTo(s); return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n > 0 ? `in ${n} days` : n === -1 ? 'yesterday' : `${-n} days ago`; };
 export const ago = (t) => { const m = Math.round((Date.now() - new Date(t)) / 6e4); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : dayMon(iso(new Date(t))); };
+// Meetings carry a moment in time, shown in the hours of the device you're on.
+export const hour = (t) => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/\s/g, ' ').toLowerCase();
+export const dayOf = (t) => iso(new Date(t)), ends = (m) => +new Date(m.at) + m.minutes * 6e4, over = (m) => ends(m) < Date.now();
+export const lasts = (n) => (n < 60 ? `${n} min` : `${Math.floor(n / 60)} h${n % 60 ? ` ${n % 60} min` : ''}`);
 export const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 export const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
 
@@ -75,6 +61,7 @@ export function shape(s, just = new Set()) {
   const event = Object.fromEntries(events.map((e) => [e.id, e]));
   const post = Object.fromEntries(posts.map((p) => [p.id, p]));
   const task = Object.fromEntries(tasks.map((t) => [t.id, t]));
+  const meetings = [...s.meetings].sort((a, b) => new Date(a.at) - new Date(b.at)), meeting = Object.fromEntries(meetings.map((m) => [m.id, m]));
   const title = (p) => (p.pos !== 'member' && p.space_kind === 'campus' ? [POS[p.pos], spaces[p.space_id]?.name].filter(Boolean).join(', ') : p.title || (p.is_founder ? 'Founder' : p.pos === 'head' ? `Head of ${spaces[p.space_id]?.name || 'a team'}` : spaces[p.space_id]?.name || (p.space_kind ? 'Cinematy' : 'Not on a team yet')));
   // Someone's second role, once a founder has said yes.
   const seat = (a) => [POS[a.pos], spaces[a.space_id]?.name || 'another team'].join(', '), placeOf = (p) => R.roles(p).map((r) => r.space_id).find((id) => spaces[id]?.open);
@@ -86,11 +73,12 @@ export function shape(s, just = new Set()) {
     if (on.space) return R.inSpace(p, on.space);
     if (on.event) return R.seesEvent(p, on.event);
     if (on.post) return R.seesPost(p, on.post);
+    if (on.meeting) return R.seesMeeting(p, on.meeting, event[on.meeting.event_id], spaces[on.meeting.space_id]);
     if (on.task) return R.onTask(p, on.task) || (on.task.event_id ? !!event[on.task.event_id] && R.seesEvent(p, event[on.task.event_id]) : !!spaces[on.task.space_id] && R.inSpace(p, spaces[on.task.space_id]));
     return true;
   };
   const comments_list = (since) => s.comments.filter((c) => new Date(c.at) > new Date(since));
-  return { ...s, events, posts, tasks, comments_list, allStages: ['Idea', ...s.stages, 'Posted'], spaceList: all.filter((x) => x.open), spaces, people, person, me, comments, event, post, task, title, seat, placeOf, late, live, from, spaceTo, canOpen, my: (id) => R.home(me, id),
+  return { ...s, meetings, meeting, runs: (m) => R.runsMeeting(me, m, event[m.event_id]), events, posts, tasks, comments_list, allStages: ['Idea', ...s.stages, 'Posted'], spaceList: all.filter((x) => x.open), spaces, people, person, me, comments, event, post, task, title, seat, placeOf, late, live, from, spaceTo, canOpen, my: (id) => R.home(me, id),
     can: { core: R.isCore(me), team: R.isTeam(me), posts: R.canApprovePosts(me), events: R.canApproveEvents(me), manageAll: R.canManageAll(me), propose: R.canPropose(me), add: R.canManageAll(me) || R.isCampusHead(me) || R.isDeptHead(me), addTo: (id) => R.canManageAll(me) || R.leads(me, id), asks: (id) => R.asksRole(me, id), proposeFor: (id) => R.proposesFor(me, id), campus: (want) => R.campusOf(me, want), proposeCampus: (want) => R.proposeCampus(me, want), pick: (p) => R.picksIdeas(me, p), manage: (p) => R.manages(me, p) } };
 }
 const rank = (S) => (t) => (!S.live(t) ? 9e9 : S.late(t) ? -1e6 + daysTo(t.due) : t.due ? daysTo(t.due) : 1e6);

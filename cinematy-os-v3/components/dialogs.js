@@ -1,8 +1,11 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useStore, CAMPUS_POS, POS, SIZES, dayMon, iso, today, by, openOf } from './lib';
+import { useStore, CAMPUS_POS, POS, SIZES, dayMon, iso, today, by, openOf, over, hour, dayOf } from './lib';
 import { uid } from './guess';
 import * as R from '@/lib/rules';
+import { MeetFields, blank, meetData } from './Meetings';
+import { NotifySettings, mySub } from './notify';
+import { Remind } from './Remind';
 import { A, Auto, RichAuto, Rich, Btn, Comments, Dialog, Face, Field, Icon, PeoplePick, PersonSelect, SubList, Switch, Tabs, TaskSubs, Tile, taskOn } from './ui';
 
 const KINDS = ['Reel', 'Post', 'Carousel', 'Story', 'Podcast', 'Other'];
@@ -17,23 +20,24 @@ export function Add({ onClose, at }) {
   const [k, setK] = useState(at.kind || 'task'), draft = useRef('');
   const spaces = S.spaceList, events = S.events.filter((e) => ['on', 'asked'].includes(e.status));
   const mine = S.me.is_founder || S.can.core ? S.spaceList.find((s) => s.kind === 'core')?.id : S.me.space_id;
-  const [o, setO] = useState({ text: '', about: '', subs: [], who: at.who || null, helpers: [], due: null, for: at.event_id ? 'e' + at.event_id : at.space_id ? 's' + at.space_id : 's' + mine, step: at.step, name: '', date: at.date || null, place: '', lead_id: S.can.core ? null : S.me.id, steps: 'Plan, Promote', shared: [], size: 'minor', title: '', idea: '', kind: 'Reel', event_id: at.event_id || null, space_id: at.space_id || null, ...at.keep });
+  const [o, setO] = useState({ text: '', about: '', subs: [], who: at.who || null, helpers: [], due: null, for: at.event_id ? 'e' + at.event_id : at.space_id ? 's' + at.space_id : 's' + mine, step: at.step, name: '', date: at.date || null, place: '', lead_id: S.can.core ? null : S.me.id, steps: 'Plan, Promote', shared: [], size: 'minor', ...blank(at), title: '', idea: '', kind: 'Reel', event_id: at.event_id || null, space_id: at.space_id || null, ...at.keep });
   const u = (x) => setO((p) => ({ ...p, ...x })), ev = o.for[0] === 'e' ? S.event[o.for.slice(1)] : null, sp = o.for[0] === 's' ? S.spaces[o.for.slice(1)] : null;
   const campus = S.spaceList.filter((s) => s.kind === 'campus'), mayAsk = S.can.core ? campus : campus.filter((c) => S.can.proposeFor(c.id)), evCampus = S.can.core ? campus.find((c) => c.id === o.space_id) : S.spaces[S.can.proposeCampus(o.space_id)];
   const save = (e) => {
     e.preventDefault(); const id = uid();
-    const data = k === 'task' ? { text: o.text, about: o.about, subs: [...o.subs.map((x) => x.text), draft.current], who: o.who, helpers: o.helpers, due: o.due, ...(ev ? { event_id: ev.id, step: ev.steps.includes(o.step) ? o.step : ev.steps[0] } : { space_id: sp?.id }) } : k === 'event' ? { name: o.name, date: o.date, place: o.place, lead_id: o.lead_id, steps: o.steps, shared: o.shared, size: o.size, space_id: evCampus?.id || null } : { title: o.title, idea: o.idea, kind: o.kind, date: at.kind === 'post' ? at.date : null, event_id: o.event_id, who: null, space_id: S.can.team ? o.space_id : S.can.campus(o.space_id) };
+    const data = k === 'task' ? { text: o.text, about: o.about, subs: [...o.subs.map((x) => x.text), draft.current], who: o.who, helpers: o.helpers, due: o.due, ...(at.meeting_id ? { meeting_id: at.meeting_id } : {}), ...(ev ? { event_id: ev.id, step: ev.steps.includes(o.step) ? o.step : ev.steps[0] } : { space_id: sp?.id }) } : k === 'meeting' ? { ...meetData(o), ...(o.with[0] === 'e' ? { event_id: o.with.slice(1) } : o.with[0] === 's' ? { space_id: o.with.slice(1) } : {}) } : k === 'event' ? { name: o.name, date: o.date, place: o.place, lead_id: o.lead_id, steps: o.steps, shared: o.shared, size: o.size, space_id: evCampus?.id || null } : { title: o.title, idea: o.idea, kind: o.kind, date: at.kind === 'post' ? at.date : null, event_id: o.event_id, who: null, space_id: S.can.team ? o.space_id : S.can.campus(o.space_id) };
     const kept = { ...o, subs: k === 'task' ? data.subs.filter((x) => x?.trim()).map((text) => ({ id: uid(), text, done: false })) : [] };
-    act({ op: 'add', kind: k, id, data }, { ok: k === 'task' ? 'Task added' : k === 'post' ? 'Idea added' : !S.can.core ? 'Sent to the Head of Events for a yes' : 'Event added' })
+    act({ op: 'add', kind: k, id, data }, { ok: k === 'task' ? 'Task added' : k === 'meeting' ? (data.people.length > 1 ? 'Everyone has been invited' : 'Meeting added') : k === 'post' ? 'Idea added' : !S.can.core ? 'Sent to the Head of Events for a yes' : 'Event added' })
       .then((r) => { if (!r) open({ add: { ...at, kind: k, keep: kept } }); }); // it didn't save: everything typed is back
-    draft.current = ''; if (k === 'event') go(`/events/${id}`); else if (k === 'post') go(`/content/${id}`); else onClose();
+    if (k === 'meeting' && S.google === 'on' && o.meet && !o.link.trim()) act({ op: 'meet', id });
+    draft.current = ''; if (k === 'meeting') go(`/meetings/${id}`); else if (k === 'event') go(`/events/${id}`); else if (k === 'post') go(`/content/${id}`); else onClose();
   };
   if (unplaced) return <Dialog title="Almost there" onClose={onClose}><p>Someone needs to put you on a team first. Ask a founder or People Operations.</p></Dialog>;
-  const kinds = [['task', 'Task'], ...(canE ? [['event', 'Event']] : []), ['post', 'Content idea']];
-  const line = (text) => ({ id: String(Math.random()), text, done: false }), label = k === 'task' ? 'Add task' : k === 'post' ? 'Add idea' : S.can.core ? 'Add event' : 'Send for a yes';
-  return <Dialog wide={k === 'task'} title={at.kind ? { task: 'Add a task', event: S.can.core ? 'Add an event' : 'Propose an event', post: 'Add an idea' }[k] : 'What are you adding?'} onClose={onClose} foot={<><Btn kind="quiet" onClick={onClose}>Cancel</Btn><button form="add" className="btn red big">{label}</button></>}>
+  const kinds = [['task', 'Task'], ...(canE ? [['event', 'Event']] : []), ['post', 'Content idea'], ['meeting', 'Meeting']];
+  const line = (text) => ({ id: String(Math.random()), text, done: false }), label = k === 'task' ? 'Add task' : k === 'meeting' ? 'Add meeting' : k === 'post' ? 'Add idea' : S.can.core ? 'Add event' : 'Send for a yes';
+  return <Dialog wide={k === 'task' || k === 'meeting'} title={at.kind ? { task: 'Add a task', event: S.can.core ? 'Add an event' : 'Propose an event', post: 'Add an idea', meeting: 'Add a meeting' }[k] : 'What are you adding?'} onClose={onClose} foot={<><Btn kind="quiet" onClick={onClose}>Cancel</Btn><button form="add" className="btn red big">{label}</button></>}>
     {!at.kind && <Tabs label="What to add" value={k} onChange={setK} items={kinds} />}
-    <form id="add" onSubmit={save} className={k === 'task' ? 'td' : 'box form'}>
+    <form id="add" onSubmit={save} className={k === 'task' || k === 'meeting' ? 'td' : 'box form'}>
     {k === 'task' && <><div className="td-main box form"><Field label="Headline"><input className="xl" autoFocus={!!at.kind} required maxLength={300} value={o.text} onChange={(e) => u({ text: e.target.value })} placeholder="What needs doing, in one line" /></Field>
       <Field group label="Context"><Rich label="Context" rows={3} value={o.about} onChange={(about) => u({ about })} placeholder="Why it matters, and anything to know first" /></Field>
       <Field group label="Sub-tasks"><SubList items={o.subs} draft={draft} onAdd={(a) => setO((p) => ({ ...p, subs: [...p.subs, ...a.map(line)].slice(0, 30) }))} onText={(x, text) => u({ subs: o.subs.map((y) => (y.id === x.id ? { ...y, text } : y)) })} onRemove={(x) => u({ subs: o.subs.filter((y) => y.id !== x.id) })} /></Field></div>
@@ -42,6 +46,7 @@ export function Add({ onClose, at }) {
       <Field label="Who’s on it"><PersonSelect value={o.who} on={ev ? { event: ev } : { space: sp }} onChange={(who) => u({ who })} /></Field>
       <Field group label="By when"><Dates value={o.due} onChange={(due) => u({ due })} /></Field>
       <Field group label="Helping"><PeoplePick value={o.helpers} skip={o.who} on={ev ? { event: ev } : { space: sp }} onChange={(helpers) => u({ helpers })} /></Field></div></>}
+    {k === 'meeting' && <MeetFields o={o} u={u} fresh auto={!!at.kind} />}
     {k === 'event' && <><Field label="Name"><input className="xl" autoFocus required maxLength={120} value={o.name} onChange={(e) => u({ name: e.target.value })} placeholder="What’s it called?" /></Field>
       <SizePick value={o.size} onChange={(size) => u({ size })} />
       <div className="grid2"><Field label="Date" hint="Leave it empty if it isn’t fixed."><input type="date" value={o.date || ''} onChange={(e) => u({ date: e.target.value || null })} /></Field><Field label="Place"><input value={o.place} onChange={(e) => u({ place: e.target.value })} placeholder="Where" /></Field></div>
@@ -67,6 +72,7 @@ export function TaskDialog({ id, onClose }) {
       <section className="td-side box form"><Field label="Who’s on it"><PersonSelect value={t.who} on={on} onChange={(who) => set({ who })} /></Field><Field label="By when"><Auto kind="task" id={id} field="due" line type="date" label="By when" /></Field>
         {e && e.steps.length > 1 && <Field group label="Part of"><div className="chips">{e.steps.map((s) => <button key={s} type="button" className={`chip ${t.step === s ? 'on' : ''}`} onClick={() => set({ step: s })}>{s}</button>)}</div></Field>}
         <Field group label="Helping"><PeoplePick value={t.helpers} skip={t.who} on={on} onChange={(helpers) => set({ helpers })} /></Field>
+        <Remind t={t} />
         <Field label="Stuck? Say what you’re waiting for"><Auto kind="task" id={id} field="wait" line placeholder="Nothing, all good" /></Field></section>
       <section className="td-talk box"><h3 className="dlg-s">Comments</h3><Comments kind="task" id={id} on={on} /></section></div></Dialog>;
 }
@@ -127,12 +133,13 @@ function TasksOf({ id }) {
 export function MeDialog({ onClose }) {
   const { S, act, say, signOut, load } = useStore(), id = S.me.id, [pw, setPw] = useState(false), [err, setErr] = useState('');
   const [theme, setT] = useState(() => { try { return localStorage.getItem('cos-theme') || 'auto'; } catch { return 'auto'; } });
-  const pick = (t) => { setT(t); try { t === 'auto' ? localStorage.removeItem('cos-theme') : localStorage.setItem('cos-theme', t); } catch {} window.__theme?.(); if (t !== 'auto') document.documentElement.dataset.theme = t; };
-  const change = async (e) => { e.preventDefault(); const f = new FormData(e.currentTarget); const r = await fetch('/api/auth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'password', current: f.get('current'), next: f.get('next') }) }).catch(() => null), d = await r?.json(); if (!r?.ok) return setErr(d?.error || 'No connection. Try again.'); setPw(false); setErr(''); say('Password changed. Other devices are signed out.'); };
+  const pick = (t) => { const h = document.documentElement; h.classList.add('theming'); setTimeout(() => h.classList.remove('theming'), 380); setT(t); try { t === 'auto' ? localStorage.removeItem('cos-theme') : localStorage.setItem('cos-theme', t); } catch {} window.__theme?.(); if (t !== 'auto') document.documentElement.dataset.theme = t; };
+  const change = async (e) => { e.preventDefault(); const f = new FormData(e.currentTarget); const r = await fetch('/api/auth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'password', current: f.get('current'), next: f.get('next'), endpoint: (await mySub().catch(() => null))?.endpoint }) }).catch(() => null), d = await r?.json(); if (!r?.ok) return setErr(d?.error || 'No connection. Try again.'); setPw(false); setErr(''); say('Password changed. Other devices are signed out.'); };
   return <Dialog title="You" onClose={onClose} foot={<Btn kind="line" onClick={signOut}>Sign out</Btn>}><div className="who-big"><Face id={id} s={64} /><div><b>{S.me.name}</b><small>{S.title(S.me)}</small></div></div>
     <div className="box form"><Field label="Name"><Auto kind="person" id={id} field="name" line label="Name" /></Field><div className="grid2"><Field label="Phone"><Auto kind="person" id={id} field="phone" line type="tel" label="Phone" /></Field><Field label="Email"><Auto kind="person" id={id} field="email" line type="email" label="Email" /></Field></div>
       <Switch on={S.me.away} onChange={(away) => act({ op: 'set', kind: 'person', id, data: { away } }, { ok: away ? 'You’re marked as away' : 'Welcome back' })}>I’m away (exams, travel). My tasks won’t show as late.</Switch>
       <div className="field"><span>Look</span><Tabs label="Look" value={theme} onChange={pick} items={[['auto', 'Same as my device'], ['light', 'Light'], ['dark', 'Dark']]} /></div></div>
+    <NotifySettings />
     {pw ? <form className="box form" onSubmit={change}><Field label="Current password"><input name="current" type="password" autoComplete="current-password" required autoFocus /></Field><Field label="New password" hint="At least 8 characters."><input name="next" type="password" autoComplete="new-password" minLength={8} required /></Field>{err && <p className="err" role="alert">{err}</p>}<div className="end"><Btn kind="quiet" onClick={() => setPw(false)}>Cancel</Btn><button className="btn dark">Change password</button></div></form> : <Btn kind="quiet" icon="lock" onClick={() => setPw(true)}>Change password</Btn>}</Dialog>;
 }
 // Everything the sidebar has that the phone's bottom bar doesn't.
@@ -141,7 +148,7 @@ export function More({ onClose }) {
   const Row = ({ n, children, note, ...p }) => <li><button type="button" {...p}><Tile icon={n} /><span>{children}</span>{note && <small>{note}</small>}<Icon n="next" s={16} /></button></li>;
   const Group = ({ title, list }) => list.length > 0 && <><h3>{title}</h3><ul className="box">{list.map((s) => <Row key={s.id} n={s.icon} onClick={() => go(S.spaceTo(s))}>{s.name}</Row>)}</ul></>;
   return <Dialog title="More" onClose={onClose}><div className="more"><button type="button" className="box more-me" onClick={() => open({ me: true })}><Face id={S.me.id} s={48} /><span><b>{S.me.name}</b><small>{S.title(S.me)}</small></span><Icon n="next" s={16} /></button>
-    <ul className="box"><Row n="people" onClick={() => go('/people')} note={S.people.length}>People</Row><Row n="search" onClick={() => open({ search: true })}>Search</Row></ul>
+    <ul className="box"><Row n="meet" onClick={() => go('/meetings')} note={S.meetings.filter((m) => !over(m)).length || null}>Meetings</Row><Row n="people" onClick={() => go('/people')} note={S.people.length}>People</Row><Row n="search" onClick={() => open({ search: true })}>Search</Row></ul>
     <Group title="Spaces" list={sp(['founders', 'core'])} /><Group title={S.can.core ? 'Own teams' : 'Your team'} list={sp(['dept'])} /><Group title={S.can.core ? 'Campus teams' : 'Your campus'} list={sp(['campus'])} /><ul className="box last"><Row n="out" onClick={signOut}>Sign out</Row></ul></div></Dialog>;
 }
 export function Search({ onClose }) {
@@ -149,9 +156,9 @@ export function Search({ onClose }) {
   const hits = useMemo(() => {
     const w = v.toLowerCase().trim().split(/\s+/).filter(Boolean); if (!w.length) return [];
     const ok = (...t) => { const x = t.filter(Boolean).join(' ').replace(/[*\\]/g, '').toLowerCase(); return w.every((y) => x.includes(y)); };
-    return [...S.events.filter((e) => ok(e.name, e.place, e.about)).map((e) => ['Event', e.name, e.date ? dayMon(e.date) : 'No date', () => go(`/events/${e.id}`)]), ...S.spaceList.filter((s) => ok(s.name)).map((s) => ['Space', s.name, '', () => go(S.spaceTo(s))]), ...S.people.filter((p) => ok(p.name, S.title(p))).map((p) => ['Person', p.name, S.title(p), () => open({ person: p.id })]), ...S.posts.filter((p) => ok(p.title, p.idea, p.caption, p.script)).map((p) => ['Content', p.title, p.stage, () => go(`/content/${p.id}`)]), ...S.tasks.filter((t) => ok(t.text, t.about, t.wait, ...t.subs.map((x) => x.text))).map((t) => [t.done_at ? 'Done' : 'Task', t.text, S.from(t), () => open({ task: t.id })]), ...S.pins.filter((p) => ok(p.title, p.body, p.url)).map((p) => ['Note', p.title || p.url, S.from(p), () => open({ note: p.id })]), ...S.files.filter((f) => ok(f.title)).map((f) => [f.kind === 'doc' ? 'Doc' : 'Sheet', f.title || 'Untitled', S.from(f), () => go(`/files/${f.id}`)])].slice(0, 30);
+    return [...S.events.filter((e) => ok(e.name, e.place, e.about)).map((e) => ['Event', e.name, e.date ? dayMon(e.date) : 'No date', () => go(`/events/${e.id}`)]), ...S.spaceList.filter((s) => ok(s.name)).map((s) => ['Space', s.name, '', () => go(S.spaceTo(s))]), ...S.people.filter((p) => ok(p.name, S.title(p))).map((p) => ['Person', p.name, S.title(p), () => open({ person: p.id })]), ...S.meetings.filter((m) => ok(m.title, m.agenda, m.notes, m.decisions, m.place)).map((m) => ['Meeting', m.title, `${dayMon(dayOf(m.at))}, ${hour(m.at)}`, () => go(`/meetings/${m.id}`)]), ...S.posts.filter((p) => ok(p.title, p.idea, p.caption, p.script)).map((p) => ['Content', p.title, p.stage, () => go(`/content/${p.id}`)]), ...S.tasks.filter((t) => ok(t.text, t.about, t.wait, ...t.subs.map((x) => x.text))).map((t) => [t.done_at ? 'Done' : 'Task', t.text, S.from(t), () => open({ task: t.id })]), ...S.pins.filter((p) => ok(p.title, p.body, p.url)).map((p) => ['Note', p.title || p.url, S.from(p), () => open({ note: p.id })]), ...S.files.filter((f) => ok(f.title)).map((f) => [f.kind === 'doc' ? 'Doc' : 'Sheet', f.title || 'Untitled', S.from(f), () => go(`/files/${f.id}`)])].slice(0, 30);
   }, [v, S]);
-  return <Dialog title="Search" onClose={onClose}><div className="box srch"><Icon n="search" s={20} /><input autoFocus value={v} onChange={(e) => { setV(e.target.value); setI(0); }} placeholder="Events, people, tasks, posts, docs" aria-label="Search" onKeyDown={(e) => { if (e.key === 'ArrowDown') { e.preventDefault(); setI(Math.min(i + 1, hits.length - 1)); } else if (e.key === 'ArrowUp') { e.preventDefault(); setI(Math.max(i - 1, 0)); } else if (e.key === 'Enter') { e.preventDefault(); hits[i]?.[3](); } }} /></div>
+  return <Dialog title="Search" onClose={onClose}><div className="box srch"><Icon n="search" s={20} /><input autoFocus value={v} onChange={(e) => { setV(e.target.value); setI(0); }} placeholder="Events, people, tasks, meetings, docs" aria-label="Search" onKeyDown={(e) => { if (e.key === 'ArrowDown') { e.preventDefault(); setI(Math.min(i + 1, hits.length - 1)); } else if (e.key === 'ArrowUp') { e.preventDefault(); setI(Math.max(i - 1, 0)); } else if (e.key === 'Enter') { e.preventDefault(); hits[i]?.[3](); } }} /></div>
     {hits.length ? <ul className="box rows hits">{hits.map((h, n) => <li key={n}><button type="button" className={n === i ? 'on' : ''} onMouseEnter={() => setI(n)} onClick={h[3]}><small>{h[0]}</small><span><b>{h[1]}</b>{h[2] && <small>{h[2]}</small>}</span></button></li>)}</ul> : <p className="quiet">{v.trim() ? 'Nothing found. Try fewer words.' : 'Type a few letters.'}</p>}</Dialog>;
 }
 export function StageDialog({ onClose }) {

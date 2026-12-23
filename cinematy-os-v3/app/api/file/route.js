@@ -1,11 +1,13 @@
 import { json, me, sameSite } from '@/lib/auth';
 import { Oops } from '@/lib/ops';
 import { change, read } from '@/lib/files';
+import { flush } from '@/lib/later';
+import { after } from 'next/server';
 export const dynamic = 'force-dynamic';
 const answer = async (f, sorry) => {
   const u = await me();
   if (!u) return json({ error: 'Please sign in.' }, 401);
-  try { return json(await f(u)); } catch (e) {
+  try { const r = await f(u); if (u.out) after(() => flush(u)); return json(r); } catch (e) {
     if (e instanceof Oops) return json({ error: e.message }, 400);
     console.error(e); return json({ error: sorry }, 500);
   }

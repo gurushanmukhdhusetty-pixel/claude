@@ -4,6 +4,10 @@ import { q, PERSON } from './db';
 import { hash, okPass, okUser } from './auth';
 import * as R from './rules';
 import { starter } from './sheet';
+import { aboutThem, later, short, tell, when } from './tell';
+import { meetingJob, taskJob } from './later';
+import { hello, okEndpoint } from './push';
+import * as google from './google';
 
 export class Oops extends Error {}
 export const no = (m) => { throw new Oops(m); };
@@ -20,6 +24,11 @@ const Steps = (v) => { const a = [...new Set((Array.isArray(v) ? v : String(v ||
 const Lines = (v) => { const seen = new Set(); return (Array.isArray(v) ? v : []).map((x) => ({ id: isId(x?.id) && !seen.has(x.id) && seen.add(x.id) ? x.id : randomUUID(), text: S(200)(typeof x === 'object' ? x?.text : x), done: false })).filter((x) => x.text).slice(0, 30); };
 export const KINDS = ['Reel', 'Post', 'Carousel', 'Story', 'Podcast', 'Other'];
 const POS = R.POSTS;
+const At = (v) => { const t = typeof v === 'string' ? Date.parse(v) : NaN; return t > Date.parse('2020-01-01') && t < Date.parse('2100-01-01') ? new Date(t).toISOString() : null; };
+const Crowd = (v) => [...new Set((Array.isArray(v) ? v : []).filter(isId))].slice(0, 100);
+const first = (u) => u.name.split(' ')[0];
+const LINK = { event: '/events/', post: '/content/', task: '/?task=', space: '/spaces/', file: '/files/', meeting: '/meetings/', person: '/?person=' }, link = (kind, id) => LINK[kind] + id;
+const called = (kind, x) => short(x.name || x.title || x.text || (kind === 'file' ? `an untitled ${x.kind}` : ''), 70);
 
 const T = {
   event: ['v3_events', { name: S(120), date: D, place: S(160), about: S(20000), lead_id: U, steps: Steps, shared: Us, size: (v) => (R.SIZES.includes(v) ? v : 'minor') }, 'name'],
@@ -27,11 +36,12 @@ const T = {
   post: ['v3_posts', { title: S(140), kind: (v) => (KINDS.includes(v) ? v : 'Reel'), event_id: U, who: U, date: D, idea: S(20000), script: S(60000), shoot_date: D, shoot_place: S(160), crew: S(600), editor: U, drive: Url, caption: S(4000), live_url: Url }, 'title'],
   pin: ['v3_pins', { title: S(140), body: S(20000), url: Url }, null],
   file: ['v3_files', { title: S(140) }, null],
+  meeting: ['v3_meetings', { title: S(140), at: At, minutes: (v) => Math.min(720, Math.max(5, Math.round(Number(v)) || 30)), place: S(160), link: Url, agenda: S(20000), notes: S(60000), decisions: S(20000), came: Crowd, people: Crowd, every: (v) => (['week', 'two', 'month'].includes(v) ? v : '') }, 'title'],
   person: ['v3_people', { name: S(80), title: S(80), space_id: U, pos: S(20), phone: S(30), email: S(120), away: (v) => v === true }, 'name'],
   space: ['v3_spaces', { name: S(80), about: S(2000) }, 'name'],
   comment: ['v3_comments', {}, null],
 };
-const LONG = new Set(['about', 'idea', 'script', 'caption', 'body']);
+const LONG = new Set(['about', 'idea', 'script', 'caption', 'body', 'agenda', 'notes', 'decisions']);
 export const row = async (table, id) => (isId(id) ? (await q(`SELECT * FROM ${table} WHERE id = $1`, [id]))[0] : null) || no('That item is no longer here. Refresh to see the latest.');
 const pick = (kind, data) => { const o = {}; for (const [k, f] of Object.entries(T[kind][1])) if (data && k in data) o[k] = f(data[k]); return o; };
 
@@ -40,7 +50,31 @@ export async function parentOk(u, x) {
   if (x.event_id) { const e = await row('v3_events', x.event_id); return !e.gone && R.seesEvent(u, e); }
   return !!x.space_id && R.inSpace(u, await row('v3_spaces', x.space_id));
 }
+const parents = async (x) => [x.event_id ? await row('v3_events', x.event_id) : null, x.space_id ? await row('v3_spaces', x.space_id) : null];
+// Tells, for one thing, who can open it. Nobody hears about something they can't see.
+async function seer(kind, x) {
+  if (kind === 'event') return (p) => R.seesEvent(p, x);
+  if (kind === 'post') return (p) => R.seesPost(p, x);
+  if (kind === 'space') return (p) => R.inSpace(p, x);
+  const [e, s] = await parents(x), at = (p) => (e ? R.seesEvent(p, e) : !!s && R.inSpace(p, s));
+  return kind === 'meeting' ? (p) => R.seesMeeting(p, x, e, s) : kind === 'task' ? (p) => R.onTask(p, x) || at(p) : at;
+}
+const taskNews = (u, x, was = {}) => {
+  if (x.done_at) return;
+  const t = short(x.text), l = link('task', x.id);
+  if (x.who && x.who !== was.who) tell(u, [x.who], 'tasks', `${first(u)} gave you a task`, l, t);
+  const h = (x.helpers || []).filter((i) => !(was.helpers || []).includes(i) && i !== was.who); if (h.length) tell(u, h, 'tasks', `${first(u)} asked you to help`, l, t);
+};
+const coming = (m) => Date.parse(m.at) > Date.now();
+const nudge = (u, m) => { const j = meetingJob(m); if (j.at > Date.now()) later(u, j); };
+// Only people you can already see can be invited.
+async function guests(u, ids, had = []) {
+  const extra = ids.filter((i) => i !== u.id && !had.includes(i)); if (!extra.length) return;
+  const { state } = await import('./state'), ok = new Set((await state(u)).people.map((p) => p.id));
+  if (extra.some((i) => !ok.has(i))) no('That person is no longer on the team.');
+}
 async function mayEdit(u, kind, x) {
+  if (kind === 'meeting') return R.runsMeeting(u, x, (await parents(x))[0]);
   if (kind === 'event') return R.isCore(u) || x.lead_id === u.id || R.proposesFor(u, x.space_id);
   if (kind === 'post') return R.seesPost(u, x);
   if (kind === 'task') return R.onTask(u, x) || parentOk(u, x);
@@ -102,9 +136,19 @@ const OPS = {
     } else if (kind === 'task' || kind === 'pin' || kind === 'file') {
       o.event_id = U(data.event_id); o.space_id = o.event_id ? null : U(data.space_id);
       if (!(await parentOk(u, o))) no(DENY);
-      if (kind === 'task') o.subs = JSON.stringify(Lines(data.subs));
+      if (kind === 'task') {
+        o.subs = JSON.stringify(Lines(data.subs));
+        if (isId(data.meeting_id)) { const m = await row('v3_meetings', data.meeting_id); if (!(await seer('meeting', m))(u)) no(DENY); o.meeting_id = m.id; }
+      }
       if (kind === 'file') { o.kind = data.kind === 'sheet' ? 'sheet' : 'doc'; o.updated_by = u.id; if (o.kind === 'sheet') o.data = JSON.stringify(starter(data.start, () => randomUUID().slice(0, 8))); }
       if (kind === 'pin' && !o.title && !o.body && !o.url) no('Write something first.');
+    } else if (kind === 'meeting') {
+      if (!u.space_id && !u.is_founder) no('Someone needs to put you on a team first.');
+      if (!o.at) no('Pick a day and a time.');
+      o.event_id = U(data.event_id); o.space_id = o.event_id ? null : U(data.space_id);
+      if ((o.event_id || o.space_id) && !(await parentOk(u, o))) no(DENY);
+      o.people = [...new Set([u.id, ...(o.people || [])])]; await guests(u, o.people);
+      o.answers = JSON.stringify({ [u.id]: 'yes' });
     } else if (kind === 'person') {
       if (!R.canManageAll(u) && !R.isCampusHead(u) && !R.isDeptHead(u)) no(DENY);
       o.space_id ??= null; await checkPlace(u, o);
@@ -114,6 +158,9 @@ const OPS = {
     }
     await refs(u, kind, o);
     await insert(table, { id, ...o, ...('created_by' in o || ['person', 'space'].includes(kind) ? {} : { created_by: u.id }) });
+    if (kind === 'task') taskNews(u, { ...o, id });
+    if (kind === 'event') { if (o.status === 'asked') tell(u, R.canApproveEvents, 'yes', `${first(u)} proposed an event`, link('event', id), short(o.name)); else if (o.lead_id) tell(u, [o.lead_id], 'tasks', 'You’re leading an event', link('event', id), short(o.name)); }
+    if (kind === 'meeting' && coming(o)) { tell(u, o.people, 'meet', `${first(u)} invited you to a meeting`, link('meeting', id), `${short(o.title, 70)} · ${when(o.at)}`); nudge(u, { ...o, id }); }
     return { id };
   },
 
@@ -122,11 +169,26 @@ const OPS = {
     const [table, , need] = T[kind], x = await row(table, id), o = pick(kind, data);
     if (x.gone) no('That was deleted. Undo the delete first.');
     if (kind === 'person' && x.id === u.id && !R.manages(u, x)) { for (const k of Object.keys(o)) if (!['name', 'phone', 'email', 'away'].includes(k)) delete o[k]; }
-    else if (!(await mayEdit(u, kind, x))) no(DENY);
+    else if (!(await mayEdit(u, kind, x))) {
+      // Everyone who can open a meeting can write in its notes and minutes.
+      if (kind !== 'meeting' || Object.keys(o).some((k) => !['notes', 'decisions', 'came'].includes(k)) || !(await seer(kind, x))(u)) no(DENY);
+    }
     if (need && need in o && !o[need]) no('It needs a name.');
     // Two people typing in the same box: keep both versions rather than lose one.
     for (const k of Object.keys(o)) if (LONG.has(k) && was && typeof was[k] === 'string' && was[k].trim() !== x[k].trim() && x[k].trim() !== o[k]) o[k] = `${x[k]}\n\n--- ${u.name} wrote this at the same time ---\n${o[k]}`;
     await refs(u, kind, o, x);
+    if (kind === 'meeting') {
+      if ('at' in o && !o.at) no('Pick a day and a time.');
+      if (o.people) { if (!o.people.length) no('Keep at least one person in the meeting.'); await guests(u, o.people, x.people); }
+      const moved = o.at && Date.parse(o.at) !== +x.at, m = { ...x, ...o }, l = link('meeting', id), line = `${short(m.title, 70)} · ${when(m.at)}`;
+      // A new time needs a new answer.
+      if (moved) { o.answers = JSON.stringify(m.people.includes(u.id) ? { [u.id]: 'yes' } : {}); o.why = '{}'; }
+      if (coming(m)) {
+        const fresh = m.people.filter((i) => !x.people.includes(i)); if (fresh.length) tell(u, fresh, 'meet', `${first(u)} invited you to a meeting`, l, line);
+        if (moved) tell(u, m.people, 'meet', `${first(u)} moved a meeting`, l, line); else if ('place' in o && o.place !== x.place && o.place) tell(u, m.people, 'meet', `New place for ${short(m.title, 60)}`, l, `${short(o.place, 80)} · ${when(m.at)}`);
+        if (moved) nudge(u, m);
+      }
+    }
     if (kind === 'person' && x.is_founder) { delete o.space_id; delete o.pos; }
     if (kind === 'person' && ('space_id' in o || 'pos' in o)) {
       const p = { space_id: 'space_id' in o ? o.space_id : x.space_id, pos: o.pos ?? x.pos };
@@ -145,6 +207,10 @@ const OPS = {
     }
     if (kind === 'post' && x.approval === 'ok' && !R.canApprovePosts(u) && ['title', 'caption', 'drive', 'script'].some((k) => k in o && o[k] !== x[k]) && x.stage !== 'Posted') Object.assign(o, { approval: 'asked', stage: 'Review' });
     await update(table, id, o);
+    if (kind === 'task') taskNews(u, { ...x, ...o }, x);
+    if (kind === 'post' && o.stage === 'Review') tell(u, R.canApprovePosts, 'yes', 'A post needs your yes again', link('post', id), short(o.title ?? x.title));
+    if (kind === 'event' && o.status === 'asked' && x.status !== 'asked') tell(u, R.canApproveEvents, 'yes', 'An event changed and needs your yes', link('event', id), short(o.name ?? x.name));
+    if (kind === 'event' && o.lead_id && o.lead_id !== x.lead_id) tell(u, [o.lead_id], 'tasks', 'You’re leading an event', link('event', id), short(o.name ?? x.name));
   },
 
   async remove(u, { kind, id, undo }) {
@@ -156,12 +222,16 @@ const OPS = {
     if (kind === 'person' && x.id === u.id) no('You can’t remove yourself.');
     if (kind === 'space' && !undo && (await q('SELECT 1 FROM v3_people WHERE (space_id = $1 OR also @> $2::jsonb) AND NOT gone LIMIT 1', [id, JSON.stringify([{ space_id: id }])])).length) no('Move its people first.');
     await update(table, id, { gone: undo !== true });
+    if (kind === 'person' && !undo) await q('DELETE FROM v3_push WHERE person_id = $1', [id]);
+    if (kind === 'meeting' && coming(x) && x.gone === (undo === true)) { tell(u, x.people, 'meet', `${short(x.title, 60)} is ${undo ? 'back on' : 'cancelled'}`, undo ? link('meeting', id) : '/meetings', when(x.at)); if (undo) nudge(u, x); }
   },
 
   async done(u, { id, done }) {
     const x = await row('v3_tasks', id);
     if (!(await mayEdit(u, 'task', x))) no(DENY);
     await update('v3_tasks', id, done ? { done_at: new Date() } : { done_at: null });
+    // Whoever gave it finds it in their list. It doesn't buzz.
+    if (done && !x.done_at && x.created_by) { const sees = await seer('task', x); tell(u, (p) => p.id === x.created_by && sees(p), 'tasks', `${first(u)} finished a task`, link('task', id), short(x.text), { quiet: true }); }
   },
 
   // Each change is a single statement on the latest list, so two people ticking at once never undo each other.
@@ -197,6 +267,7 @@ const OPS = {
     } else o.approval = stage === 'Review' ? 'asked' : x.approval === 'changes' ? 'changes' : '';
     if (stage === 'Posted') { o.posted_at = new Date(); if (live_url) o.live_url = Url(live_url); } else o.posted_at = null;
     await update('v3_posts', id, o);
+    if (stage === 'Review' && x.stage !== 'Review') tell(u, R.canApprovePosts, 'yes', 'A post needs your yes', link('post', id), short(x.title));
   },
 
   async review(u, { id, yes, note }) {
@@ -205,12 +276,15 @@ const OPS = {
     if (x.stage !== 'Review') no('This post isn’t waiting for review any more.');
     if (!yes && !S(600)(note)) no('Say what should change, so they know what to do.');
     await update('v3_posts', id, yes ? { approval: 'ok', reply: S(600)(note), stage: 'Scheduled' } : { approval: 'changes', reply: S(600)(note), stage: s[Math.max(0, s.indexOf('Review') - 1)] });
+    tell(u, [x.who, x.editor, x.created_by], 'yes', yes ? 'Your post is approved' : 'A change was asked for', link('post', id), [short(x.title, 70), short(note, 120)].filter(Boolean).join(' · '));
   },
 
   async decide(u, { id, yes, note }) {
     if (!R.canApproveEvents(u)) no(DENY);
-    if ((await row('v3_events', id)).status !== 'asked') no('Someone has already answered this one.');
+    const x = await row('v3_events', id);
+    if (x.status !== 'asked') no('Someone has already answered this one.');
     await update('v3_events', id, { status: yes ? 'on' : 'declined', reply: S(600)(note) });
+    tell(u, [x.created_by, x.lead_id], 'yes', yes ? 'Your event is approved' : 'Your event isn’t going ahead', link('event', id), [short(x.name, 70), short(note, 120)].filter(Boolean).join(' · '));
   },
   async finish(u, { id, done }) {
     const x = await row('v3_events', id);
@@ -219,13 +293,72 @@ const OPS = {
   },
 
   async comment(u, { id, on_kind, on_id, text, tags }) {
-    const x = ['event', 'post', 'task', 'space', 'file'].includes(on_kind) ? await row(`v3_${on_kind}s`, on_id) : no('Unknown item.');
-    const ok = on_kind === 'event' ? R.seesEvent(u, x) : on_kind === 'post' ? R.seesPost(u, x) : on_kind === 'space' ? R.inSpace(u, x) : await mayEdit(u, on_kind, x);
+    const x = ['event', 'post', 'task', 'space', 'file', 'meeting'].includes(on_kind) ? await row(`v3_${on_kind}s`, on_id) : no('Unknown item.');
+    const ok = on_kind === 'event' ? R.seesEvent(u, x) : on_kind === 'post' ? R.seesPost(u, x) : on_kind === 'space' ? R.inSpace(u, x) : on_kind === 'meeting' ? (await seer(on_kind, x))(u) : await mayEdit(u, on_kind, x);
     if (!ok) no(DENY);
     const t = S(2000)(text); if (!t) no('Write something first.');
     await insert('v3_comments', { id: isId(id) ? id : randomUUID(), on_kind, on_id, who: u.id, text: t, tags: Us(tags) });
+    const sees = await seer(on_kind, x), a = Us(tags), l = link(on_kind, on_id), near = aboutThem(on_kind, x, a);
+    tell(u, (p) => a.includes(p.id) && sees(p), 'talk', `${first(u)} tagged you in ${called(on_kind, x)}`, l, short(t));
+    // Everyday talk in a space waits in the app. It only buzzes a phone when you're tagged.
+    tell(u, (p) => near(p) && sees(p), 'talk', `${first(u)} ${on_kind === 'space' ? 'in' : 'on'} ${called(on_kind, x)}`, l, short(t), { quiet: on_kind === 'space' });
   },
-  async read(u) { await update('v3_people', u.id, { read_at: new Date() }); },
+  async read(u, { link: l }) {
+    await q('UPDATE v3_alerts SET read_at = now() WHERE person_id = $1 AND read_at IS NULL AND ($2::text IS NULL OR link = $2)', [u.id, l == null ? null : String(l)]);
+    if (l == null) await update('v3_people', u.id, { read_at: new Date() });
+  },
+
+  // Meetings
+  // Not showing up always comes with a reason, before the meeting or after missing it.
+  async answer(u, { id, yes, why }) {
+    const x = await row('v3_meetings', id), a = yes === true ? 'yes' : yes === false ? 'no' : null, said = a === 'no' ? S(300)(why) : '';
+    if (x.gone) no('This meeting was cancelled.');
+    if (!x.people.includes(u.id)) no(DENY);
+    if (a === 'no' && !said) no('Say why you’re not showing up.');
+    await q('UPDATE v3_meetings SET answers = answers - $2::text || $3::jsonb, why = why - $2::text || $4::jsonb WHERE id = $1', [id, u.id, JSON.stringify(a ? { [u.id]: a } : {}), JSON.stringify(said ? { [u.id]: said } : {})]);
+    if (said && said !== x.why[u.id]) tell(u, [x.created_by], 'meet', `${first(u)} ${coming(x) ? 'isn’t coming to' : 'missed'} ${short(x.title, 60)}`, link('meeting', id), short(said));
+  },
+  async meet(u, { id }) {
+    const x = await row('v3_meetings', id);
+    if (x.gone || !(await mayEdit(u, 'meeting', x))) no(DENY);
+    if (!x.link) await q("UPDATE v3_meetings SET link = $2 WHERE id = $1 AND link = ''", [id, await google.meetLink()]);
+  },
+  // Tells everyone who was invited that the minutes are written.
+  async minutes(u, { id }) {
+    const x = await row('v3_meetings', id), l = link('meeting', id);
+    if (x.gone || !(x.people.includes(u.id) || (await mayEdit(u, 'meeting', x)))) no(DENY);
+    if (!x.decisions && !x.notes && !(await q('SELECT 1 FROM v3_tasks WHERE meeting_id = $1 AND NOT gone LIMIT 1', [id])).length) no('Write something in the minutes first.');
+    await update('v3_meetings', id, { sent_at: new Date() });
+    const line = short(x.decisions || x.notes) || 'See what was decided and who does what.', missed = x.came.length ? x.people.filter((i) => !x.came.includes(i) && !x.why[i]) : [];
+    tell(u, x.people.filter((i) => !missed.includes(i)), 'meet', `Minutes: ${short(x.title, 70)}`, l, line);
+    tell(u, missed, 'meet', `You missed ${short(x.title, 60)}. What happened?`, l, 'Say why, then read the minutes.');
+  },
+  async googleOff(u) { if (!u.is_founder) no(DENY); await google.disconnect(); },
+
+  // Reminders: one for each task, only for the person who set it.
+  async remind(u, { id, at }) {
+    const x = await row('v3_tasks', id), t = At(at);
+    if (x.gone || !(await seer('task', x))(u)) no(DENY);
+    if (at == null) { await q('DELETE FROM v3_reminders WHERE person_id = $1 AND task_id = $2', [u.id, id]); return; }
+    if (!t || Date.parse(t) < Date.now() - 6e4) no('Pick a time that hasn’t passed yet.');
+    const r = { id: randomUUID(), at: t };
+    await q('INSERT INTO v3_reminders (id, person_id, task_id, at) VALUES ($1, $2, $3, $4) ON CONFLICT (person_id, task_id) DO UPDATE SET id = excluded.id, at = excluded.at, sent_at = NULL', [r.id, u.id, id, t]);
+    later(u, taskJob(r));
+  },
+
+  // Notifications: which kinds, and which devices.
+  async mute(u, { kind, off }) {
+    if (!R.MUTES.some(([k]) => k === kind)) no('Unknown item.');
+    await q(`UPDATE v3_people SET mute = ${off ? 'array_append(array_remove(mute, $2), $2)' : 'array_remove(mute, $2)'} WHERE id = $1`, [u.id, kind]);
+  },
+  async push(u, { sub, fresh }) {
+    const k = sub?.keys || {};
+    if (!okEndpoint(sub?.endpoint) || !/^[\w-]{80,100}$/.test(k.p256dh) || !/^[\w-]{16,40}$/.test(k.auth)) no('This browser can’t get notifications.');
+    await q('INSERT INTO v3_push (endpoint, person_id, keys) VALUES ($1, $2, $3) ON CONFLICT (endpoint) DO UPDATE SET person_id = excluded.person_id, keys = excluded.keys', [sub.endpoint, u.id, JSON.stringify({ p256dh: k.p256dh, auth: k.auth })]);
+    await q('DELETE FROM v3_push WHERE person_id = $1 AND endpoint NOT IN (SELECT endpoint FROM v3_push WHERE person_id = $1 ORDER BY created_at DESC LIMIT 8)', [u.id]);
+    if (fresh) (u.then ??= []).push(() => hello(sub, first(u)));
+  },
+  async pushOff(u, { endpoint }) { await q('DELETE FROM v3_push WHERE person_id = $1 AND endpoint = $2', [u.id, String(endpoint || '')]); },
 
   async stageAdd(u, { name, before }) {
     if (!R.canApprovePosts(u)) no('Only the Head of Content or the founders can change the stages.');
@@ -257,6 +390,7 @@ const OPS = {
     const x = { space_id: sp.id, pos: POS[sp.kind].includes(pos) ? pos : 'member', ok: u.is_founder, by: u.id };
     await room(sp.id, x.pos, p.id);
     await update('v3_people', id, { also: JSON.stringify([x]) });
+    if (!x.ok) tell(u, (y) => y.is_founder, 'yes', `A second role for ${first(p)}`, link('person', id), `${sp.name} · asked by ${first(u)}`); else tell(u, [id], 'yes', 'You have a second role', link('person', id), sp.name);
   },
   async roleAnswer(u, { id, yes }) {
     if (!u.is_founder) no('Only a founder can say yes to a second role.');
@@ -264,6 +398,9 @@ const OPS = {
     if (!x) no('Someone has already answered this one.');
     if (yes) await room(x.space_id, x.pos, p.id);
     await update('v3_people', id, { also: JSON.stringify(yes ? [{ space_id: x.space_id, pos: x.pos, ok: true, by: x.by }] : []) });
+    const sp = await row('v3_spaces', x.space_id);
+    if (yes) tell(u, [id], 'yes', 'You have a second role', link('person', id), sp.name);
+    tell(u, [x.by], 'yes', `${first(p)}’s second role ${yes ? 'is approved' : 'wasn’t approved'}`, link('person', id), sp.name);
   },
   async roleEnd(u, { id }) {
     const p = await one(id);
@@ -279,11 +416,13 @@ const OPS = {
     if (!okPass(password)) no('Use at least 8 characters for the password.');
     if ((await q('SELECT 1 FROM v3_people WHERE username = $1 AND id <> $2', [n, id])).length) no('That username is taken.');
     await update('v3_people', id, { username: n, pass_hash: hash(password), must_change: true, fails: 0 });
+    await q('DELETE FROM v3_push WHERE person_id = $1', [id]);
   },
   async nologin(u, { id }) {
     const p = await row('v3_people', id);
     if (!R.manages(u, p) || p.id === u.id) no(DENY);
     await update('v3_people', id, { username: null, pass_hash: null });
+    await q('DELETE FROM v3_push WHERE person_id = $1', [id]);
   },
 };
 export async function run(u, b) {

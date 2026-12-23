@@ -1,15 +1,14 @@
 'use client';
 import { useState } from 'react';
-import { useStore, daysTo, long, today, dayMon, ago, plural, sizeName, smooth, sortTasks } from './lib';
+import { useStore, useKept, daysTo, long, today, dayMon, plural, sizeName, sortTasks } from './lib';
+import { flow } from './motion';
 import { members } from './Spaces';
-import { A, AddBtn, Btn, Empty, Face, Icon, Prog, Sec, Task, Tile, When } from './ui';
+import { AskToNotify, Row } from './notify';
+import { MeetCard, myMeets } from './Meetings';
+import { Tabs, A, AddBtn, Btn, Empty, Icon, Prog, Sec, Task, Tile, When } from './ui';
 
-// Comments that concern you: you were tagged, or they are on something you're part of.
-export function news(S) {
-  const mine = (c) => { const e = S.event[c.on_id], p = S.post[c.on_id], t = S.task[c.on_id]; return c.tags.includes(S.me.id) || e?.lead_id === S.me.id || (p && [p.who, p.editor, p.created_by].includes(S.me.id)) || (t && [t.who, ...t.helpers].includes(S.me.id)) || (c.on_kind === 'space' && (S.me.is_founder ? ['founders', 'core'] : S.can.core ? ['core'] : []).includes(S.spaces[c.on_id]?.kind)) || S.my(c.on_id) || S.files.some((f) => f.id === c.on_id && f.created_by === S.me.id); };
-  const tags = S.files.filter((f) => f.tagged && f.tagged.by !== S.me.id && new Date(f.tagged.at) > new Date(S.read_at)).map((f) => ({ id: 't' + f.id, who: f.tagged.by, at: f.tagged.at, on_kind: 'file', on_id: f.id, tag: true, text: 'You were tagged' }));
-  return [...S.comments_list(S.read_at).filter((c) => c.who !== S.me.id && mine(c)), ...tags].sort((a, b) => b.at.localeCompare(a.at));
-}
+// Everything that happened for you and that you haven't seen: tasks, tags, comments, answers.
+export const news = (S) => S.alerts.filter((a) => !a.read_at);
 export function Ask({ title, meta, onYes, onOpen, yes = 'Approve' }) {
   return <li className="ask"><div><b>{title}</b><small>{meta}</small></div><span><Btn kind="quiet" onClick={onOpen}>Look</Btn><Btn kind="dark" onClick={onYes}>{yes}</Btn></span></li>;
 }
@@ -27,11 +26,11 @@ export function Group({ g, max, order }) {
 }
 
 export default function Today() {
-  const { S, act, go, open } = useStore(), h = new Date().getHours(), t0 = today();
+  const { S, act, go, open, visit } = useStore(), h = new Date().getHours(), t0 = today();
   const todo = S.tasks.filter((t) => S.live(t) && (S.can.core || S.my(t.space_id) || S.event[t.event_id] || t.who === S.me.id || t.helpers.includes(S.me.id)));
   const list = { me: todo.filter((t) => t.who === S.me.id || t.helpers.includes(S.me.id)), all: todo, none: todo.filter((t) => !t.who), stuck: todo.filter((t) => S.late(t) || t.wait) };
   const posts = S.posts.filter((p) => p.stage !== 'Posted' && p.stage !== 'Idea' && (p.who === S.me.id || p.editor === S.me.id));
-  const [view, setView] = useState(list.me.length || posts.length || !todo.length ? 'me' : 'all'), at = view === 'me' || view === 'all' || list[view].length ? view : 'all', max = at === 'all' ? 4 : 99;
+  const [view, setView] = useKept('today', list.me.length || posts.length || !todo.length ? 'me' : 'all'), at = view === 'me' || view === 'all' || list[view].length ? view : 'all', max = at === 'all' ? 4 : 99;
   const views = [['me', 'Yours'], ['all', 'Everyone'], ['none', 'Needs someone'], ['stuck', 'Stuck']].filter(([k]) => k === 'me' || list[k].length);
   const yesP = S.can.posts ? S.posts.filter((p) => p.stage === 'Review') : [], yesE = S.can.events ? S.events.filter((e) => e.status === 'asked') : [];
 
@@ -45,22 +44,22 @@ export default function Today() {
   const rest = [...evs, ...hidden, ...loose, ...sps].filter((g) => g.show.length);
   if (at === 'me' && posts.length) rest.unshift({ key: 'posts', name: 'Your posts', to: '/content', icon: 'content', sub: plural(posts.length, 'post') + ' in the works', show: [], posts, total: 0 });
 
-  const fresh = news(S), nLate = list.me.filter((t) => S.late(t)).length;
+  // What already waits for your yes above isn't listed twice.
+  const asked = [...yesE.map((e) => `/events/${e.id}`), ...yesP.map((p) => `/content/${p.id}`), ...roles.map((p) => `/?person=${p.id}`)], fresh = news(S).filter((a) => !asked.includes(a.link)), nLate = list.me.filter((t) => S.late(t)).length;
   const line = list.me.length ? `You have ${plural(list.me.length, 'thing')} to do${nLate ? `, ${nLate} late` : ''}.` : 'Nothing on your plate right now.';
-  const where = (c) => (c.on_kind === 'event' ? S.event[c.on_id]?.name : c.on_kind === 'post' ? S.post[c.on_id]?.title : c.on_kind === 'task' ? S.task[c.on_id]?.text : c.on_kind === 'file' ? S.files.find((f) => f.id === c.on_id)?.title || 'Untitled' : S.spaces[c.on_id]?.name);
-  const goC = (c) => (c.on_kind === 'task' ? open({ task: c.on_id }) : go(c.on_kind === 'event' ? `/events/${c.on_id}` : c.on_kind === 'post' ? `/content/${c.on_id}` : c.on_kind === 'file' ? `/files/${c.on_id}` : S.spaceTo(S.spaces[c.on_id])));
 
   // Two even columns on wide screens. Phones read the cards in order.
   const cards = rest.map((g, i) => [<Group key={g.key} g={g} max={max} order={i} />, 2 + (g.posts || g.show.slice(0, max)).reduce((n, t) => n + 1 + (t.about ? 0.7 : 0) + Math.min(t.subs?.length || 0, 4) * 0.45, 0)]);
-  if (fresh.length) cards.push([<section key="new" className="grp news" style={{ order: 99 }}><div className="grp-h"><Tile icon="chat" /><span><h2>New for you</h2><small>{fresh.some((c) => c.tag) ? `${fresh.length} new` : plural(fresh.length, 'comment')}</small></span><Btn kind="quiet" onClick={() => act({ op: 'read' })}>Clear</Btn></div><ul className="fresh">{fresh.slice(0, 6).map((c) => <li key={c.id}><button type="button" onClick={() => goC(c)}><Face id={c.who} s={28} /><span><b>{S.person[c.who]?.first}</b> {c.tag ? 'in' : 'on'} {where(c)}<small>{c.text}</small></span><time>{ago(c.at)}</time></button></li>)}</ul></section>, 2 + Math.min(fresh.length, 6)]);
+  const meets = myMeets(S); if (meets.length) cards.unshift([<MeetCard key="meets" list={meets} />, 2 + meets.length * 1.3]);
+  if (fresh.length) cards.push([<section key="new" className="grp news" style={{ order: 99 }}><div className="grp-h"><Tile icon="bell" /><span><h2>New for you</h2><small>{fresh.length} new</small></span><Btn kind="quiet" onClick={() => act({ op: 'read' })}>Clear</Btn></div><ul className="fresh">{fresh.slice(0, 5).map((a) => <Row key={a.id} a={a} onOpen={visit} />)}</ul>{fresh.length > 5 && <button type="button" className="see-all" onClick={() => open({ alerts: true })}>See all {fresh.length}</button>}</section>, 2 + Math.min(fresh.length, 5)]);
   const cols = [[], []], tall = [0, 0]; for (const [c, n] of cards) { const i = tall[1] < tall[0] ? 1 : 0; cols[i].push(c); tall[i] += n; }
 
-  return <div className="home"><header className="hello"><p>{long(t0)}</p><h1>{h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'}, <i>{S.me.first}.</i></h1><p className="sub">{line}</p></header><AddBtn head={false} label="Add" onClick={() => open({ add: {} })} />
+  return <div className="home"><header className="hello"><p>{long(t0)}</p><h1>{h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'}, <i>{S.me.first}.</i></h1><p className="sub">{line}</p></header><AddBtn head={false} label="Add" onClick={() => open({ add: {} })} /><AskToNotify />
     {(yesP.length > 0 || yesE.length > 0 || roles.length > 0) && <Sec title="Needs your yes" count={yesP.length + yesE.length + roles.length} className="needs"><ul className="asks">
-      {yesE.map((e) => <Ask key={e.id} title={e.name} meta={`${sizeName(e)} from ${S.spaces[e.space_id]?.name || 'a team'}${e.date ? ' · ' + dayMon(e.date) : ''}`} onOpen={() => go(`/events/${e.id}`)} onYes={() => act({ op: 'decide', id: e.id, yes: true }, { glide: true, ok: `${e.name} is on the calendar` })} />)}
-      {yesP.map((p) => <Ask key={p.id} title={p.title} meta={`${p.kind}${p.space_id ? ' from ' + S.spaces[p.space_id].name : ''}${p.date ? ' · ' + dayMon(p.date) : ''}`} onOpen={() => go(`/content/${p.id}`)} onYes={() => act({ op: 'review', id: p.id, yes: true }, { glide: true, ok: 'Approved. It’s ready to schedule.' })} />)}
-      {roles.map((p) => { const a = p.also[0]; return <Ask key={p.id} title={`A second role for ${p.first}`} meta={`${S.seat(a)}${S.person[a.by] ? ` · asked by ${S.person[a.by].first}` : ''}`} onOpen={() => open({ person: p.id })} onYes={() => act({ op: 'roleAnswer', id: p.id, yes: true }, { glide: true, ok: `${p.first} now has both roles` })} />; })}</ul></Sec>}
-    {todo.length > 0 && <div className="views" role="tablist" aria-label="Whose tasks">{views.map(([k, t]) => <button key={k} type="button" role="tab" aria-selected={k === at} onClick={() => k !== at && smooth('tab', () => setView(k))}>{t}{list[k].length > 0 && <span>{list[k].length}</span>}</button>)}</div>}
-    {at === 'me' && !list.me.length && !posts.length && <Empty act={list.none.length > 0 && <Btn kind="line" onClick={() => smooth('tab', () => setView('none'))}>See what needs someone</Btn>}>All clear. Enjoy it.</Empty>}
+      {yesE.map((e) => <Ask key={e.id} title={e.name} meta={`${sizeName(e)} from ${S.spaces[e.space_id]?.name || 'a team'}${e.date ? ' · ' + dayMon(e.date) : ''}`} onOpen={() => go(`/events/${e.id}`)} onYes={() => act({ op: 'decide', id: e.id, yes: true }, { ok: `${e.name} is on the calendar` })} />)}
+      {yesP.map((p) => <Ask key={p.id} title={p.title} meta={`${p.kind}${p.space_id ? ' from ' + S.spaces[p.space_id].name : ''}${p.date ? ' · ' + dayMon(p.date) : ''}`} onOpen={() => go(`/content/${p.id}`)} onYes={() => act({ op: 'review', id: p.id, yes: true }, { ok: 'Approved. It’s ready to schedule.' })} />)}
+      {roles.map((p) => { const a = p.also[0]; return <Ask key={p.id} title={`A second role for ${p.first}`} meta={`${S.seat(a)}${S.person[a.by] ? ` · asked by ${S.person[a.by].first}` : ''}`} onOpen={() => open({ person: p.id })} onYes={() => act({ op: 'roleAnswer', id: p.id, yes: true }, { ok: `${p.first} now has both roles` })} />; })}</ul></Sec>}
+    {todo.length > 0 && <Tabs className="views" label="Whose tasks" value={at} onChange={setView} items={views.map(([k, t]) => [k, t, list[k].length])} />}
+    {at === 'me' && !list.me.length && !posts.length && <Empty act={list.none.length > 0 && <Btn kind="line" onClick={() => flow(() => setView('none'))}>See what needs someone</Btn>}>All clear. Enjoy it.</Empty>}
     <div className="board"><div>{cols[0]}</div><div>{cols[1]}</div></div></div>;
 }

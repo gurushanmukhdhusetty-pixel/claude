@@ -3,11 +3,12 @@
 import * as R from '@/lib/rules';
 
 export const uid = () => crypto.randomUUID?.() ?? '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16));
-const LIST = { event: 'events', task: 'tasks', post: 'posts', pin: 'pins', person: 'people', space: 'spaces', file: 'files', comment: 'comments' };
+const LIST = { event: 'events', task: 'tasks', post: 'posts', pin: 'pins', person: 'people', space: 'spaces', file: 'files', comment: 'comments', meeting: 'meetings' };
 const NEW = {
   event: { date: null, place: '', about: '', space_id: null, lead_id: null, steps: ['Plan'], shared: [], size: 'minor', status: 'on', reply: '' },
-  task: { event_id: null, space_id: null, step: '', about: '', subs: [], who: null, helpers: [], due: null, wait: '', done_at: null },
+  task: { event_id: null, space_id: null, meeting_id: null, step: '', about: '', subs: [], who: null, helpers: [], due: null, wait: '', done_at: null },
   post: { kind: 'Reel', space_id: null, event_id: null, stage: 'Idea', who: null, date: null, idea: '', script: '', shoot_date: null, shoot_place: '', crew: '', editor: null, drive: '', caption: '', approval: '', reply: '', live_url: '', posted_at: null, backs: [] },
+  meeting: { minutes: 30, place: '', link: '', agenda: '', notes: '', decisions: '', came: [], sent_at: null, every: '', event_id: null, space_id: null },
   pin: { event_id: null, space_id: null, title: '', body: '', url: '' },
   file: { kind: 'doc', event_id: null, space_id: null, title: '', tagged: null },
   person: { also: [], title: '', space_id: null, pos: 'member', phone: '', email: '', away: false, is_founder: false },
@@ -36,6 +37,7 @@ const G = {
     if (kind === 'event' && !R.isCore(u)) { x.space_id = R.proposeCampus(u, data.space_id); if (x.space_id && !R.canApproveEvents(u)) x.status = 'asked'; }
     if (kind === 'post' && !R.isCore(u)) { x.space_id = R.isTeam(u) ? (R.home(u, data.space_id) ? data.space_id : null) : R.campusOf(u, data.space_id); if (s.spaces.find((y) => y.id === x.space_id)?.kind !== 'campus') x.space_id = null; }
     if (kind === 'file') { delete x.start; x.updated_at = now(); x.updated_by = s.me; }
+    if (kind === 'meeting') { x.people = [...new Set([s.me, ...(data.people || [])])]; x.answers = { [s.me]: 'yes' }; x.why = {}; }
     s[LIST[kind]].push(x);
   },
   set(s, { kind, id, data }) {
@@ -45,6 +47,7 @@ const G = {
     // Changing an approved post sends it back for another yes.
     if (kind === 'post' && x.approval === 'ok' && x.stage !== 'Posted' && !R.canApprovePosts(mine(s)) && ['title', 'caption', 'drive', 'script'].some((k) => k in o && o[k] !== x[k])) Object.assign(o, { approval: 'asked', stage: 'Review' });
     if (kind === 'person' && 'space_id' in o) o.also = (x.also || []).filter((a) => a.space_id !== o.space_id);
+    if (kind === 'meeting' && o.at && +new Date(o.at) !== +new Date(x.at)) Object.assign(o, { why: {}, answers: (o.people || x.people).includes(s.me) ? { [s.me]: 'yes' } : {} }); // a new time needs a new answer
     Object.assign(x, o);
   },
   remove(s, { kind, id, undo }) {
@@ -71,6 +74,10 @@ const G = {
   role(s, { id, space_id, pos }) { const x = find(s, 'person', id), p = s.spaces.find((y) => y.id === space_id); if (x && p) x.also = [{ space_id, pos: R.POSTS[p.kind]?.includes(pos) ? pos : 'member', ok: !!mine(s).is_founder, by: s.me, space_kind: p.kind, space_slug: p.slug }]; },
   roleAnswer(s, { id, yes }) { const x = find(s, 'person', id); if (x) x.also = yes ? x.also.map((a) => ({ ...a, ok: true })) : []; },
   roleEnd(s, { id }) { const x = find(s, 'person', id); if (x) x.also = []; },
-  read(s) { s.read_at = now(); },
+  read(s, { link }) { for (const a of s.alerts) if (!a.read_at && (!link || a.link === link)) a.read_at = now(); if (!link) s.read_at = now(); },
+  answer(s, { id, yes, why }) { const x = find(s, 'meeting', id), said = yes === false && why?.trim(); if (!x || (yes === false && !said)) return; const { [s.me]: _, ...a } = x.answers, { [s.me]: __, ...w } = x.why; x.answers = yes == null ? a : { ...a, [s.me]: yes ? 'yes' : 'no' }; x.why = said ? { ...w, [s.me]: said } : w; },
+  minutes(s, { id }) { const x = find(s, 'meeting', id); if (x) x.sent_at = now(); },
+  remind(s, { id, at }) { s.reminders = s.reminders.filter((r) => r.task_id !== id); if (at) s.reminders.push({ task_id: id, at }); },
+  mute(s, { kind, off }) { s.mute = s.mute.filter((k) => k !== kind); if (off) s.mute.push(kind); },
 };
 export const guess = (b) => (G[b.op] ? (s) => G[b.op](s, b) : null);

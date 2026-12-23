@@ -1,10 +1,12 @@
 'use client';
 import { useState } from 'react';
-import { useStore, CAMPUS_POS, POS, openOf, sortTasks, tasksOf } from './lib';
+import { useStore, useKept, CAMPUS_POS, POS, openOf, sortTasks, tasksOf } from './lib';
+import { flow } from './motion';
 import { A, AddBtn, Btn, Comments, CopyUpdate, Empty, Face, Faces, Files, Head, Icon, Notes, Sec, Tabs, Tasks, Tile } from './ui';
 import { EventsView } from './Events';
 import { ContentView } from './Content';
 import { Group, togo } from './Today';
+import { Meets } from './Meetings';
 import * as R from '@/lib/rules';
 
 export const members = (S, s) => (s.kind === 'founders' ? S.people.filter((p) => p.is_founder) : s.kind === 'core' ? S.people.filter(R.isCore) : S.people.filter((p) => !p.is_founder && R.home(p, s.id)).map((p) => (p.space_id === s.id ? p : { ...p, title: '', pos: R.second(p).find((a) => a.space_id === s.id).pos })).sort((a, b) => (a.pos === 'member') - (b.pos === 'member') || CAMPUS_POS.indexOf(a.pos) - CAMPUS_POS.indexOf(b.pos)));
@@ -21,7 +23,7 @@ export function Spaces() {
   const Many = ({ kind, title, line, foot }) => <section className="sp list"><div className="sp-top"><h2>{title}</h2></div><p>{line}</p><ul>{of(kind).map((s) => { const m = members(S, s), lead = m.filter((p) => p.pos === 'head' || p.pos === 'campus_head'); return <li key={s.id}><A to={S.spaceTo(s)}><Tile icon={s.icon} /><span><b>{s.name}</b><small>{lead.length ? names(lead) : 'No head yet'} · {said(S, s)}</small></span><Faces ids={m.map((p) => p.id)} s={26} max={3} /><Icon n="next" s={17} /></A></li>; })}</ul>{foot}</section>;
   return <><Head title={<>{f ? 'Four' : 'Three'} <i>spaces</i></>} sub="Everyone has a place to work. Open yours."><A to="/people" className="btn line"><Icon n="people" s={17} /><span>See everyone</span></A></Head>
     <div className={`sps ${f ? '' : 'three'}`}>{f && <Big s={f} cls="black" title="Founders" line="Private to the founders." />}<Big s={c} cls={f ? '' : 'black'} title={<>Core <i>team</i></>} line="The founders and every head." />
-      <Many kind="dept" title={<>Own <i>teams</i></>} line="Each head and the people they work with." /><Many kind="campus" title={<>Campus <i>teams</i></>} line="One team for every college we’re in." foot={S.can.manageAll && (add === null ? <Btn kind="quiet" icon="plus" onClick={() => setAdd('Cinematy @ ')}>Add a campus</Btn> : <form className="inline" onSubmit={async (e) => { e.preventDefault(); if (await act({ op: 'add', kind: 'space', data: { name: add } }, { ok: 'Campus added' })) setAdd(null); }}><input autoFocus value={add} onChange={(e) => setAdd(e.target.value)} aria-label="Campus name" /><Btn kind="quiet" onClick={() => setAdd(null)}>Cancel</Btn><button className="btn dark">Add</button></form>)} /></div></>;
+      <Many kind="dept" title={<>Own <i>teams</i></>} line="Each head and the people they work with." /><Many kind="campus" title={<>Campus <i>teams</i></>} line="One team for every college we’re in." foot={S.can.manageAll && (add === null ? <Btn kind="quiet" icon="plus" onClick={() => flow(() => setAdd('Cinematy @ '))}>Add a campus</Btn> : <form className="inline" onSubmit={async (e) => { e.preventDefault(); if (await act({ op: 'add', kind: 'space', data: { name: add } }, { ok: 'Campus added' })) setAdd(null); }}><input autoFocus value={add} onChange={(e) => setAdd(e.target.value)} aria-label="Campus name" /><Btn kind="quiet" onClick={() => flow(() => setAdd(null))}>Cancel</Btn><button className="btn dark">Add</button></form>)} /></div></>;
 }
 
 function Crew({ s, list }) {
@@ -31,7 +33,7 @@ function Crew({ s, list }) {
     {s.kind === 'campus' ? <>{CAMPUS_POS.map((k) => { const a = list.filter((p) => p.pos === k); return a.length ? a.map((p) => <One key={p.id} p={p} role={POS[k]} />) : <Slot key={k} pos={k} />; })}{list.filter((p) => p.pos === 'member').map((p) => <One key={p.id} p={p} role={p.title || 'Member'} />)}</> : <>{list.map((p) => <One key={p.id} p={p} role={s.kind === 'dept' ? (p.pos === 'head' ? 'Head' : p.title || 'Member') : S.title(p)} />)}{s.kind === 'dept' && !list.some((p) => p.pos === 'head') && <Slot pos="head" />}</>}</ul></Sec>;
 }
 export function SpacePage({ slug }) {
-  const { S, open } = useStore(), s = S.spaceList.find((x) => (x.slug || x.id) === slug || x.id === slug), [v, setV] = useState('home');
+  const { S, open } = useStore(), s = S.spaceList.find((x) => (x.slug || x.id) === slug || x.id === slug), [v, setV] = useKept('space ' + slug, 'home');
   if (!s) return <><Head title="Not here" back={['/spaces', 'Spaces']} /><Empty>This space isn’t shared with you.</Empty></>;
   const list = members(S, s), all = tasksOf(S, s), ts = all.filter((t) => t.space_id === s.id), w = s.name.split(' '), campus = s.kind === 'campus';
   // The same tasks as on the event's own page, so a tick here is a tick there.
@@ -46,5 +48,5 @@ export function SpacePage({ slug }) {
     {v === 'events' ? <EventsView list={S.events.filter((e) => e.space_id === s.id)} space_id={s.id} canAdd={S.can.core || S.can.proposeFor(s.id)} /> : v === 'content' ? <ContentView space={s.id} /> :
       <div className="two wide-l"><div>{(ts.length > 0 || !cards.length) && <Sec title="To do" count={ts.filter((t) => !t.done_at).length} of={[ts.filter((t) => t.done_at).length, ts.length]}><Tasks list={ts} empty={<Empty act={<Btn kind="line" icon="plus" onClick={() => open({ add: { kind: 'task', space_id: s.id } })}>Add a task</Btn>}>{ts.length ? 'Everything here is done.' : 'Nothing to do here yet.'}</Empty>} /></Sec>}
         {cards}</div>
-        <div><Sec title="Talk"><Comments kind="space" id={s.id} on={{ space: s }} empty={`Say hello to ${s.kind === 'founders' ? 'the other founder' : 'the team'}. Everyone in this space sees it.`} /></Sec><Crew s={s} list={list} /><Files space_id={s.id} /><Notes space_id={s.id} /></div></div>}</>;
+        <div><Sec title="Talk"><Comments kind="space" id={s.id} on={{ space: s }} empty={`Say hello to ${s.kind === 'founders' ? 'the other founder' : 'the team'}. Everyone in this space sees it.`} /></Sec><Meets space_id={s.id} /><Crew s={s} list={list} /><Files space_id={s.id} /><Notes space_id={s.id} /></div></div>}</>;
 }

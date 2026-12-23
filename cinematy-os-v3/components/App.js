@@ -1,7 +1,8 @@
 'use client';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Store, shape, smooth, useStore } from './lib';
+import { Store, kept, shape, useStore } from './lib';
+import { Flow, smooth } from './motion';
 import { A, Btn, Face, Field, Icon, Logo, Mark, Splash } from './ui';
 import { Add, More, EventForm, MeDialog, NoteDialog, PersonDialog, Search, StageDialog, TaskDialog } from './dialogs';
 import { guess, prep } from './guess';
@@ -12,6 +13,8 @@ import { SpacePage, Spaces } from './Spaces';
 import People from './People';
 import { FilePage, NewFile, Versions } from './Files';
 import { warm } from './Rich';
+import { Meetings, MeetingPage, MeetingForm } from './Meetings';
+import { Alerts, mySub, useKeep } from './notify';
 
 const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: JSON.stringify(body).length < 60000 });
 
@@ -44,7 +47,7 @@ function Main({ onReady, opened }) {
   // A pop-up slides away before it goes. Opening another one in the meantime wins.
   const setDlg = useCallback((d) => { if (!d && !up.current) return; swap.current = !!d && up.current; up.current = !!d; clearTimeout(bt.current); setBye(!d); if (d) putDlg(d); else bt.current = setTimeout(() => { putDlg(null); setBye(false); }, 180); }, []);
   const chain = useRef(Promise.resolve()), at = useRef(0), tt = useRef(), pend = useRef([]), [just, setJust] = useState(() => new Set()), jt = useRef();
-  const linger = useCallback((id) => { setJust((s) => new Set(s).add(id)); clearTimeout(jt.current); jt.current = setTimeout(() => smooth('tab', () => setJust(new Set())), 750); }, []);
+  const linger = useCallback((id) => { setJust((s) => new Set(s).add(id)); clearTimeout(jt.current); jt.current = setTimeout(() => setJust(new Set()), 750); }, []);
   const say = useCallback((text, undo) => { clearTimeout(tt.current); setToast({ text, undo, id: Math.random() }); tt.current = setTimeout(() => { setToast((t) => t && { ...t, bye: true }); tt.current = setTimeout(() => setToast(null), 200); }, undo ? 8000 : 4000); }, []);
   // What the server says, plus any later changes it hasn't heard about yet.
   const take = (d) => { at.current = Date.now(); for (const p of pend.current) if (p.on) p.now(d); setRaw(d); };
@@ -52,11 +55,10 @@ function Main({ onReady, opened }) {
     try { const r = await fetch('/api/state'); if (r.status === 401) return setAuth('out'); if (!r.ok) throw 0; const d = await r.json(), on = () => { take(d); setAuth('in'); }; document.querySelector('.gate.login') ? smooth('page', on) : on(); } catch { setAuth((a) => (a === 'in' ? a : 'down')); }
   })), []);
   // Every change shows at once and is saved behind it, one at a time and in order. Every reply brings the latest of everything.
-  // glide: fade from the old list to the new one.
-  const act = useCallback((b, { ok, undo, now, glide } = {}) => {
+  const act = useCallback((b, { ok, undo, now } = {}) => {
     const body = prep(b), p = { now: now === undefined ? guess(body) : now, on: false };
-    const put = () => { p.on = true; setRaw((s) => { if (!s) return s; const c = structuredClone(s); p.now(c); return c; }); }, show = () => pend.current.includes(p) && (glide ? smooth('tab', put) : put()), end = () => { pend.current = pend.current.filter((x) => x !== p); };
-    if (p.now) { pend.current.push(p); show(); }
+    const put = () => { p.on = true; setRaw((s) => { if (!s) return s; const c = structuredClone(s); p.now(c); return c; }); }, end = () => { pend.current = pend.current.filter((x) => x !== p); };
+    if (p.now) { pend.current.push(p); put(); }
     return (chain.current = chain.current.then(async () => {
       try {
         const r = await post('/api/do', body), d = await r.json().catch(() => ({}));
@@ -67,20 +69,38 @@ function Main({ onReady, opened }) {
     }));
   }, [say, load]);
   const after = useCallback(() => chain.current, []), touch = useCallback((id, at) => at && setRaw((s) => s && { ...s, files: s.files.map((f) => (f.id === id ? { ...f, updated_at: at, updated_by: s.me } : f)) }), []);
-  const go = useCallback((to) => { setDlg(null); const from = location.pathname; if (to === from) return; history.pushState(null, '', to); const n = (x) => x.split('/').filter(Boolean).length; smooth(n(to) > n(from) && n(from) ? 'deeper' : n(to) < n(from) && n(to) ? 'back' : 'page', () => { setPath(to); scrollTo(0, 0); }); }, [setDlg]);
+  const spots = useRef({ n: 0, y: {} }).current;
+  const go = useCallback((to) => { setDlg(null); const from = location.pathname; if (to === from) return; spots.y[spots.n] = scrollY; spots.n = Math.max(spots.n, history.state?.n || 0) + 1; history.pushState({ n: spots.n }, '', to); const n = (x) => x.split('/').filter(Boolean).length; smooth(n(to) > n(from) && n(from) ? 'deeper' : n(to) < n(from) && n(to) ? 'back' : 'page', () => setPath(to), 0); }, [setDlg, spots]);
+  // Opens whatever a notification points to: a page, or a pop-up like /?task=…
+  const visit = useRef(), first = useRef(null);
+  visit.current = (link) => {
+    const u = new URL(link, location.origin), t = u.searchParams.get('task'), p = u.searchParams.get('person'), sp = /^\/spaces\/(.+)/.exec(u.pathname)?.[1];
+    if (t) return S?.task[t] ? setDlg({ task: t }) : say('That task isn’t here any more.');
+    if (p) return S?.person[p] && setDlg({ person: p });
+    go(sp && S?.spaces[sp] ? S.spaceTo(S.spaces[sp]) : u.pathname);
+  };
   useEffect(() => {
+    if (/^\?(task|person)=/.test(location.search)) { first.current = '/' + location.search; history.replaceState(history.state, '', location.pathname); }
     setPath(location.pathname); load();
-    const back = () => { setDlg(null); setPath(location.pathname); }, see = () => { if (document.visibilityState === 'visible' && at.current && Date.now() - at.current > 60000) load(); };
-    addEventListener('popstate', back); addEventListener('focus', see); document.addEventListener('visibilitychange', see);
-    return () => { removeEventListener('popstate', back); removeEventListener('focus', see); document.removeEventListener('visibilitychange', see); };
-  }, [load, setDlg]);
+    history.scrollRestoration = 'manual'; if (!history.state?.n) history.replaceState({ ...history.state, n: 0 }, '', location.href); spots.n = history.state.n;
+    // Back and forward move too, and land where you were. An iPhone's own swipe already moves the page.
+    const back = (e) => { setDlg(null); const n = e.state?.n || 0, was = spots.n; spots.n = n; smooth(e.hasUAVisualTransition ? '' : n < was ? 'back' : 'deeper', () => setPath(location.pathname), spots.y[n] || 0); }, note = () => { if (!document.querySelector('html.held')) spots.y[history.state?.n || 0] = scrollY; }, hear = (e) => (e.data?.go ? visit.current(e.data.go) : e.data?.fresh && load()), sw = navigator.serviceWorker, see = () => { if (document.visibilityState === 'visible' && at.current && Date.now() - at.current > 60000) load(); };
+    sw?.addEventListener('message', hear); addEventListener('popstate', back); addEventListener('scroll', note, { passive: true }); addEventListener('focus', see); document.addEventListener('visibilitychange', see);
+    return () => { sw?.removeEventListener('message', hear); removeEventListener('popstate', back); removeEventListener('scroll', note); removeEventListener('focus', see); document.removeEventListener('visibilitychange', see); };
+  }, [load, setDlg, spots]);
   const S = useMemo(() => raw && shape(raw, just), [raw, just]);
+  useKeep(S, act);
+  useEffect(() => { if (S && auth === 'in' && !S.must_change && first.current) { const l = first.current; first.current = null; visit.current(l); } }, [S, auth]);
+  // Opening the thing itself also clears its notifications.
+  const unread = S ? S.alerts.filter((a) => !a.read_at) : null, slug = /^\/spaces\/(.+)/.exec(path)?.[1], here = dlg?.task ? `/?task=${dlg.task}` : dlg?.person ? `/?person=${dlg.person}` : slug ? `/spaces/${S?.spaceList.find((s) => s.slug === slug || s.id === slug)?.id}` : path;
+  useEffect(() => { if (unread?.some((a) => a.link === here) && document.visibilityState === 'visible') act({ op: 'read', link: here }); }, [here, unread?.length]);
+  useEffect(() => { if (unread && navigator.setAppBadge) (unread.length ? navigator.setAppBadge(unread.length) : navigator.clearAppBadge()).catch(() => {}); }, [unread?.length]);
   useEffect(() => { if (auth !== 'wait') onReady(); if (auth !== 'in') return; const t = setTimeout(() => warm().catch(() => {}), 1500); return () => clearTimeout(t); }, [auth, onReady]);
   if (auth === 'wait') return opened ? <main className="gate"><Logo w={230} /><span className="beam" /></main> : null;
   if (auth === 'down') return <main className="gate"><Logo w={230} /><p>Can’t reach Cinematy OS right now.</p><Btn kind="light" onClick={() => { setAuth('wait'); load(); }}>Try again</Btn></main>;
   if (auth === 'out') return <Login onIn={load} />;
   if (S.must_change) return <FirstPassword name={S.me.first} onDone={load} />;
-  const store = { S, linger, bye, swap: swap.current, act, go, say, load, after, touch, path, open: setDlg, signOut: async () => { await post('/api/auth', { action: 'out' }); setRaw(null); setDlg(null); history.replaceState(null, '', '/'); setPath('/'); setAuth('out'); } };
+  const store = { S, linger, bye, swap: swap.current, visit: (l) => visit.current(l), act, go, say, load, after, touch, path, open: setDlg, signOut: async () => { const e = await mySub().catch(() => null); await post('/api/auth', { action: 'out', endpoint: e?.endpoint }); navigator.clearAppBadge?.().catch(() => {}); setDlg(null); setTimeout(() => { kept.clear(); setRaw(null); history.replaceState({ ...history.state, n: 0 }, '', '/'); setPath('/'); setAuth('out'); }, 180); } };
   return <Store.Provider value={store}><Shell path={path}><Screen path={path} /></Shell>
     {dlg && <Dialogs d={dlg} close={() => setDlg(null)} />}
     <Toast>{toast && <div key={toast.id} className={`toast ${toast.bye ? 'bye' : ''}`}><span>{toast.text}</span>{toast.undo && <button type="button" onClick={() => { act(toast.undo, { ok: 'Brought back' }); }}>Undo</button>}</div>}</Toast></Store.Provider>;
@@ -88,7 +108,7 @@ function Main({ onReady, opened }) {
 
 function Dialogs({ d, close }) {
   const p = { onClose: close };
-  return d.add ? <Add key="add" {...p} at={d.add} /> : d.task ? <TaskDialog key={d.task} {...p} id={d.task} /> : d.note ? <NoteDialog key={d.note} {...p} id={d.note} /> : d.person ? <PersonDialog key={d.person} {...p} id={d.person} preset={d.preset} keep={d.keep} /> : d.event ? <EventForm {...p} id={d.event} keep={d.keep} /> : d.me ? <MeDialog {...p} /> : d.more ? <More {...p} /> : d.search ? <Search {...p} /> : d.stages ? <StageDialog {...p} /> : d.file ? <NewFile {...p} at={d.file} /> : d.versions ? <Versions {...p} id={d.versions} onBack={d.onBack} /> : null;
+  return d.add ? <Add key="add" {...p} at={d.add} /> : d.task ? <TaskDialog key={d.task} {...p} id={d.task} /> : d.note ? <NoteDialog key={d.note} {...p} id={d.note} /> : d.person ? <PersonDialog key={d.person} {...p} id={d.person} preset={d.preset} keep={d.keep} /> : d.event ? <EventForm {...p} id={d.event} keep={d.keep} /> : d.me ? <MeDialog {...p} /> : d.meeting ? <MeetingForm key={d.meeting} {...p} id={d.meeting} keep={d.keep} /> : d.alerts ? <Alerts {...p} /> : d.more ? <More {...p} /> : d.search ? <Search {...p} /> : d.stages ? <StageDialog {...p} /> : d.file ? <NewFile {...p} at={d.file} /> : d.versions ? <Versions {...p} id={d.versions} onBack={d.onBack} /> : null;
 }
 
 function Screen({ path }) {
@@ -98,36 +118,39 @@ function Screen({ path }) {
   if (a === 'content') return b ? <PostPage key={key} id={b} /> : <ContentSpace key={key} space={null} />;
   if (a === 'spaces') return b ? <SpacePage key={key} slug={b} /> : <Spaces key={key} />;
   if (a === 'files' && b) return <FilePage key={key} id={b} />;
+  if (a === 'meetings') return b ? <MeetingPage key={key} id={b} /> : <Meetings key={key} />;
   if (a === 'people') return <People key={key} />;
   return <Today key={key} />;
 }
 
+// These live outside the shell so they stay put between pages, and their colours can move from one to the next.
+const Nav = ({ to, on, n: icon, children, badge, cls = '' }) => <A to={to} className={`nav ${cls}`} aria-current={on ? 'page' : undefined}><Icon n={icon} /><span>{children}</span>{badge > 0 && <b key={badge}>{badge}</b>}</A>;
+const Sub = ({ s, to, on }) => <A to={to} className="nav sub-n" aria-current={on ? 'page' : undefined}><Icon n={s.icon} s={18} /><span>{s.name}</span></A>;
+const page = () => document.querySelector('.main > .page');
 function Shell({ path: at, children }) {
   // A doc or sheet lights up the place it belongs to.
   const { S, open } = useStore(), f = at.startsWith('/files/') && S.files.find((x) => x.id === at.slice(7)), path = !f ? at : f.event_id ? `/events/${f.event_id}` : S.spaceTo(S.spaces[f.space_id]);
-  const n = news(S).length + (S.me.is_founder ? S.people.filter((p) => p.also.some((a) => !a.ok)).length : 0) + (S.can.posts ? S.posts.filter((p) => p.stage === 'Review').length : 0) + (S.can.events ? S.events.filter((e) => e.status === 'asked').length : 0);
+  const nw = news(S).length, n = (S.me.is_founder ? S.people.filter((p) => p.also.some((a) => !a.ok)).length : 0) + (S.can.posts ? S.posts.filter((p) => p.stage === 'Review').length : 0) + (S.can.events ? S.events.filter((e) => e.status === 'asked').length : 0);
   const on = (p) => (p === '/' ? path === '/' || path === '/today' : path === p || path.startsWith(p + '/'));
-  const Nav = ({ to, n: icon, children: c, badge, cls = '' }) => <A to={to} className={`nav ${cls}`} aria-current={on(to) ? 'page' : undefined}><Icon n={icon} /><span>{c}</span>{badge > 0 && <b>{badge}</b>}</A>;
   const sp = (k) => S.spaceList.filter((s) => s.kind === k);
   useEffect(() => {
     const h = (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); open({ search: true }); } };
     addEventListener('keydown', h); return () => removeEventListener('keydown', h);
   }, [open]);
-  const Sub = ({ s }) => <A to={S.spaceTo(s)} className="nav sub-n" aria-current={path === S.spaceTo(s) ? 'page' : undefined}><Icon n={s.icon} s={18} /><span>{s.name}</span></A>;
   return <div className="app">
     <aside className="rail"><A to="/" className="rail-logo" aria-label="Today"><Logo w={164} /><Mark /></A>
-      <div className="rail-top"><button type="button" className="add" aria-label="Add" onClick={() => open({ add: {} })}><Icon n="plus" s={18} />Add</button><button type="button" className="find" onClick={() => open({ search: true })} aria-label="Search"><Icon n="search" s={18} /></button></div>
-      <nav aria-label="Main"><Nav to="/" n="today" badge={n}>Today</Nav><Nav to="/events" n="events">Events</Nav><Nav to="/content" n="content">Content</Nav><Nav to="/spaces" n="spaces" cls="only-mid">Spaces</Nav><Nav to="/people" n="people">People</Nav></nav>
+      <div className="rail-top"><button type="button" className="add" aria-label="Add" onClick={() => open({ add: {} })}><Icon n="plus" s={18} />Add</button><button type="button" className="find" onClick={() => open({ search: true })} aria-label="Search"><Icon n="search" s={18} /></button><button type="button" className="find" onClick={() => open({ alerts: true })} aria-label={`Notifications${nw ? `, ${nw} new` : ''}`}><Icon n="bell" s={18} />{nw > 0 && <b key={nw}>{nw}</b>}</button></div>
+      <nav aria-label="Main"><Nav to="/" on={on('/')} n="today" badge={n}>Today</Nav><Nav to="/events" on={on('/events')} n="events">Events</Nav><Nav to="/content" on={on('/content')} n="content">Content</Nav><Nav to="/spaces" on={on('/spaces')} n="spaces" cls="only-mid">Spaces</Nav><Nav to="/meetings" on={on('/meetings')} n="meet">Meetings</Nav><Nav to="/people" on={on('/people')} n="people">People</Nav></nav>
       <nav aria-label="Spaces" className="rail-sp"><A to="/spaces" className="rail-h" aria-current={path === '/spaces' ? 'page' : undefined}>Spaces<Icon n="next" s={14} /></A>
         {sp('founders').map((s) => <A key={s.id} to={S.spaceTo(s)} className="nav top-n" aria-current={path === S.spaceTo(s) ? 'page' : undefined}><Icon n={s.icon} s={18} /><span>{s.name}</span><Icon n="lock" s={15} /></A>)}
         {sp('core').map((s) => <A key={s.id} to={S.spaceTo(s)} className="nav top-n" aria-current={path === S.spaceTo(s) ? 'page' : undefined}><Icon n={s.icon} s={18} /><span>{s.name}</span></A>)}
-        {sp('dept').length > 0 && <><p>{S.can.core ? 'Own teams' : 'Your team'}</p>{sp('dept').map((s) => <Sub key={s.id} s={s} />)}</>}
-        {sp('campus').length > 0 && <><p>{S.can.core ? 'Campus teams' : 'Your campus'}</p>{sp('campus').map((s) => <Sub key={s.id} s={s} />)}</>}</nav>
+        {sp('dept').length > 0 && <><p>{S.can.core ? 'Own teams' : 'Your team'}</p>{sp('dept').map((s) => <Sub key={s.id} s={s} to={S.spaceTo(s)} on={path === S.spaceTo(s)} />)}</>}
+        {sp('campus').length > 0 && <><p>{S.can.core ? 'Campus teams' : 'Your campus'}</p>{sp('campus').map((s) => <Sub key={s.id} s={s} to={S.spaceTo(s)} on={path === S.spaceTo(s)} />)}</>}</nav>
       <button type="button" className="rail-me" onClick={() => open({ me: true })}><Face id={S.me.id} s={34} /><span><b>{S.me.name}</b><small>{S.title(S.me)}</small></span></button>
     </aside>
-    <header className="top"><A to="/"><Mark />Cinematy OS</A><span><button type="button" onClick={() => open({ search: true })} aria-label="Search"><Icon n="search" s={21} /></button><button type="button" onClick={() => open({ me: true })} aria-label="You"><Face id={S.me.id} s={30} /></button></span></header>
-    <main className="main"><div className="page">{children}</div></main>
-    <nav className="tabbar" aria-label="Main"><Nav to="/" n="today" badge={n}>Today</Nav><Nav to="/events" n="events">Events</Nav><Nav to="/content" n="content">Content</Nav><Nav to="/spaces" n="spaces">Spaces</Nav><button type="button" className="nav" aria-current={on('/people') ? 'page' : undefined} onClick={() => open({ more: true })}><Icon n="more" /><span>More</span></button></nav>
+    <header className="top"><A to="/"><Mark />Cinematy OS</A><span><button type="button" onClick={() => open({ search: true })} aria-label="Search"><Icon n="search" s={21} /></button><button type="button" className="bell" onClick={() => open({ alerts: true })} aria-label={`Notifications${nw ? `, ${nw} new` : ''}`}><Icon n="bell" s={21} />{nw > 0 && <b key={nw}>{nw}</b>}</button><button type="button" onClick={() => open({ me: true })} aria-label="You"><Face id={S.me.id} s={30} /></button></span></header>
+    <main className="main"><Flow of={page}><div className="page">{children}</div></Flow></main>
+    <nav className="tabbar" aria-label="Main"><Nav to="/" on={on('/')} n="today" badge={n}>Today</Nav><Nav to="/events" on={on('/events')} n="events">Events</Nav><Nav to="/content" on={on('/content')} n="content">Content</Nav><Nav to="/spaces" on={on('/spaces')} n="spaces">Spaces</Nav><button type="button" className="nav" aria-current={on('/people') || on('/meetings') ? 'page' : undefined} onClick={() => open({ more: true })}><Icon n="more" /><span>More</span></button></nav>
   </div>;
 }
 
