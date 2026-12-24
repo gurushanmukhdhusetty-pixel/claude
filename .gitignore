@@ -11,3 +11,8 @@ letters/
 
 # The team manual has real names and screenshots; kept local only
 manual/
+
+# intro: working files and raw sounds stay local
+intro/build/
+intro/audio/
+intro/__pycache__/
