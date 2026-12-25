@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useStore, useKept, daysTo, long, today, dayMon, plural, sizeName, sortTasks } from './lib';
 import { flow } from './motion';
 import { members } from './Spaces';
-import { AskToNotify, Row } from './notify';
+import { Row } from './notify';
 import { MeetCard, myMeets } from './Meetings';
 import { Tabs, A, AddBtn, Btn, Empty, Icon, Prog, Sec, Task, Tile, When } from './ui';
 
@@ -54,7 +54,7 @@ export default function Today() {
   if (fresh.length) cards.push([<section key="new" className="grp news" style={{ order: 99 }}><div className="grp-h"><Tile icon="bell" /><span><h2>New for you</h2><small>{fresh.length} new</small></span><Btn kind="quiet" onClick={() => act({ op: 'read' })}>Clear</Btn></div><ul className="fresh">{fresh.slice(0, 5).map((a) => <Row key={a.id} a={a} onOpen={visit} />)}</ul>{fresh.length > 5 && <button type="button" className="see-all" onClick={() => open({ alerts: true })}>See all {fresh.length}</button>}</section>, 2 + Math.min(fresh.length, 5)]);
   const cols = [[], []], tall = [0, 0]; for (const [c, n] of cards) { const i = tall[1] < tall[0] ? 1 : 0; cols[i].push(c); tall[i] += n; }
 
-  return <div className="home"><header className="hello"><p>{long(t0)}</p><h1>{h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'}, <i>{S.me.first}.</i></h1><p className="sub">{line}</p></header><AddBtn head={false} label="Add" onClick={() => open({ add: {} })} /><AskToNotify />
+  return <div className="home"><header className="hello"><p>{long(t0)}</p><h1>{h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'}, <i>{S.me.first}.</i></h1><p className="sub">{line}</p></header><AddBtn head={false} label="Add" onClick={() => open({ add: {} })} />
     {(yesP.length > 0 || yesE.length > 0 || roles.length > 0 || cores.length > 0) && <Sec title="Needs your yes" count={yesP.length + yesE.length + roles.length + cores.length} className="needs"><ul className="asks">
       {yesE.map((e) => <Ask key={e.id} title={e.name} meta={`${sizeName(e)} from ${S.spaces[e.space_id]?.name || 'a team'}${e.date ? ' · ' + dayMon(e.date) : ''}`} onOpen={() => go(`/events/${e.id}`)} onYes={() => act({ op: 'decide', id: e.id, yes: true }, { ok: `${e.name} is on the calendar` })} />)}
       {yesP.map((p) => <Ask key={p.id} title={p.title} meta={`${p.kind}${p.space_id ? ' from ' + S.spaces[p.space_id].name : ''}${p.date ? ' · ' + dayMon(p.date) : ''}`} onOpen={() => go(`/content/${p.id}`)} onYes={() => act({ op: 'review', id: p.id, yes: true }, { ok: 'Approved. It’s ready to schedule.' })} />)}

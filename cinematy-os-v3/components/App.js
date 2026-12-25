@@ -14,7 +14,7 @@ import People from './People';
 import { FilePage, NewFile, Versions } from './Files';
 import { warm } from './Rich';
 import { Meetings, MeetingPage, MeetingForm } from './Meetings';
-import { Alerts, mySub, useKeep } from './notify';
+import { Alerts, AskToNotify, mySub, useKeep } from './notify';
 import { Everyone, NoticeDialog } from './Everyone';
 import { merge } from '@/lib/sync';
 
@@ -149,7 +149,7 @@ function Main({ onReady, opened }) {
   if (S.must_change) return <FirstPassword name={S.me.first} onDone={load} />;
   const store = { S, linger, bye, swap: swap.current, visit: (l) => visit.current(l), act, go, say, load, hear, older, after, touch, path, open: setDlg, signOut: async () => { const e = await mySub().catch(() => null); await post('/api/auth', { action: 'out', endpoint: e?.endpoint }); navigator.clearAppBadge?.().catch(() => {}); setDlg(null); setTimeout(() => { kept.clear(); clear(); setRaw(null); history.replaceState({ ...history.state, n: 0 }, '', '/'); setPath('/'); setAuth('out'); }, 180); } };
   return <Store.Provider value={store}><Shell path={path}><Screen path={path} /></Shell>
-    {dlg && <Dialogs d={dlg} close={() => setDlg(null)} />}
+    {!dlg && path === '/' && <AskToNotify />}{dlg && <Dialogs d={dlg} close={() => setDlg(null)} />}
     <Toast>{toast && <div key={toast.id} className={`toast ${toast.bye ? 'bye' : ''}`}><span>{toast.text}</span>{toast.undo && <button type="button" onClick={() => { act(toast.undo, { ok: 'Brought back' }); }}>Undo</button>}</div>}</Toast></Store.Provider>;
 }
 

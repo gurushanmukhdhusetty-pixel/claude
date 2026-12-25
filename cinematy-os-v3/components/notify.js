@@ -5,10 +5,9 @@ import { useStore, ago } from './lib';
 import { flow } from './motion';
 import { Btn, Dialog, Face, Icon, Switch } from './ui';
 import { MUTES } from '@/lib/rules';
+import { AndroidSteps, AppleSteps, UnblockSteps, apple, device, inChrome, installed, useInstall } from './device';
 
 const get = (k) => { try { return localStorage.getItem(k); } catch { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
-const apple = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
-const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const can = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 export const mySub = async () => (can() ? (await (await navigator.serviceWorker.getRegistration('/'))?.pushManager.getSubscription()) || null : null);
 
@@ -17,13 +16,13 @@ export function useDevice() {
   const { S, act, say } = useStore(), [st, setSt] = useState(null), mine = S.push.mine;
   const look = useCallback(async () => { const s = !can() ? (apple() && !installed() ? 'install' : 'none') : Notification.permission === 'denied' ? 'blocked' : null; if (s) return setSt(s); const sub = await mySub().catch(() => null); setSt(sub && mine.includes(sub.endpoint.slice(-24)) ? 'on' : 'off'); }, [mine]);
   useEffect(() => { look(); }, [look]);
-  const on = async () => {
+  const on = async (quiet) => {
     try {
       // Asked straight from the tap. iPhones ignore the question otherwise.
-      if ((await Notification.requestPermission()) !== 'granted') { look(); return say(Notification.permission === 'denied' ? 'Notifications are blocked for this site in your browser’s settings.' : 'Not switched on.'); }
+      if ((await Notification.requestPermission()) !== 'granted') { look(); return quiet === true && Notification.permission === 'denied' ? null : say(Notification.permission === 'denied' ? 'Notifications are blocked for this site in your browser’s settings.' : 'Not switched on.'); }
       await navigator.serviceWorker.register('/sw.js', { scope: '/' }); const reg = await navigator.serviceWorker.ready;
       const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: S.push.key }));
-      if (await act({ op: 'push', sub: sub.toJSON(), fresh: true }, { ok: 'Notifications are on' })) { put('cos-push', 'on'); setSt('on'); }
+      if (await act({ op: 'push', sub: sub.toJSON(), fresh: true }, { ok: 'Notifications are on' })) { put('cos-push', 'on'); setSt('on'); return true; }
     } catch (e) { console.error(e); say('This browser wouldn’t switch them on. Try Chrome, or Safari on an iPhone.'); }
   };
   const off = async () => { const sub = await mySub().catch(() => null); put('cos-push', 'off'); setSt('off'); if (sub) { await act({ op: 'pushOff', endpoint: sub.endpoint }, { ok: 'Notifications are off on this device' }); sub.unsubscribe().catch(() => {}); } };
@@ -33,19 +32,31 @@ export function useDevice() {
 export function useKeep(S, act) {
   useEffect(() => { if (!S || get('cos-push') !== 'on' || !can() || Notification.permission !== 'granted') return; mySub().then((sub) => { if (sub && !S.push.mine.includes(sub.endpoint.slice(-24))) act({ op: 'push', sub: sub.toJSON() }); }).catch(() => {}); }, [S?.me.id]);
 }
-const HOW = <>On an iPhone, open this in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>. Open Cinematy OS from the new icon and switch them on there.</>;
-
-// Asked once on Today. "Not now" is remembered on this device.
+// Asked as soon as the app opens, on every device that hasn't switched them on, in words that fit that device. "Not now" waits three days.
+// Someone who switched them off themselves, in their settings, isn't asked again. On Android the app itself is offered next.
+const WAIT = 3 * 864e5, rested = (k) => !(Date.now() - (+get(k) || 0) < WAIT);
 export function AskToNotify() {
-  const { st, on } = useDevice(), [no, setNo] = useState(() => !!get('cos-ask'));
-  if (no || !['off', 'install'].includes(st)) return null;
-  const later = () => { put('cos-ask', '1'); flow(() => setNo(true)); };
-  return <div className="banner notify"><div><b>Know when something needs you</b><p>{st === 'install' ? HOW : 'Tasks, tags and meetings, right on this device.'}</p></div><span><Btn kind="quiet" onClick={later}>{st === 'install' ? 'Got it' : 'Not now'}</Btn>{st === 'off' && <Btn kind="dark" icon="bell" onClick={() => on()}>Turn on</Btn>}</span></div>;
+  const { say } = useStore(), { st, on } = useDevice(), install = useInstall(), [ready, setReady] = useState(null), [busy, setBusy] = useState(false), [next, setNext] = useState(false), [gone, setGone] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setReady({ ...device(), ask: get('cos-push') !== 'off' && rested('cos-asked'), app: !installed() && rested('cos-inst') }), 1200); return () => clearTimeout(t); }, []);
+  if (!ready || gone || !st) return null;
+  const { os, br, ask, app, name } = ready, android = os === 'android';
+  const later = (k) => () => { put(k, String(Date.now())); k === 'cos-asked' ? setReady({ ...ready, ask: false, app: false }) : setGone(true); }, wait = later('cos-asked'), skip = later('cos-inst');
+  const why = <p>You’re missing tasks, meetings and messages from the founders. It takes 30 seconds.</p>, box = (title, body, foot, close = wait) => <Dialog title={title} onClose={close} foot={foot}><div className="box form ask">{body}</div></Dialog>;
+  if (ask && android && br === 'inapp') return box('Open this in Chrome', <><p>Notifications and the app need a real browser. You’re inside another app right now.</p></>, <><Btn kind="quiet" onClick={wait}>Not now</Btn><a className="btn red big" href={inChrome()}><span>Open in Chrome</span></a></>);
+  if (ask && st === 'install') return box(br === 'inapp' ? 'Open this in Safari' : `Put Cinematy OS on your ${name}`, <>{why}<AppleSteps /></>, <Btn kind="dark big" onClick={wait}>Got it</Btn>);
+  if (ask && st === 'blocked') return box('Notifications are blocked', <>{why}<UnblockSteps /></>, <Btn kind="dark big" onClick={wait}>Got it</Btn>);
+  if (ask && st === 'off') { const go = async () => { setBusy(true); const ok = await on(true); setBusy(false); if (ok === true) setNext(true); }; return box('Turn on notifications', <p>Tasks, meetings and messages from the founders, right on this {name}. Tap <b>Turn on</b>, then <b>Allow</b>.</p>, <><Btn kind="quiet" onClick={wait}>Not now</Btn><Btn kind="red big" icon="bell" disabled={busy} onClick={go}>Turn on</Btn></>); }
+  if (android && br !== 'inapp' && app && st === 'on' && (install || next)) {
+    const put1 = async () => { if (await install()) { put('cos-inst', String(Date.now())); say('Installing. Look for the Cinematy OS icon.'); setGone(true); } else skip(); };
+    return box('Install the app', <><p>Cinematy OS on your Home screen, one tap away. It’s small and there’s no app store.</p>{!install && <AndroidSteps />}</>, install ? <><Btn kind="quiet" onClick={skip}>Not now</Btn><Btn kind="red big" icon="down" onClick={put1}>Install</Btn></> : <Btn kind="dark big" onClick={skip}>Got it</Btn>, skip);
+  }
+  return null;
 }
 export function NotifySettings() {
-  const { S, act } = useStore(), { st, on, off } = useDevice();
+  const { S, act } = useStore(), { st, on, off } = useDevice(), install = useInstall();
   return <section className="box form"><h3>Notifications</h3>
-    {st === 'install' ? <p className="how">{HOW}</p> : st === 'none' ? <p className="how">This browser can’t show notifications. Try Chrome or Safari.</p> : st === 'blocked' ? <p className="how">They’re blocked for this site. Open your browser’s settings for this page, allow notifications, then come back here.</p> : <Switch on={st === 'on'} onChange={(x) => (x ? on() : off())}>On this device</Switch>}
+    {st === 'install' ? <div className="ask"><AppleSteps /></div> : st === 'none' ? <p className="how">This browser can’t show notifications. Try Chrome or Safari.</p> : st === 'blocked' ? <div className="ask"><p>They’re blocked for this site.</p><UnblockSteps /></div> : <Switch on={st === 'on'} onChange={(x) => (x ? on() : off())}>On this device</Switch>}
+    {install && <Btn kind="line" icon="down" onClick={install}>Install the app</Btn>}
     <div className="field"><span>Tell me about</span><div className="switches">{MUTES.map(([k, name]) => <Switch key={k} on={!S.mute.includes(k)} onChange={(x) => act({ op: 'mute', kind: k, off: !x })}>{name}</Switch>)}</div><small>Messages from the founders always come. Everything is still listed under the bell.</small></div></section>;
 }
 
