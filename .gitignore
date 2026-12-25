@@ -16,3 +16,5 @@ manual/
 intro/build/
 intro/audio/
 intro/__pycache__/
+intro/original/build/
+__pycache__/
