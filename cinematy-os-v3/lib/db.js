@@ -55,13 +55,14 @@ CREATE TABLE IF NOT EXISTS v3_meetings (
 CREATE TABLE IF NOT EXISTS v3_reminders (id uuid PRIMARY KEY, person_id uuid NOT NULL REFERENCES v3_people(id), task_id uuid NOT NULL REFERENCES v3_tasks(id), at timestamptz NOT NULL, sent_at timestamptz, UNIQUE (person_id, task_id));
 CREATE TABLE IF NOT EXISTS v3_alerts (id uuid PRIMARY KEY, person_id uuid NOT NULL REFERENCES v3_people(id), kind text NOT NULL, by uuid, title text NOT NULL, text text NOT NULL DEFAULT '', link text NOT NULL, at timestamptz NOT NULL DEFAULT clock_timestamp(), read_at timestamptz);
 CREATE INDEX IF NOT EXISTS v3_alerts_for ON v3_alerts(person_id, at);
+CREATE TABLE IF NOT EXISTS v3_notices (id uuid PRIMARY KEY, title text NOT NULL, text text NOT NULL DEFAULT '', at timestamptz NOT NULL, by uuid NOT NULL REFERENCES v3_people(id), sent_at timestamptz, gone boolean NOT NULL DEFAULT false);
 CREATE TABLE IF NOT EXISTS v3_push (endpoint text PRIMARY KEY, person_id uuid NOT NULL REFERENCES v3_people(id), keys jsonb NOT NULL, created_at timestamptz NOT NULL DEFAULT now());`;
 
 // Changes to tables that already exist. Raise VERSION when you add one.
-const VERSION = 9, UPGRADE = `ALTER TABLE v3_tasks ADD COLUMN IF NOT EXISTS about text NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS subs jsonb NOT NULL DEFAULT '[]', ADD COLUMN IF NOT EXISTS meeting_id uuid;
+const VERSION = 10, UPGRADE = `ALTER TABLE v3_tasks ADD COLUMN IF NOT EXISTS about text NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS subs jsonb NOT NULL DEFAULT '[]', ADD COLUMN IF NOT EXISTS meeting_id uuid;
   ALTER TABLE v3_events ADD COLUMN IF NOT EXISTS size text NOT NULL DEFAULT 'minor';
   ALTER TABLE v3_people ADD COLUMN IF NOT EXISTS also jsonb NOT NULL DEFAULT '[]', ADD COLUMN IF NOT EXISTS mute text[] NOT NULL DEFAULT '{}', ADD COLUMN IF NOT EXISTS core jsonb;
-  ALTER TABLE v3_meetings ADD COLUMN IF NOT EXISTS guests jsonb NOT NULL DEFAULT '[]'`;
+  ALTER TABLE v3_meetings ADD COLUMN IF NOT EXISTS guests jsonb NOT NULL DEFAULT '[]', ADD COLUMN IF NOT EXISTS open boolean NOT NULL DEFAULT false`;
 // A full copy of everything, kept in the database from just before the tables last changed.
 const COPY = `INSERT INTO v3_settings (key, value) SELECT 'copy-before-${VERSION}', jsonb_build_object('at', now()${['spaces', 'people', 'events', 'posts', 'tasks', 'pins', 'comments', 'files', 'versions', 'meetings', 'reminders'].map((t) => `, '${t}', (SELECT coalesce(jsonb_agg(to_jsonb(x)), '[]') FROM v3_${t} x)`).join('')}) ON CONFLICT (key) DO NOTHING`;
 async function setup() {

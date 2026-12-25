@@ -46,7 +46,7 @@ export function NotifySettings() {
   const { S, act } = useStore(), { st, on, off } = useDevice();
   return <section className="box form"><h3>Notifications</h3>
     {st === 'install' ? <p className="how">{HOW}</p> : st === 'none' ? <p className="how">This browser can’t show notifications. Try Chrome or Safari.</p> : st === 'blocked' ? <p className="how">They’re blocked for this site. Open your browser’s settings for this page, allow notifications, then come back here.</p> : <Switch on={st === 'on'} onChange={(x) => (x ? on() : off())}>On this device</Switch>}
-    <div className="field"><span>Tell me about</span><div className="switches">{MUTES.map(([k, name]) => <Switch key={k} on={!S.mute.includes(k)} onChange={(x) => act({ op: 'mute', kind: k, off: !x })}>{name}</Switch>)}</div><small>Everything is still listed under the bell.</small></div></section>;
+    <div className="field"><span>Tell me about</span><div className="switches">{MUTES.map(([k, name]) => <Switch key={k} on={!S.mute.includes(k)} onChange={(x) => act({ op: 'mute', kind: k, off: !x })}>{name}</Switch>)}</div><small>Messages from the founders always come. Everything is still listed under the bell.</small></div></section>;
 }
 
 export function Row({ a, onOpen }) {
@@ -55,6 +55,6 @@ export function Row({ a, onOpen }) {
 }
 export function Alerts({ onClose }) {
   const { S, act, visit, open } = useStore(), n = S.alerts.filter((a) => !a.read_at).length;
-  return <Dialog title="Notifications" onClose={onClose} foot={<><Btn kind="quiet" onClick={() => open({ me: true })}>Settings</Btn>{n > 0 && <Btn kind="line" icon="check" onClick={() => act({ op: 'read' })}>Mark all as read</Btn>}</>}>
+  return <Dialog title="Notifications" onClose={onClose} foot={<><Btn kind="quiet" onClick={() => open({ me: true })}>Settings</Btn>{S.me.is_founder && <Btn kind="line" icon="horn" onClick={() => open({ everyone: true })}>Message everyone</Btn>}{n > 0 && <Btn kind="line" icon="check" onClick={() => act({ op: 'read' })}>Mark all as read</Btn>}</>}>
     {S.alerts.length ? <ul className="box fresh all">{S.alerts.map((a) => <Row key={a.id} a={a} onOpen={visit} />)}</ul> : <div className="empty"><p>Nothing yet. Tasks, tags and meetings will show up here.</p></div>}</Dialog>;
 }

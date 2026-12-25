@@ -19,7 +19,14 @@ export async function plan(jobs) {
 export const meetingJob = (m) => ({ k: 'meeting', id: m.id, at: new Date(m.at) - SOON * 6e4 });
 export const taskJob = (r) => ({ k: 'task', id: r.id, at: +new Date(r.at) });
 
+export const noticeJob = (n) => ({ k: 'notice', id: n.id, at: +new Date(n.at) });
+
 const JOBS = {
+  // A founder's message to the whole team. It is marked as sent first, so it can't go out twice.
+  async notice({ id }) {
+    const [n] = await q(`UPDATE v3_notices SET sent_at = now() WHERE id = $1 AND sent_at IS NULL AND NOT gone AND at < now() + interval '45 seconds' RETURNING *`, [id]);
+    if (n) await send({ id: n.by, out: [{ to: () => true, kind: 'notice', title: n.title, text: n.text, link: `/?notice=${n.id}` }] });
+  },
   async meeting({ id }) {
     const [m] = await q(`UPDATE v3_meetings SET reminded = at WHERE id = $1 AND NOT gone AND reminded IS DISTINCT FROM at AND at < now() + interval '${SOON} minutes 45 seconds' AND at > now() - interval '3 minutes' RETURNING *`, [id]);
     if (!m) return;
@@ -56,12 +63,12 @@ export async function daily() {
   // One step: the old one stops repeating and the next one appears, or neither happens.
   const again = await q(`WITH o AS (SELECT id, every, CASE every WHEN 'week' THEN interval '7 days' WHEN 'two' THEN interval '14 days' ELSE interval '1 month' END step FROM v3_meetings WHERE every <> '' AND NOT gone AND at + minutes * interval '1 minute' < now() FOR UPDATE),
     x AS (UPDATE v3_meetings m SET every = '' FROM o WHERE m.id = o.id RETURNING m.*, o.every again, o.step)
-    INSERT INTO v3_meetings (id, title, at, minutes, place, link, agenda, people, every, event_id, space_id, created_by)
-    SELECT gen_random_uuid(), title, (SELECT min(y) FROM generate_series(at + step, now() + interval '62 days', step) y WHERE y > now()), minutes, place, link, agenda, people, again, event_id, space_id, created_by FROM x RETURNING id`);
+    INSERT INTO v3_meetings (id, title, at, minutes, place, link, agenda, people, open, every, event_id, space_id, created_by)
+    SELECT gen_random_uuid(), title, (SELECT min(y) FROM generate_series(at + step, now() + interval '62 days', step) y WHERE y > now()), minutes, place, link, agenda, people, open, again, event_id, space_id, created_by FROM x RETURNING id`);
   await q("DELETE FROM v3_alerts WHERE at < now() - interval '90 days'");
-  const meets = await q("SELECT id, at FROM v3_meetings WHERE NOT gone AND reminded IS DISTINCT FROM at AND at > now() AND at < now() + interval '27 hours'"), own = await q("SELECT id, at FROM v3_reminders WHERE sent_at IS NULL AND at < now() + interval '27 hours'");
+  const meets = await q("SELECT id, at FROM v3_meetings WHERE NOT gone AND reminded IS DISTINCT FROM at AND at > now() AND at < now() + interval '27 hours'"), own = await q("SELECT id, at FROM v3_reminders WHERE sent_at IS NULL AND at < now() + interval '27 hours'"), told = await q("SELECT id, at FROM v3_notices WHERE sent_at IS NULL AND NOT gone AND at > now() - interval '12 hours' AND at < now() + interval '27 hours'");
   const day = isoDay(Date.now());
-  await plan([...meets.map(meetingJob), ...own.map(taskJob), { k: 'morning', day, at: Date.parse(day + 'T08:30:00+05:30') }]);
+  await plan([...meets.map(meetingJob), ...own.map(taskJob), ...told.map(noticeJob), { k: 'morning', day, at: Date.parse(day + 'T08:30:00+05:30') }]);
   return { meetings: meets.length, reminders: own.length, again: again.length };
 }
 

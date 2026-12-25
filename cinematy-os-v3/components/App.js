@@ -15,6 +15,7 @@ import { FilePage, NewFile, Versions } from './Files';
 import { warm } from './Rich';
 import { Meetings, MeetingPage, MeetingForm } from './Meetings';
 import { Alerts, mySub, useKeep } from './notify';
+import { Everyone, NoticeDialog } from './Everyone';
 import { merge } from '@/lib/sync';
 
 const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: JSON.stringify(body).length < 60000 });
@@ -118,13 +119,14 @@ function Main({ onReady, opened }) {
   // Opens whatever a notification points to: a page, or a pop-up like /?task=…
   const visit = useRef(), first = useRef(null);
   visit.current = (link) => {
-    const u = new URL(link, location.origin), t = u.searchParams.get('task'), p = u.searchParams.get('person'), [, sp, chat = ''] = /^\/spaces\/([^/]+)(\/chat)?$/.exec(u.pathname) || [];
+    const u = new URL(link, location.origin), t = u.searchParams.get('task'), p = u.searchParams.get('person'), m = u.searchParams.get('notice'), [, sp, chat = ''] = /^\/spaces\/([^/]+)(\/chat)?$/.exec(u.pathname) || [];
     if (t) return S?.task[t] ? setDlg({ task: t }) : older({ task: t }).then((d) => (d?.tasks.length ? setDlg({ task: t }) : say('That task isn’t here any more.')));
+    if (m) return setDlg({ notice: m });
     if (p) return S?.person[p] && setDlg({ person: p });
     go(sp && S?.spaces[sp] ? S.spaceTo(S.spaces[sp]) + chat : u.pathname);
   };
   useEffect(() => {
-    if (/^\?(task|person)=/.test(location.search)) { first.current = '/' + location.search; history.replaceState(history.state, '', location.pathname); }
+    if (/^\?(task|person|notice)=/.test(location.search)) { first.current = '/' + location.search; history.replaceState(history.state, '', location.pathname); }
     setPath(location.pathname); load();
     history.scrollRestoration = 'manual'; if (!history.state?.n) history.replaceState({ ...history.state, n: 0 }, '', location.href); spots.n = history.state.n;
     // Back and forward move too, and land where you were. An iPhone's own swipe already moves the page.
@@ -137,7 +139,7 @@ function Main({ onReady, opened }) {
   useKeep(S, act);
   useEffect(() => { if (S && auth === 'in' && !S.must_change && first.current) { const l = first.current; first.current = null; visit.current(l); } }, [S, auth]);
   // Opening the thing itself also clears its notifications.
-  const unread = S ? S.alerts.filter((a) => !a.read_at) : null, [, slug, chat = ''] = /^\/spaces\/([^/]+)(\/chat)?$/.exec(path) || [], here = dlg?.task ? `/?task=${dlg.task}` : dlg?.person ? `/?person=${dlg.person}` : slug ? `/spaces/${S?.spaceList.find((s) => s.slug === slug || s.id === slug)?.id}${chat}` : path;
+  const unread = S ? S.alerts.filter((a) => !a.read_at) : null, [, slug, chat = ''] = /^\/spaces\/([^/]+)(\/chat)?$/.exec(path) || [], here = dlg?.task ? `/?task=${dlg.task}` : dlg?.notice ? `/?notice=${dlg.notice}` : dlg?.person ? `/?person=${dlg.person}` : slug ? `/spaces/${S?.spaceList.find((s) => s.slug === slug || s.id === slug)?.id}${chat}` : path;
   useEffect(() => { if (unread?.some((a) => a.link === here) && document.visibilityState === 'visible') act({ op: 'read', link: here }); }, [here, unread?.length]);
   useEffect(() => { if (unread && navigator.setAppBadge) (unread.length ? navigator.setAppBadge(unread.length) : navigator.clearAppBadge()).catch(() => {}); }, [unread?.length]);
   useEffect(() => { if (auth !== 'wait') onReady(); if (auth !== 'in') return; const t = setTimeout(() => warm().catch(() => {}), 1500); return () => clearTimeout(t); }, [auth, onReady]);
@@ -153,7 +155,7 @@ function Main({ onReady, opened }) {
 
 function Dialogs({ d, close }) {
   const p = { onClose: close };
-  return d.add ? <Add key="add" {...p} at={d.add} /> : d.task ? <TaskDialog key={d.task} {...p} id={d.task} /> : d.note ? <NoteDialog key={d.note} {...p} id={d.note} /> : d.person ? <PersonDialog key={d.person} {...p} id={d.person} preset={d.preset} keep={d.keep} /> : d.event ? <EventForm {...p} id={d.event} keep={d.keep} /> : d.me ? <MeDialog {...p} /> : d.meeting ? <MeetingForm key={d.meeting} {...p} id={d.meeting} keep={d.keep} /> : d.alerts ? <Alerts {...p} /> : d.more ? <More {...p} /> : d.search ? <Search {...p} /> : d.stages ? <StageDialog {...p} /> : d.file ? <NewFile {...p} at={d.file} /> : d.versions ? <Versions {...p} id={d.versions} onBack={d.onBack} /> : null;
+  return d.add ? <Add key="add" {...p} at={d.add} /> : d.task ? <TaskDialog key={d.task} {...p} id={d.task} /> : d.note ? <NoteDialog key={d.note} {...p} id={d.note} /> : d.person ? <PersonDialog key={d.person} {...p} id={d.person} preset={d.preset} keep={d.keep} /> : d.event ? <EventForm {...p} id={d.event} keep={d.keep} /> : d.me ? <MeDialog {...p} /> : d.meeting ? <MeetingForm key={d.meeting} {...p} id={d.meeting} keep={d.keep} /> : d.alerts ? <Alerts {...p} /> : d.everyone ? <Everyone {...p} /> : d.notice ? <NoticeDialog key={d.notice} {...p} id={d.notice} /> : d.more ? <More {...p} /> : d.search ? <Search {...p} /> : d.stages ? <StageDialog {...p} /> : d.file ? <NewFile {...p} at={d.file} /> : d.versions ? <Versions {...p} id={d.versions} onBack={d.onBack} /> : null;
 }
 
 function Screen({ path }) {

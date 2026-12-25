@@ -50,7 +50,7 @@ export async function state(u) {
     return x;
   });
   // A notice about something you can no longer open is not shown.
-  const known = new Set([...on, ...people.map((p) => p.id)]), alerts = d.alerts.filter((a) => { const id = /[0-9a-f-]{36}(?=(\/chat)?$)/.exec(a.link); return !id || known.has(id[0]); });
+  const known = new Set([...on, ...people.map((p) => p.id)]), alerts = d.alerts.filter((a) => { const id = /[0-9a-f-]{36}(?=(\/chat)?$)/.exec(a.link); return !id || a.kind === 'notice' || known.has(id[0]); });
   return {
     meetings, alerts, chat: mayChat(u) ? d.chat : null, reminders: d.reminders, mute: u.mute, push: { key: key.public, mine: d.devices }, google: d.google && ready ? 'on' : ready && u.is_founder ? 'off' : null,
     build: process.env.BUILD, me: u.id, must_change: u.must_change, read_at: u.read_at, stages: d.stages,

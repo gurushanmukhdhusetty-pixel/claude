@@ -163,7 +163,7 @@ export function More({ onClose }) {
   const Row = ({ n, children, note, ...p }) => <li><button type="button" {...p}><Tile icon={n} /><span>{children}</span>{note && <small>{note}</small>}<Icon n="next" s={16} /></button></li>;
   const Group = ({ title, list }) => list.length > 0 && <><h3>{title}</h3><ul className="box">{list.map((s) => <Row key={s.id} n={s.icon} onClick={() => go(S.spaceTo(s))}>{s.name}</Row>)}</ul></>;
   return <Dialog title="More" onClose={onClose}><div className="more"><button type="button" className="box more-me" onClick={() => open({ me: true })}><Face id={S.me.id} s={48} /><span><b>{S.me.name}</b><small>{S.title(S.me)}</small></span><Icon n="next" s={16} /></button>
-    <ul className="box"><Row n="meet" onClick={() => go('/meetings')} note={S.meetings.filter((m) => !over(m)).length || null}>Meetings</Row><Row n="people" onClick={() => go('/people')} note={S.people.length}>People</Row><Row n="search" onClick={() => open({ search: true })}>Search</Row></ul>
+    <ul className="box"><Row n="meet" onClick={() => go('/meetings')} note={S.meetings.filter((m) => !over(m)).length || null}>Meetings</Row><Row n="people" onClick={() => go('/people')} note={S.people.length}>People</Row>{S.me.is_founder && <Row n="horn" onClick={() => open({ everyone: true })}>Message everyone</Row>}<Row n="search" onClick={() => open({ search: true })}>Search</Row></ul>
     <Group title="Spaces" list={sp(['founders', 'core'])} /><Group title={S.can.core ? 'Own teams' : 'Your team'} list={sp(['dept'])} /><Group title={S.can.core ? 'Campus teams' : 'Your campus'} list={sp(['campus'])} /><ul className="box last"><Row n="out" onClick={signOut}>Sign out</Row></ul></div></Dialog>;
 }
 export function Search({ onClose }) {

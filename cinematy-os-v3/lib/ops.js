@@ -6,7 +6,7 @@ import * as R from './rules';
 import { starter } from './sheet';
 import { aboutThem, later, onDay, short, tell, when } from './tell';
 import { mark, plainRefs } from './chat';
-import { meetingJob, taskJob } from './later';
+import { meetingJob, noticeJob, taskJob, work } from './later';
 import { hello, okEndpoint } from './push';
 import * as google from './google';
 
@@ -39,7 +39,7 @@ const T = {
   post: ['v3_posts', { title: S(140), kind: (v) => (KINDS.includes(v) ? v : 'Reel'), event_id: U, who: U, date: D, idea: S(20000), script: S(60000), shoot_date: D, shoot_place: S(160), crew: S(600), editor: U, drive: Url, caption: S(4000), live_url: Url }, 'title'],
   pin: ['v3_pins', { title: S(140), body: S(20000), url: Url }, null],
   file: ['v3_files', { title: S(140) }, null],
-  meeting: ['v3_meetings', { title: S(140), at: At, minutes: (v) => Math.min(720, Math.max(5, Math.round(Number(v)) || 30)), place: S(160), link: Url, agenda: S(20000), notes: S(60000), decisions: S(20000), came: Crowd, people: Crowd, guests: Outside, every: (v) => (['week', 'two', 'month'].includes(v) ? v : '') }, 'title'],
+  meeting: ['v3_meetings', { title: S(140), at: At, minutes: (v) => Math.min(720, Math.max(5, Math.round(Number(v)) || 30)), place: S(160), link: Url, agenda: S(20000), notes: S(60000), decisions: S(20000), came: Crowd, people: Crowd, guests: Outside, open: (v) => v === true, every: (v) => (['week', 'two', 'month'].includes(v) ? v : '') }, 'title'],
   person: ['v3_people', { name: S(80), title: S(80), space_id: U, pos: S(20), phone: S(30), email: S(120), away: (v) => v === true }, 'name'],
   space: ['v3_spaces', { name: S(80), about: S(2000) }, 'name'],
   comment: ['v3_comments', {}, null],
@@ -70,6 +70,8 @@ const taskNews = (u, x, was = {}) => {
   const h = (x.helpers || []).filter((i) => !(was.helpers || []).includes(i) && i !== was.who); if (h.length) tell(u, h, 'tasks', `${first(u)} asked you to help`, l, t);
 };
 const coming = (m) => Date.parse(m.at) > Date.now();
+// The rest of the core team finds it under the bell. Their phones stay quiet, since they don't have to come.
+const opened = (u, m) => m.open && tell(u, (p) => R.mayJoin(p, m), 'meet', `Open to the core team: ${short(m.title, 60)}`, link('meeting', m.id), `${when(m.at)} · join if you can`, { quiet: true });
 const nudge = (u, m) => { const j = meetingJob(m); if (j.at > Date.now()) later(u, j); };
 // Only people you can already see can be invited, or given a task.
 async function guests(u, ids, had = []) {
@@ -165,7 +167,7 @@ const OPS = {
     await insert(table, { id, ...o, ...('created_by' in o || ['person', 'space'].includes(kind) ? {} : { created_by: u.id }) });
     if (kind === 'task') taskNews(u, { ...o, id });
     if (kind === 'event') { if (o.status === 'asked') tell(u, R.canApproveEvents, 'yes', `${first(u)} proposed an event`, link('event', id), short(o.name)); else if (o.lead_id) tell(u, [o.lead_id], 'tasks', 'You’re leading an event', link('event', id), short(o.name)); }
-    if (kind === 'meeting' && coming(o)) { tell(u, o.people, 'meet', `${first(u)} invited you to a meeting`, link('meeting', id), `${short(o.title, 70)} · ${when(o.at)}`); nudge(u, { ...o, id }); }
+    if (kind === 'meeting' && coming(o)) { tell(u, o.people, 'meet', `${first(u)} invited you to a meeting`, link('meeting', id), `${short(o.title, 70)} · ${when(o.at)}`); opened(u, { ...o, id }); nudge(u, { ...o, id }); }
     return { id };
   },
 
@@ -190,6 +192,7 @@ const OPS = {
       if (moved) { o.answers = JSON.stringify(m.people.includes(u.id) ? { [u.id]: 'yes' } : {}); o.why = '{}'; }
       if (coming(m)) {
         const fresh = m.people.filter((i) => !x.people.includes(i)); if (fresh.length) tell(u, fresh, 'meet', `${first(u)} invited you to a meeting`, l, line);
+        if (o.open && !x.open) opened(u, m);
         if (moved) tell(u, m.people, 'meet', `${first(u)} moved a meeting`, l, line); else if ('place' in o && o.place !== x.place && o.place) tell(u, m.people, 'meet', `New place for ${short(m.title, 60)}`, l, `${short(o.place, 80)} · ${when(m.at)}`);
         if (moved) nudge(u, m);
       }
@@ -332,6 +335,16 @@ const OPS = {
     await q('UPDATE v3_meetings SET answers = answers - $2::text || $3::jsonb, why = why - $2::text || $4::jsonb WHERE id = $1', [id, u.id, JSON.stringify(a ? { [u.id]: a } : {}), JSON.stringify(said ? { [u.id]: said } : {})]);
     if (said && said !== x.why[u.id]) tell(u, [x.created_by], 'meet', `${first(u)} ${coming(x) ? 'isn’t coming to' : 'missed'} ${short(x.title, 60)}`, link('meeting', id), short(said));
   },
+  // Someone from the core team adds themselves to a meeting that is open to it.
+  async join(u, { id }) {
+    const x = await row('v3_meetings', id);
+    if (x.gone) no('This meeting was cancelled.');
+    if (x.people.includes(u.id)) return;
+    if (!R.mayJoin(u, x)) no(DENY);
+    if (!coming(x)) no('This meeting is over.');
+    const done = await q("UPDATE v3_meetings SET people = array_append(people, $2::uuid), answers = answers || $3::jsonb WHERE id = $1 AND open AND NOT gone AND NOT $2::uuid = ANY(people) RETURNING id", [id, u.id, JSON.stringify({ [u.id]: 'yes' })]);
+    if (done.length) tell(u, [x.created_by], 'meet', `${first(u)} is joining ${short(x.title, 60)}`, link('meeting', id), when(x.at));
+  },
   async meet(u, { id }) {
     const x = await row('v3_meetings', id);
     if (x.gone || !(await mayEdit(u, 'meeting', x))) no(DENY);
@@ -361,6 +374,28 @@ const OPS = {
   },
 
   // Notifications: which kinds, and which devices.
+  // Messages to the whole team, from a founder only: now, or at a set time.
+  async notices(u) {
+    if (!u.is_founder) no(DENY);
+    const [c] = await q("SELECT count(*)::int team, count(*) FILTER (WHERE EXISTS (SELECT 1 FROM v3_push d WHERE d.person_id = p.id))::int phones FROM v3_people p WHERE NOT gone AND pass_hash IS NOT NULL AND id <> $1", [u.id]);
+    const notices = await q("SELECT n.id, n.title, n.text, n.at, n.by, n.sent_at, count(a.id)::int people, count(a.read_at)::int seen FROM v3_notices n LEFT JOIN v3_alerts a ON a.kind = 'notice' AND a.link = '/?notice=' || n.id WHERE NOT n.gone AND (n.sent_at IS NULL OR n.sent_at > now() - interval '60 days') GROUP BY n.id ORDER BY n.sent_at IS NULL DESC, CASE WHEN n.sent_at IS NULL THEN n.at END, n.sent_at DESC LIMIT 30");
+    return { notices, ...c };
+  },
+  async notice(u, { id, title, text, at }) {
+    if (!u.is_founder) no(DENY);
+    const n = { id: isId(id) ? id : randomUUID(), title: S(80)(title), text: S(500)(text), at: at == null ? new Date().toISOString() : At(at) };
+    if (!n.title) no('Write a title first.');
+    if (!n.at || (at != null && Date.parse(n.at) < Date.now() - 6e4)) no('Pick a time that hasn’t passed yet.');
+    if (Date.parse(n.at) > Date.now() + 90 * 864e5) no('Pick a day in the next 3 months.');
+    const made = await q('INSERT INTO v3_notices (id, title, text, at, by) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (id) DO NOTHING RETURNING id', [n.id, n.title, n.text, n.at, u.id]);
+    if (made.length) at == null ? (u.then ??= []).push(() => work(noticeJob(n))) : later(u, noticeJob(n));
+    return OPS.notices(u);
+  },
+  async noticeOff(u, { id }) {
+    if (!u.is_founder) no(DENY);
+    if (!isId(id) || !(await q('UPDATE v3_notices SET gone = true WHERE id = $1 AND sent_at IS NULL RETURNING id', [id])).length) no('That one has already gone out.');
+    return OPS.notices(u);
+  },
   async mute(u, { kind, off }) {
     if (!R.MUTES.some(([k]) => k === kind)) no('Unknown item.');
     await q(`UPDATE v3_people SET mute = ${off ? 'array_append(array_remove(mute, $2), $2)' : 'array_remove(mute, $2)'} WHERE id = $1`, [u.id, kind]);

@@ -5,7 +5,7 @@ import { useStore, hour, dayOf, by, iso } from './lib';
 import { Btn, Field, Icon } from './ui';
 import { useDevice } from './notify';
 
-const at = (days, h) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(h, 0, 0, 0); return d; };
+export const at = (days, h) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(h, 0, 0, 0); return d; };
 export const local = (d) => { const x = new Date(d); return `${iso(x)}T${String(x.getHours()).padStart(2, '0')}:${String(x.getMinutes()).padStart(2, '0')}`; };
 export function Remind({ t }) {
   const { S, act } = useStore(), { st, on } = useDevice(), r = S.reminders.find((x) => x.task_id === t.id), now = Date.now(), [v, setV] = useState('');

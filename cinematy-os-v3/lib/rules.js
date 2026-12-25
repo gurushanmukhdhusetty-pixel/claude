@@ -52,7 +52,9 @@ export const manages = (u, p) => u.is_founder || (!p.is_founder && (canManageAll
 export const asksRole = (u, space_id) => isHead(u) || leads(u, space_id);
 
 // A meeting belongs to an event, a space, or just the people in it. Founders can open all of them.
-export const seesMeeting = (u, m, e, s) => u.is_founder || m.created_by === u.id || m.people.includes(u.id) || (!!e && seesEvent(u, e)) || (!!s && inSpace(u, s));
+export const seesMeeting = (u, m, e, s) => u.is_founder || m.created_by === u.id || m.people.includes(u.id) || (!!m.open && isCore(u)) || (!!e && seesEvent(u, e)) || (!!s && inSpace(u, s));
+// A meeting open to the core team: any head, founder or person with core access can add themselves to it.
+export const mayJoin = (u, m) => !!m.open && !m.gone && isCore(u) && !m.people.includes(u.id);
 // Everyone invited sees the tasks that came out of a meeting, and can add to them.
 export const inMeeting = (u, m) => !!m && !m.gone && (m.people.includes(u.id) || m.created_by === u.id);
 export const runsMeeting = (u, m, e) => u.is_founder || m.created_by === u.id || (isCore(u) && !!(m.event_id || m.space_id)) || (!!e && e.lead_id === u.id) || leads(u, m.space_id);
