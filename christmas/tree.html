@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Cinematy Christmas</title><style>
+@font-face{font-family:IS;src:url(../launch-video/fonts/instrument-serif-latin-400-normal.woff2)}@font-face{font-family:IS;font-style:italic;src:url(../launch-video/fonts/instrument-serif-latin-400-italic.woff2)}
+@font-face{font-family:Geist;font-weight:500;src:url(../launch-video/fonts/geist-sans-latin-500-normal.woff2)}
+*{margin:0;box-sizing:border-box}body{background:#000;color:#fff;width:1080px;height:1350px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:74px 0 70px}
+body.story{height:1920px;padding:270px 0 300px}
+#tree{display:flex;flex-direction:column;align-items:center}.star{width:62px;height:62px;margin-bottom:14px}
+.r{font:500 25px/1 Geist;height:40px;display:flex;align-items:center;justify-content:space-between;white-space:nowrap}.t{margin-top:14px}
+.you{font:italic 400 56px/1 IS;color:#E5392B;margin-top:20px}
+h1{font:400 92px/.98 IS;text-align:center;letter-spacing:-.01em}img{width:168px;filter:invert(1);display:block}
+</style><body><div id="tree"><svg class="star" viewBox="-50 -50 100 100"><path id="s" fill="#D92D20"/></svg></div><h1>Merry Christmas<br>to the whole <i>crew.</i></h1><img src="../tarang/assets/cinematy_logo.svg">
+<script>
+if(location.hash=='#story')document.body.className='story';
+s.setAttribute('d','M'+[...Array(10)].map((_,i)=>{const a=-Math.PI/2+i*Math.PI/5,r=i%2?20:49;return (r*Math.cos(a)).toFixed(1)+' '+(r*Math.sin(a)).toFixed(1)}).join('L')+'Z');
+const R='EDITOR|ACTOR|PRODUCER|CINEMATOGRAPHER|SOUND DESIGNER|COLOURIST|GAFFER|FOCUS PULLER|COSTUME DESIGNER|PRODUCTION DESIGNER|COMPOSER|LYRICIST|CHOREOGRAPHER|STUNT DIRECTOR|MAKEUP ARTIST|BOOM OPERATOR|LINE PRODUCER|ASSISTANT DIRECTOR|LOCATION MANAGER|VFX ARTIST|DUBBING ARTIST|ART DIRECTOR|CASTING DIRECTOR|SCRIPT SUPERVISOR|STILL PHOTOGRAPHER|FOLEY ARTIST|STEADICAM OPERATOR|DRONE PILOT|DIALOGUE WRITER|BEST BOY|GRIP|STORYBOARD ARTIST|SET DRESSER|HAIR STYLIST|POSTER DESIGNER|SOUND MIXER|SINGER|ANIMATOR|MUSICIAN|CHAI MAKER'.split('|');
+const W=[[119,'WRITER'],[156,'DIRECTOR'],270,385,[2,235],350,470,600,[2,340],480,620,760,900],rows=[];let tier=false;
+for(const w of W){if(Array.isArray(w)&&w[0]==2){rows.push({w:w[1],t:1})}else if(Array.isArray(w))rows.push({w:w[0],f:[w[1]]});else rows.push({w})}
+document.fonts.load('500 25px Geist').then(async()=>{await document.fonts.load('400 92px IS');await document.fonts.load('italic 400 92px IS');
+ const c=document.createElement('canvas').getContext('2d');c.font='500 25px Geist';const m=x=>c.measureText(x).width;let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ // each role once, even letter spacing: list every set of roles that fills a branch, then draw sets that do not repeat a role
+ const LS=2.6,GAP=34,wid=x=>m(x)+(x.length-1)*LS,ls=(r,p)=>(r.w-p.reduce((a,x)=>a+m(x),0)-(p.length-1)*GAP)/p.reduce((a,x)=>a+x.length-1,0);
+ const V=R.map(wid),fit=w=>{const o=[];(function go(i,p,t){if(p.length&&Math.abs(t-w)<w*.022)o.push(p);if(p.length==4)return;for(let k=i;k<R.length;k++){const n=t+V[k]+(p.length?GAP:0);if(n<w*1.022)go(k+1,[...p,k],n)}})(0,[],0);return o};
+ const must=['CHAI MAKER','EDITOR','ACTOR','PRODUCER','CINEMATOGRAPHER','GAFFER','COMPOSER'].map(x=>R.indexOf(x)),S=rows.map(r=>r.f?null:fit(r.w));let best={cost:1e9};
+ for(let k=0;k<150000;k++){const used=new Set(),o=[];let ok=1;for(let i=rows.length-1;i>=0;i--){if(!S[i]){o[i]=rows[i].f;continue}let p,t=0;do p=S[i][Math.floor(rnd()*S[i].length)];while(p&&p.some(x=>used.has(x))&&++t<25);if(!p||t==25){ok=0;break}p.forEach(x=>used.add(x));o[i]=p}
+  if(!ok)continue;const miss=must.filter(x=>!used.has(x)).length,c=miss*50-used.size;if(c<best.cost)best={cost:c,o:o.map(p=>typeof p[0]=='number'?p.map(x=>R[x]).sort(()=>rnd()-.5):p)}}
+ best.o.forEach((p,i)=>{const r=rows[i],l=ls(r,p),d=document.createElement('div');d.className='r'+(r.t?' t':'');d.style.width=r.w+'px';d.innerHTML=p.map(x=>`<span style="letter-spacing:${l.toFixed(2)}px;margin-right:${(-l).toFixed(2)}px">${x}</span>`).join('');tree.append(d)});
+ const y=document.createElement('div');y.className='you';y.textContent='and you';tree.append(y);document.title='ready '+best.cost.toFixed(1)+' '+JSON.stringify(best.o.map((p,i)=>[p.join(' / '),+ls(rows[i],p).toFixed(1)]))})
+</script></body></html>
