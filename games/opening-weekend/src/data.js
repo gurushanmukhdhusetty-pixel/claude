@@ -7,7 +7,7 @@ const CONFIG = {
   rivalMoveChance: .2, postponeCostPct: .03,
   payNow: .7, // the rest is due before release
   crowd: { rate: .49, base: .8, pullPower: .78, pullScale: 1.5, genreMatch: 1.15, genreMiss: .84, fansLow: .88, fansSpan: .24, hypeBase: .68, hypePromo: .34, hypeMusic: .16, noise: .07 },
-  run: { hold: .19, slope: .0072, first: 1.1, firstSat: .25, weekendBase: 1.2, weekendSat: 60, gemFrom: 62, gem: .42, luck: .16, talk: 4 }, push: { cost: .06, o: 10 }, block: { sell: .55, loan: .25, wait: .3 },
+  run: { hold: .19, slope: .0072, first: 1.1, firstSat: .25, weekendBase: 1.2, weekendSat: 60, gemFrom: 62, gem: .42, luck: .16, talk: 4 }, push: { cost: .06, o: 10 }, late: { max: .65, early: { plan: .3, shoot: .3, post: .15, pre: .12, lang: .08, date: .08, clash: .04, terr: 0, ott: 0, rights: 0, screens: 0, run: 0 } }, block: { sell: .55, loan: .25, wait: .3 },
   clash: { same: .5, near: .14 }, cricket: { from: 13, to: 21, factor: .9 },
   deals: { writerShare: .05, heroShare: .12, heroHalf: .5, heroControl: .75, heroControlQuality: -4, noShareEgo: 75, polishWeeks: 3, polishCost: .4 },
   sale: { mgNow: .65, mgShare: .5, own: .76, ownStep: .03, ownMax: .9, hire: .12 },
@@ -93,7 +93,7 @@ const LANGS = {
   south: { n: 'South release', t: 'Telugu, Tamil, Kannada and Malayalam. Opens Tamil & Kerala.', cost: .03, fix: .4 },
   pan: { n: 'Pan-India, five languages', t: 'Adds Hindi and opens North India. You give up the separate Hindi dub sale.', cost: .09, fix: 1.5 }
 };
-const LATE = { // borrowed after the film is finished. amt: share of what the film cost. rate: extra paid back. hit: extra if it is a hit. flop: what a flop takes besides money
+const LATE = { // borrowed against the film, from the first day of the shoot to release. amt: share of what the film cost. rate: extra paid back. hit: extra if it is a hit. flop: what a flop takes besides money
   note: { n: 'A quick note', amt: .25, rate: .15 },
   hit: { n: 'Pay me from the hit', amt: .4, rate: .06, hit: .45 },
   banner: { n: 'Bet the banner', amt: .65, rate: .08, flop: { fame: 10, trust: 10 } }

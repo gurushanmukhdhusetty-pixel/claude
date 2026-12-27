@@ -49,3 +49,4 @@ button:focus-visible,g:focus-visible,input:focus-visible,summary:focus-visible{o
 .offh{display:flex;gap:10px;align-items:center;margin-bottom:5px}.offh .of{align-self:center}.offh .ot>span{color:#6b4c80;font:400 14px Lil}.offh .or small{display:block;font:700 13px/1 Bal;color:#59406b}.offh .ot b{font-size:20px}.offer .why0{font-size:14px;color:var(--i);margin-top:6px}
 .lg{white-space:nowrap}@media (max-width:350px){.lg{font-size:12px;gap:4px}.lg i{margin-left:5px;width:13px;height:13px}}
 .opt.fin{background:#fff1cf;border-style:dashed;margin-top:10px}
+.opt.fin.hot{background:#ffd9d2}
