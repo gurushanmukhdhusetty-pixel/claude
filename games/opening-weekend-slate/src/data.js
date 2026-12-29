@@ -1,32 +1,31 @@
 /* ===== OPENING WEEKEND: rules. No screen code in here. All money is in crore. ===== */
 const CONFIG = {
-  startCash: 50, weeksPerYear: 52, lengths: { short: 5, full: 10 },
+  lengths: { short: 5, full: 10 },
   difficulty: { easy: { cash: 70, offers: 1.12, crowd: 1.08 }, normal: { cash: 50, offers: 1, crowd: 1 }, hard: { cash: 35, offers: .9, crowd: .94 } },
   quality: { shift: -5, script: .6, director: .25, production: .15, scriptMin: 30, scriptMax: 95, vfxPenalty: 9 },
-  weeks: { min: 14, max: 30, budgetForMax: 110 },
   rivalMoveChance: .2, postponeCostPct: .03,
-  payNow: .7, // the rest is due before release
+  payNow: .5, // half when you start, the rest of the bill before release
   crowd: { rate: .49, base: .8, pullPower: .78, pullScale: 1.5, genreMatch: 1.15, genreMiss: .84, fansLow: .88, fansSpan: .24, hypeBase: .68, hypePromo: .34, hypeMusic: .16, noise: .07 },
   run: { hold: .19, slope: .0072, first: 1.1, firstSat: .25, weekendBase: 1.2, weekendSat: 60, gemFrom: 62, gem: .42, luck: .16, talk: 4 }, push: { cost: .06, o: 10 }, late: { max: .65, early: { plan: .3, shoot: .3, post: .15, pre: .12, lang: .08, date: .08, clash: .04, terr: 0, ott: 0, rights: 0, screens: 0, run: 0 } }, block: { sell: .55, loan: .25, wait: .3 },
-  clash: { same: .5, near: .14 }, cricket: { from: 13, to: 21, factor: .9 },
-  deals: { writerShare: .05, heroShare: .12, heroHalf: .5, heroControl: .75, heroControlQuality: -4, noShareEgo: 75, polishWeeks: 3, polishCost: .4 },
+  clash: { same: .36 },
+  deals: { writerShare: .05, heroShare: .12, heroHalf: .5, heroControl: .75, heroControlQuality: -4, noShareEgo: 75, polishCost: .3, polishShare: .05 },
   sale: { mgNow: .65, mgShare: .5, own: .76, ownStep: .03, ownMax: .9, hire: .12 },
   ott: { base: .8, share: .31, hitBonus: 1.5, haggleWin: .55, earlyWindow: .86 },
   rights: { sat: .15, audio: .05, hindi: .1, remake: .05 },
   verdicts: [[.45, 'Disaster', 0, -8], [.8, 'Flop', 0, -4], [1.1, 'Average', 1, 1], [1.5, 'Hit', 2, 5], [2.2, 'Super Hit', 2, 9], [3.4, 'Blockbuster', 3, 14], [1e9, 'Industry Hit', 3, 20]],
   levels: [[0, 'Rented Shed'], [15, 'Street Office'], [50, 'Film Studio'], [110, 'Studio Complex'], [190, 'Film Nagar Tower']],
-  rich: { from: 110, span: 700, max: 1.6 }, ceiling: { from: 160, power: .8 }, chase: .035, mystery: .28,
-  loan: { flat: .1, week: .012 }, coShare: .4,
+  rich: { from: 110, span: 700, max: 1.6 }, ceiling: { from: 200, power: .84 }, chase: .035, mystery: .28,
+  loan: { flat: .3, share: .5 }, coShare: .4,
   raja: { short: 60, full: 120 }, firstAuction: 2, lang: { south: .17, north: .27, karnataka: .3 }, daysPenalty: 13, award: { from: 72, fame: 7, cash: 2 },
-  rescue: { cash: 18, debt: 24, cut: .5 },
-  slate: { slots: [2, 3, 3, 4, 5], crowd: 1, smell: .22, when: [.86, .94, 1.02], whenOtt: [.88, .95, 1], own: { art: .6, small: 2, mid: 5, big: 11, pan: 16 }, rent: [.05, .12, .22, .38, .6], call: [7, 13], scrap: .4, wreck: .24, tired: .94, rival: 2.6, price: 1.5, greed: .48 }
+  rescue: { cash: 18, debt: 24, cut: .5, limit: 90 },
+  slate: { slots: [2, 3, 3, 4, 5], crowd: .955, smell: .22, when: [.86, .94, 1.02], whenOtt: [.88, .95, 1], own: { art: .6, small: 2, mid: 5, big: 11, pan: 16 }, rent: [.2, .5, 1, 1.6, 2.6], call: [2, 3.4], scrap: .4, wreck: .24, tired: .94, rival: 2.6, price: 1.5, greed: .48 }
 };
-const SCALES = { // how big the film is: what it needs, how many shoot days, how far it can travel
-  art: { n: 'Art film', t: 'Tiny crew, real places. Low opening, but good ones win awards.', req: 1.4, vfx: .1, music: .3, base: .2, open: .6, days: 30, out: .5 },
-  small: { n: 'Small film', t: 'Few sets, one good idea. Word of mouth decides it.', req: 4, vfx: .5, music: 1, base: .55, open: .88, days: 40, out: .6 },
-  mid: { n: 'Mid-budget', t: 'Proper songs, proper sets, known faces.', req: 10, vfx: 1.4, music: 2.2, base: .8, open: 1, days: 55, out: .8 },
-  big: { n: 'Star commercial', t: 'Big hero, big fights, festival release.', req: 22, vfx: 5, music: 4, base: 1.1, open: 1.1, days: 75, out: 1 },
-  pan: { n: 'Pan-India spectacle', t: 'Huge sets and heavy VFX. Made to travel in five languages.', req: 44, vfx: 24, music: 6, base: 2, open: 1.1, days: 105, out: 1.4 }
+const SCALES = { // how big the film is: what it needs, how many shoot days, how far it can travel, months to shoot (sh) and edit (ed). The size also sets the price: the dearest star (cap) and director (dcap) who fit it, and what a crew costs
+  art: { n: 'Art film', t: 'Tiny crew, real places. Low opening, but good ones win awards.', req: 1.4, vfx: .1, music: .3, base: .2, open: .37, days: 30, out: .5, sh: 1, ed: 1, cap: 2.6, dcap: 3, crew: .25, price: [4, 9] },
+  small: { n: 'Small film', t: 'Few sets, one good idea. Word of mouth decides it.', req: 4, vfx: .5, music: 1, base: .55, open: .6, days: 40, out: .6, sh: 2, ed: 1, cap: 6.5, dcap: 5.6, crew: .5, price: [12, 24] },
+  mid: { n: 'Mid-budget', t: 'Proper songs, proper sets, known faces.', req: 10, vfx: 1.4, music: 2.2, base: .8, open: .86, days: 55, out: .8, sh: 3, ed: 1, cap: 15, dcap: 9, crew: 1, price: [25, 45] },
+  big: { n: 'Star commercial', t: 'Big hero, big fights, festival release.', req: 22, vfx: 5, music: 4, base: 1.1, open: 1.1, days: 75, out: 1, sh: 4, ed: 2, cap: 30, dcap: 15, crew: 1.7, price: [50, 95] },
+  pan: { n: 'Pan-India spectacle', t: 'Huge sets and heavy VFX. Made to travel in five languages.', req: 44, vfx: 24, music: 6, base: 2, open: 1.72, days: 105, out: 1.4, sh: 6, ed: 3, cap: 999, dcap: 999, crew: 2.8, price: [110, 190] }
 };
 const GENRES = { // rm, vm, mm: how much more or less shoot money, VFX and music this genre needs. north: how well it travels. terr: Nizam, Ceeded, Andhra, Karnataka, Overseas
   mass: { n: 'Mass masala', rm: 1, vm: .9, mm: 1.1, base: .8, north: 1.5, terr: [1, 1.2, 1.1, .9, .7] },
@@ -100,47 +99,47 @@ const LATE = { // borrowed against the film, from the first day of the shoot to 
   banner: { n: 'Bet the banner', amt: .65, rate: .08, flop: { fame: 10, trust: 10 } }
 };
 const FUNDS = {
-  own: { n: 'Your own money', who: 'acc', t: 'No partners, no interest. All the profit and all the risk are yours.' },
-  loan: { n: 'Borrow from Setty Film Finance', who: 'fin', t: 'Pay it back at release with 10% interest, plus 1.2% for every week you take. Waiting for a festival gets expensive.' },
-  co: { n: 'Co-produce with Navarasa Pictures', who: 'co', t: 'They put in 40% and take 40% of the profit. If the film loses money, they carry 40% of that too.' },
-  adv: { n: 'Distributor advance', who: 'd0', t: 'A Nizam distributor pays now for Nizam and Ceeded, before a star is signed. If you land a big one, they got it cheap.' }
+  own: { n: 'Your own money', who: 'acc', t: 'All the profit and all the risk are yours.' },
+  loan: { n: 'Borrow from Setty Film Finance', who: 'fin', t: '' },
+  co: { n: 'Co-produce with Navarasa Pictures', who: 'co', t: '' },
+  adv: { n: 'Distributor advance', who: 'd0', t: '' }
 };
 const TERMS = { // how a streaming platform pays. now, more: shares of their price. est: paid by hours watched
-  flat: { n: 'Straight buyout', t: 'Everything today. Streams after 8 weeks.', now: 1 },
-  early: { n: 'Quick premiere', t: 'It streams after 4 weeks, so your theatre run is cut short.', now: 1.18 },
+  flat: { n: 'Straight buyout', t: 'Everything today. Streams two months after release.', now: 1 },
+  early: { n: 'Quick premiere', t: 'It streams a month after release, so your theatre run is cut short.', now: 1.18 },
   bonus: { n: 'Big only if it hits', t: 'Part today. The big cheque comes only if the film is a hit.', now: .48, bonus: 1.5 },
   views: { n: 'Paid by the hour', t: 'A little today, then money for every hour people watch. Class and youth films earn the most.', now: .4, est: .88 },
   slow: { n: 'Half now, half later', t: 'The second half arrives only after release.', now: .52, later: .56 },
-  world: { n: 'Global premiere', t: 'It streams abroad on day 14, so overseas theatres empty out.', now: 1.22 }
+  world: { n: 'Global premiere', t: 'It streams abroad at once, so overseas theatres empty out.', now: 1.22 }
 };
 const RIVALS = [{ id: 'S', n: 'Simhadwaram Cinemas', t: 'Stars at every festival' }, { id: 'G', n: 'Gruhapravesam Films', t: 'A steady family film' }, { id: 'I', n: 'Irani Chai Talkies', t: 'Cheap surprises' }];
-/* effects: q quality, o opening %, f final run %, w weeks, c cost as % of budget, in income as % of budget, tr buyers' trust, fan hero fans, hin Hindi value %, aud audio value %, leak piracy risk */
+/* effects: q quality, o opening %, f final run %, w months, c cost as % of budget, added to the bill, in income as % of budget, tr buyers' trust, fan hero fans, hin Hindi value %, aud audio value %, leak piracy risk */
 const sold = F => F.terr && F.terr.some(t => !t.off && t.pick !== 'own'), H = F => hero(F).n.split(' ')[0], DN = F => DISTS[F.cx.d].n, TN = F => TERR[F.cx.t].n;
 const EVENTS = [ // text can be a function of the film. a, b, c are the choices; di changes how the distributor feels about you
-  { id: 'night', ph: 'shoot', hot: 2, n: F => `${H(F)} has another shoot tonight`, if: F => hero(F).fee >= 4, who: 'mgr', s: F => `Your director refuses to release ${H(F)}. Fine. Every hour past the contract is now five times the rate.`, a: ['Release the star on time', { w: 2, q: -1, fan: 2 }], b: ['Pay the 5x overtime', { c: 7, q: 3 }], c: ['Argue with the manager', { p: .5, x: { q: 2 }, y: { w: 3, q: -2 } }] },
-  { id: 'fight', ph: 'shoot', n: 'Director and star stop talking', who: 'dir', s: F => `${H(F)} rewrote my scene in the caravan. Choose, producer. My film or their film?`, a: ['Back the director', { q: 4, fan: -5 }], b: ['Back the star', { q: -3, o: 7 }], c: ['Make them eat lunch together', { p: .45, x: { q: 3, o: 3 }, y: { w: 3 } }] },
-  { id: 'poach', ph: 'shoot', n: 'A rival wants your camera head', who: 'cam', s: 'Simhadwaram offered me double, from Monday. I like you. I also like double.', a: ['Match the offer', { c: 4 }], b: ['Let the assistant finish', { q: -4 }], c: ['Point at the contract', { p: .5, x: { q: 1 }, y: { w: 3, q: -2 } }] },
-  { id: 'village', ph: 'shoot', n: 'The village stops your shoot', who: 'off', s: 'They want the temple road repaired before you film one more song on it.', a: ['Repair the road', { c: 4, fan: 2, tr: 2 }], b: ['Shift to a studio set', { q: -3 }], c: ['Shoot quietly at dawn', { p: .5, x: { q: 3 }, y: { w: 3 } }] },
+  { id: 'night', ph: 'shoot', hot: 2, n: F => `${H(F)} has another shoot tonight`, if: F => hero(F).fee >= 4, who: 'mgr', s: F => `Your director refuses to release ${H(F)}. Fine. Every hour past the contract is now five times the rate.`, a: ['Release the star on time', { q: -3, fan: 2 }], b: ['Pay the 5x overtime', { c: 7, q: 3 }], c: ['Argue with the manager', { p: .5, x: { q: 2 }, y: { w: 1, q: -2 } }] },
+  { id: 'fight', ph: 'shoot', n: 'Director and star stop talking', who: 'dir', s: F => `${H(F)} rewrote my scene in the caravan. Choose, producer. My film or their film?`, a: ['Back the director', { q: 4, fan: -5 }], b: ['Back the star', { q: -3, o: 7 }], c: ['Make them eat lunch together', { p: .45, x: { q: 3, o: 3 }, y: { w: 1 } }] },
+  { id: 'poach', ph: 'shoot', n: 'A rival wants your camera head', who: 'cam', s: 'Simhadwaram offered me double, from Monday. I like you. I also like double.', a: ['Match the offer', { c: 4 }], b: ['Let the assistant finish', { q: -4 }], c: ['Point at the contract', { p: .5, x: { q: 1 }, y: { w: 1, q: -2 } }] },
+  { id: 'village', ph: 'shoot', n: 'The village stops your shoot', who: 'off', s: 'They want the temple road repaired before you film one more song on it.', a: ['Repair the road', { c: 4, fan: 2, tr: 2 }], b: ['Shift to a studio set', { q: -3 }], c: ['Shoot quietly at dawn', { p: .5, x: { q: 3 }, y: { w: 1 } }] },
   { id: 'early', ph: 'shoot', hot: 3, n: 'The financier wants his money early', if: F => F.fund.k === 'loan', who: 'fin', s: 'My daughter is getting married. Show me money, or show me a film.', a: ['Pay a part now', { c: 6, tr: 3 }], b: ['Show him the rushes', { p: .6, x: { tr: 4 }, y: { tr: -8, o: -3 } }], c: ['Give him a cameo', { q: -3 }] },
   { id: 'nephew', ph: 'shoot', hot: 3, n: 'The co-producer has a nephew', if: F => F.fund.k === 'co', who: 'co', s: 'He has taken one acting class. The teacher cried. He should play the villain.', a: ['Cast the nephew', { q: -5, o: 3, tr: 4 }], b: ['Refuse', { tr: -8 }], c: ['Give him one good scene', { c: 2, q: -2 }] },
   { id: 'promo', ph: 'pre', n: F => `${H(F)} will not promote the film`, who: 'mgr', s: 'The contract says two interviews. We gave two interviews. One was very short.', a: ['Pay for ten more', { c: 4, o: 8 }], b: ['Sell the songs instead', { o: -4, aud: 15 }], c: ['Ask the fan clubs to push', { p: .5, x: { o: 9, fan: 2 }, y: { o: -7, fan: -4 } }] },
-  { id: 'title', ph: 'pre', n: 'A rival registers your title', who: 'off', s: 'Simhadwaram booked it last week. They say it is a coincidence. They were laughing.', a: ['Buy the title back', { c: 3 }], b: ['Add one word to yours', { o: -5 }], c: ['Fight it in the council', { p: .5, x: { o: 6 }, y: { w: 2, o: -7 } }] },
+  { id: 'title', ph: 'pre', n: 'A rival registers your title', who: 'off', s: 'Simhadwaram booked it last week. They say it is a coincidence. They were laughing.', a: ['Buy the title back', { c: 3 }], b: ['Add one word to yours', { o: -5 }], c: ['Fight it in the council', { p: .5, x: { o: 6 }, y: { o: -9 } }] },
   { id: 'pull', ph: 'run', hot: 3, n: F => `${DN(F)} is pulling screens`, if: sold, who: 'dist', s: F => `A new film gives me a better share, so from Monday you lose half your screens in ${TN(F)}. Even the full ones. Business.`, a: ['Convince him over biryani', { p: .5, x: { f: 5, di: 1 }, y: { f: -11 } }], b: ['Pay him to keep them', { c: 4, f: 2 }], c: ['Let it be', { f: -7, di: 1 }] },
   { id: 'less', ph: 'run', hot: 2, n: F => `${DN(F)} wants money back`, if: sold, who: 'dist', s: F => `Collections in ${TN(F)} are not what you promised me. Return a part of it, and I will remember.`, a: ['Return a part', { c: 4, di: 2, tr: 4 }], b: ['A deal is a deal', { di: -2, tr: -4 }], c: ['Offer posters and a star visit', { p: .55, x: { f: 5, di: 1 }, y: { f: -2, di: -1 } }] },
   { id: 'shows', ph: 'run', n: 'Theatres want a fifth show', who: 'off', s: 'Seats are full until midnight. The projector man would like to see his children.', a: ['Add the fifth show', { f: 9, tr: -3 }], b: ['Stay at four shows', { f: 2, fan: 2 }], c: ['Pay for extra staff', { c: 2, f: 8 }] },
-  { id: 'vfx', ph: 'shoot', n: 'VFX delay', if: F => F.b.vfx >= 1.2, who: 'vfx', s: F => F.s.g === 'myth' ? 'The seven-headed serpent has five heads. We need time.' : F.s.g === 'horror' ? 'The ghost still looks like a wet towel. We need time.' : ACTION.includes(F.s.g) ? 'The big explosion still looks like a birthday candle. We need time.' : 'The storm still looks like a leaking tap. We need time.', a: ['Give them time', { w: 4, q: 4 }], b: ['Ship what we have', { q: -5 }] },
-  { id: 'rewrite', ph: 'shoot', n: 'Hero demands rewrite', ego: 1, who: 'hero', s: 'My character should not lose any fight. Or any argument.', a: ['Rewrite for the hero', { q: -5, o: 8 }], b: ['Refuse politely', { p: .5, x: { q: 2 }, y: { w: 3, fan: -4 } }] },
-  { id: 'injury', ph: 'shoot', n: 'Hero injured in a stunt', who: 'hero', s: 'It only hurts when I dance. Which is every day.', a: ['Wait for recovery', { w: 4, fan: 3 }], b: ['Shoot with a double', { q: -4, o: -3 }] },
+  { id: 'vfx', ph: 'shoot', n: 'VFX delay', if: F => F.b.vfx >= 1.2, who: 'vfx', s: F => F.s.g === 'myth' ? 'The seven-headed serpent has five heads. We need time.' : F.s.g === 'horror' ? 'The ghost still looks like a wet towel. We need time.' : ACTION.includes(F.s.g) ? 'The big explosion still looks like a birthday candle. We need time.' : 'The storm still looks like a leaking tap. We need time.', a: ['Give them a month', { w: 1, q: 5 }], b: ['Ship what we have', { q: -5 }] },
+  { id: 'rewrite', ph: 'shoot', n: 'Hero demands rewrite', ego: 1, who: 'hero', s: 'My character should not lose any fight. Or any argument.', a: ['Rewrite for the hero', { q: -5, o: 8 }], b: ['Refuse politely', { p: .5, x: { q: 2 }, y: { w: 1, fan: -4 } }] },
+  { id: 'injury', ph: 'shoot', n: 'Hero injured in a stunt', who: 'hero', s: 'It only hurts when I dance. Which is every day.', a: ['Wait for recovery', { w: 1, fan: 3 }], b: ['Shoot with a double', { q: -4, o: -3 }] },
   { id: 'rain', ph: 'shoot', n: 'Rain washes away the set', who: 'cam', s: 'Good news: the river scene looks very real now.', a: ['Rebuild it', { c: 6 }], b: ['Rewrite for the rain', { p: .45, x: { q: 4 }, y: { q: -5 } }] },
   { id: 'song', ph: 'shoot', n: 'A song in Iceland?', who: 'mus', s: 'This tune needs snow. Expensive, foreign snow.', a: ['Pack the coats', { c: 7, o: 10, aud: 15 }], b: ['Shoot it in Araku', { o: -2, q: 1 }] },
-  { id: 'strike', ph: 'shoot', n: 'Crew wage strike', who: 'stu', s: 'Nobody lifts a light until we talk.', a: ['Pay the raise', { c: 5, q: 1 }], b: ['Hold out', { w: 3, q: -2 }] },
-  { id: 'extra', ph: 'shoot', n: 'Director wants 12 more days', who: 'dir', s: 'I have seen the climax in a dream. It is longer.', a: ['Approve the days', { c: 6, w: 2, q: 5 }], b: ['Stick to the plan', { q: -1 }] },
+  { id: 'strike', ph: 'shoot', n: 'Crew wage strike', who: 'stu', s: 'Nobody lifts a light until we talk.', a: ['Pay the raise', { c: 5, q: 1 }], b: ['Hold out', { w: 1, q: -1 }] },
+  { id: 'extra', ph: 'shoot', n: 'Director wants 12 more days', who: 'dir', s: 'I have seen the climax in a dream. It is longer.', a: ['Approve the days', { c: 8, q: 5 }], b: ['Stick to the plan', { q: -1 }] },
   { id: 'hike', ph: 'pre', n: 'Ticket hike refused', who: 'off', s: 'Your request for higher ticket prices is denied.', a: ['Accept normal prices', { o: -8, f: 4 }], b: ['Appeal to the court', { c: 1, p: .4, x: { o: 10 }, y: { o: -10 } }] },
   { id: 'benefit', ph: 'pre', n: 'Benefit shows approved', who: 'off', s: 'You may screen at 4 in the morning. Please sleep sometime.', a: ['Play them all', { o: 14, leak: 15 }], b: ['Only a few cities', { o: 6 }] },
   { id: 'leak', ph: 'pre', n: 'Climax leaked online', who: 'edi', s: 'Forty seconds of it. The good forty seconds.', a: ['Pay for takedowns', { c: 3, o: -3 }], b: ['Leak a better clip', { p: .5, x: { o: 9 }, y: { o: -12 } }] },
   { id: 'fanwar', ph: 'pre', n: 'Fan war', who: 'hero', s: 'My fans are only trending peacefully. In all capitals.', a: ['Ask everyone to calm down', { fan: 3, o: -2 }], b: ['Let it trend', { o: 10, f: -8 }] },
   { id: 'viral', ph: 'pre', n: 'First single goes viral', who: 'mus', s: 'A traffic constable is dancing to it. The whole signal is.', a: ['Push it everywhere', { c: 3, o: 14, aud: 40 }], b: ['Let it grow alone', { o: 6, aud: 25 }] },
-  { id: 'censor', ph: 'pre', n: 'Censor asks for 11 cuts', who: 'off', s: 'Also, the goat must sign a consent form.', a: ['Make the cuts', { q: -3 }], b: ['Go for review', { w: 2, q: 1 }] },
+  { id: 'censor', ph: 'pre', n: 'Censor asks for 11 cuts', who: 'off', s: 'Also, the goat must sign a consent form.', a: ['Make the cuts', { q: -3 }], b: ['Go for review', { p: .5, x: { q: 1 }, y: { q: -3, o: -4 } }] },
   { id: 'trailer', ph: 'pre', n: 'Trailer lands flat', who: 'edi', s: 'The top comment is a recipe for upma.', a: ['Cut a new trailer', { c: 3, o: 3 }], b: ['Trust the film', { o: -8 }] },
   { id: 'venue', ph: 'pre', n: 'Pre-release event is too big', who: 'stu', s: 'The ground holds ten thousand. Thirty are outside.', a: ['Move to a bigger ground', { c: 4, o: 8, fan: 3 }], b: ['Cancel for safety', { o: -4, tr: 4 }] },
   { id: 'bomb', ph: 'run', n: 'Review bombing', who: 'edi', s: 'Four thousand one-star reviews. Before the first show ended.', a: ['Post real audience videos', { c: 2, f: -3 }], b: ['Ignore it', { p: .45, x: { f: 3 }, y: { f: -14 } }] },
