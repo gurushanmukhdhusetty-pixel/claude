@@ -32,7 +32,9 @@ class Rec:                                             # list of (op, points) in
 def dec(draw,gs=None):
     r=DecomposingRecordingPen(gs or {});draw(r);out=[]
     for op,p in r.value:
-        if op=='qCurveTo' and len(p)>2:                # split TrueType splines into single quadratics
+        if op=='qCurveTo' and p[-1] is None:           # contour with no on-curve point
+            q=p[:-1];mid=lambda a,b:((a[0]+b[0])/2,(a[1]+b[1])/2);out.append(('moveTo',[mid(q[-1],q[0])]));out+=[('qCurveTo',[q[i],mid(q[i],q[(i+1)%len(q)])]) for i in range(len(q))]
+        elif op=='qCurveTo' and len(p)>2:                # split TrueType splines into single quadratics
             for i in range(len(p)-1):
                 e=p[-1] if i==len(p)-2 else ((p[i][0]+p[i+1][0])/2,(p[i][1]+p[i+1][1])/2);out.append((op,[p[i],e]))
         elif op=='endPath': pass
