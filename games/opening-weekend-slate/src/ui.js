@@ -191,7 +191,7 @@ function modal() {
 let last = '';
 function render() {
   const id = S && U.scr === 'game' ? S.stage + (U.wk || '') + S.ev + (S.evd || '') + (S.sd ? 'd' : '') + (S.auc ? S.auc.done || '' : '') + S.films.length + (S.F ? 'f' + S.F.id + (S.F.di || '') : '') + (U.call ?? '') : 'title', mainEl = $('main'), md = $('.modal'), top = id === last && mainEl ? mainEl.scrollTop : 0, mt = md ? md.scrollTop : 0, fresh = id !== last, foc = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.a : 0;
-  app.className = fresh ? 'fresh' : ''; app.innerHTML = (U.scr === 'title' ? title() : V[S.stage]()) + modal(); const M = $('main'); if (M) M.scrollTop = top; if ($('.modal')) $('.modal').scrollTop = mt; last = id;
+  app.className = (PC() ? 'pc ' : '') + (fresh ? 'fresh' : ''); const scr = U.scr === 'title' ? title() : V[S.stage](); app.innerHTML = (PC() ? U.scr === 'title' ? scr : shell(scr) : scr) + (PC() ? pcTap(pcHelp(modal())) : modal()); pcKeys(); const M = $('main'); if (M) M.scrollTop = top; if ($('.modal')) $('.modal').scrollTop = mt; last = id;
   if (S && U.scr === 'game') { save(); if (S.stage === 'budget') totals(); if (fresh && S.stage === 'opening') countUp(); else if (S.stage === 'opening') document.querySelectorAll('[data-n]').forEach(e => e.textContent = m(+e.dataset.n) + ' cr'); }
   if (foc) { const e = [...app.querySelectorAll('[data-a]')].find(x => x.dataset.a === foc); if (e) e.focus({ preventScroll: true }); }
 }
@@ -219,6 +219,6 @@ const A = {
 /*BOARD*/
 let busy = 0;
 function act(e) { const b = e.target.closest('[data-a]'); if (!b || b.disabled || busy) return; const [k, ...a] = b.dataset.a.split(':'); if ($('#nm') && k !== 'start') U.name = $('#nm').value; if (k !== 'start') U.sure = 0; if (A[k](...a) === 1) return; const was = last; render(); if (last !== was) { busy = 1; setTimeout(() => busy = 0, 260); } }
-app.addEventListener('click', act); app.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.tagName === 'g') { e.preventDefault(); act(e); } }); document.addEventListener('keydown', e => { if (e.key === 'Escape' && U.modal) { A.close(); render(); } });
+app.addEventListener('click', act); app.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.tagName === 'g') { e.preventDefault(); act(e); } }); document.addEventListener('keydown', e => { if (e.key === 'Escape' && U.modal) { e.preventDefault(); A.close(); render(); } });
 app.addEventListener('input', e => { const k = e.target.dataset.s; if (!k) return; const F = S.F; F.b[k] = 0; const room = Math.floor((purse(S, F) - committed(S, F) - sliderCost(F)) * 10 + 1e-6) / 10; F.b[k] = r1(Math.max(+e.target.min, Math.min(+e.target.value, room))); U.pre = ''; document.querySelectorAll('.presets .sel').forEach(x => x.classList.remove('sel')); totals(); save(); });
 render();
